@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b23 · 17 Dec 11:10</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b24 · 17 Dec 11:55</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -283,7 +283,7 @@ const SH={rig:['Salvage rig','Makes scrap all the time, even while you are gone'
  beacon:['Signal beacon','Sweeps the band for the good stuff. Better loot everywhere',l=>'+'+(l*.4).toFixed(1)+'% rare odds',200],
  wall:['Barricades','Fewer losses when raiders come, and better odds of driving them off',l=>'+'+(l*9)+' defence',130],
 
- mine:['Mining rig','Grinds scrap down into $ASH. Fills while you are away',l=>fmt(mineRate(l))+' scrap an hour, holds '+mineCapH(l)+'h',900],
+ mine:['Ash miner','Eats your scrap and mines $ASH with it. Makes no scrap of its own',l=>'chews through '+fmt(mineRate(l))+' scrap an hour, up to '+fmt(mineRate(l)*mineCapH(l)),900],
  press:['Scrap press','Squeezes more out of everything you bring home',l=>'+'+(l*4)+'% scrap',110]};
 const MAXU=25;
 const HAT={
@@ -643,7 +643,7 @@ const TIP={
  ash:"The ledger that outlived the people on it. $ASH turns up as cold wallets in the ruins and buys what scrap cannot: clothes, decorations, and the crates they come in. It never buys power, so nobody can idle their way to being stronger than you.",
  wallet:"A drive or a paper wallet left in the ruins. About 1 run in 40 from the Blackout mall onward, and the deeper the zone the more is on it.",
 
- mine:"The rig grinds scrap into $ASH while you are away, up to what its hopper holds. It never takes scrap on its own: you press the button, and it only ever spends what it turns into whole $ASH.",
+ mine:"The ash miner spends your scrap to mine $ASH. It is not the salvage rig and it makes no scrap: it only ever turns scrap you already have into $ASH, at the price shown. While you are away it works out how much it could get through, and nothing happens until you press the button.",
  halve:"Every 200 $ASH you have ever mined, the scrap price of the next one doubles. Retiring a survivor clears the count. Cold wallets you find in the ruins are free of it.",
  crodds:"Every outcome this crate can give, and how often. Rolled fresh each time, so a bad run of them does not make the next one luckier.",
  crdup:"A crate never hands you something you already own while there is still something in it you do not.",
@@ -675,12 +675,12 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b23 · 17 Dec 11:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b24 · 17 Dec 11:55';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0;
 const OPL=k=>OB[k]|0;
-const opCost=lv=>Math.round(4000*Math.pow(Math.max(1,lv),1.8));
+const opCost=lv=>Math.round(900*Math.pow(Math.max(1,lv),2.3));
 const isLead=()=>!!(O&&O.leader===me),isOff=()=>!!(O&&(O.leader===me||(O.officers||[]).includes(me)));
 const KEY='ashwake.save';
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -887,6 +887,10 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b24','The guild view, and the ash miner',[
+  'Open the Guild tab and the big view at the top becomes your outpost: the buildings you have raised, in a row, with whoever has been around lately standing in front of them and a crown on the leader.',
+  'Buildings start much cheaper. The first level up is 900 scrap instead of 4,000, so a new outpost can get something standing on the first day, and the last levels are the long haul instead of all of them.',
+  'The mining rig is now the ash miner. It sat right under the salvage rig with almost the same name doing the opposite job, and the wording made it look like it produced scrap. It never did: it spends scrap to mine $ASH. The Market tab now says plainly how much of your own scrap it is about to spend and what you get back.']],
  ['b23','Outposts',[
   'An outpost is the town behind the party: no member limit, one bank everyone pays into, and six buildings. It has its own Guild tab, with a painted view of the camp that grows as the place gets built and shows whoever has been around lately.',
   'Each building can only be founded by a survivor of its class at level 20 or over, and once it stands anyone can pay to raise it. What it gives, it gives to every member \u2014 more scrap, faster healing, cheaper upgrades, quicker expeditions, better rare odds, and a gate the raiders struggle with.',
@@ -992,9 +996,10 @@ market(){const gear=Object.keys(CRATE).filter(k=>!CRATE[k].ash),cos=Object.keys(
   return `<div class="row">${crIcon(k)}<div><h3>${c.n}</h3><p class="dim">${c.d}</p><div class="facts"><span><b>${price}</b></span>${c.ash?`<span>${tp(pool.length+' you have not got',TIP.crdup)}</span>`:`<span>${tp('odds',TIP.crodds)} ${odds}</span>`}${out?'<span class="down">Taken already</span>':''}</div></div><div class="act"><button class="${can?'go':''}" data-a="buyc:${k}" ${can?'':'disabled'}>${out?(c.lim==='day'?'Back tomorrow':'Back next week'):empty?'You own it all':poor?'Not enough':'Open it'}</button></div></div>`};
 
  const l=S.sh.mine|0,hop=minePool(),pr=ashPrice(),can=l&&Math.floor(Math.min(hop,S.scrap)/pr)>=1;
- const mine=l?`<section><div class="top"><h2>${tp('Your mine',TIP.mine)}</h2><span class="dim">Level ${l}</span></div>
-  <div class="row">${ic('geiger')}<div><h3>${fmt(hop)} scrap in the hopper</h3><p class="dim">${hop>=mineCapH(l)*mineRate(l)?'Full. Anything it grinds past this is wasted.':'Filling at '+fmt(mineRate(l))+' an hour, up to '+fmt(mineCapH(l)*mineRate(l))+'.'}</p><div class="facts"><span><b>${fmt(pr)}</b> scrap per $ASH</span><span>${tp('doubles',TIP.halve)} in <b>${mineNext()}</b> more</span><span>You hold <b>${fmt(S.scrap)}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="mine" ${can?'':'disabled'}>${can?'Grind '+Math.floor(Math.min(hop,S.scrap)/pr)+' $ASH':'Nothing to grind'}</button></div></div></section>`
-  :`<section><div class="top"><h2>${tp('No mine yet',TIP.mine)}</h2></div><p class="dim">Build the mining rig in the shelter and it will grind your spare scrap into $ASH while you are away.</p></section>`;
+ const ready=Math.min(hop,S.scrap),mk=Math.floor(ready/pr);
+ const mine=l?`<section><div class="top"><h2>${tp('Ash miner',TIP.mine)}</h2><span class="dim">Level ${l}</span></div>
+  <div class="row">${ic('geiger')}<div><h3>Ready to turn ${fmt(ready)} of your scrap into ${fmt(mk)} $ASH</h3><p class="dim">It spends your scrap, it does not make any. ${hop>=mineCapH(l)*mineRate(l)?'It has been idle long enough to get through its full '+fmt(mineCapH(l)*mineRate(l))+'.':'It can work through '+fmt(mineRate(l))+' an hour while you are away, up to '+fmt(mineCapH(l)*mineRate(l))+'.'}</p><div class="facts"><span><b>${fmt(pr)}</b> scrap per $ASH</span><span>${tp('doubles',TIP.halve)} in <b>${mineNext()}</b> more</span><span>You hold <b>${fmt(S.scrap)}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="mine" ${can?'':'disabled'}>${can?'Spend '+fmt(mk*pr)+' scrap':S.scrap<pr?'Not enough scrap':'Nothing to grind yet'}</button></div></div></section>`
+  :`<section><div class="top"><h2>${tp('No ash miner yet',TIP.mine)}</h2></div><p class="dim">Build the ash miner in the shelter, 900 scrap, and it will turn your spare scrap into $ASH. It is the one below the salvage rig, and it is the opposite of it: the salvage rig makes scrap, the ash miner spends it.</p></section>`;
  return mine+`<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
  <p class="dim" style="margin-bottom:10px">Gear crates take scrap. Everything in them is made for your level, so none of it lets you skip ahead, and the odds below are the real ones.</p>
  ${gear.map(row).join('')}</section>
@@ -1185,8 +1190,7 @@ function obody(){if(!S)return'';
  const lead=OM.find(m=>m.id===O.leader),off=O.officers||[],mine=OWal||{},left=Math.min(mine.left|0,mine.today|0,S.scrap);
  const amt=[1000,5000,25000].filter(a=>a<=left);if(left>0&&!amt.includes(left))amt.push(left);
  const board=oboardRows();
- return`<canvas id="oscene" width="960" height="288" style="width:100%;height:auto;display:block;border:2px solid var(--line);margin-bottom:14px;image-rendering:pixelated" aria-label="Your outpost" role="img"></canvas>
- <section><div class="top"><h2>${esc(O.name||'Outpost')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div>
+ return`<section><div class="top"><h2>${esc(O.name||'Outpost')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div>
  <div class="row"><div><h3>${fmt(OBal)} scrap in the bank</h3><p class="dim">${lead?esc(lead.name)+' leads'+(off.length?', with '+off.length+' officer'+(off.length>1?'s':''):''):'Nobody has led this in a while.'}${isOff()?'. You can spend it.':'.'}</p><div class="facts"><span><b>${OM.length}</b> here lately</span>${mine.left!==undefined?`<span>${tp('You can pay in',TIP.opcap)} <b>${fmt(Math.min(mine.left,mine.today))}</b></span>`:''}</div></div>
   <div class="act">${amt.length?amt.map(a=>`<button class="${a===left?'go':''}" data-a="opay:${a}" ${oBusy?'disabled':''}>${a===left&&a>25000?'All '+fmt(a):fmt(a)}</button>`).join(''):'<span class="dim">Nothing to give yet</span>'}</div></div>
  ${O.leader&&!lead&&OM.length?`<div class="row"><div><h3>The leader has gone quiet</h3><p class="dim">Anyone still here can pick it up.</p></div><div class="act"><button class="go" data-a="otake">Take the lead</button></div></div>`:''}
@@ -1200,28 +1204,32 @@ function obody(){if(!S)return'';
  ${board.length?board.map((b,i)=>`<div class="row"><div><h3>${i+1}. ${esc(b.name)}${b.id===me?' <span class="dim">you</span>':''}${b.id===O.leader?' <span class="dim">leads</span>':off.includes(b.id)?' <span class="dim">officer</span>':''}</h3><div class="facts"><span><b>${fmt(b.wk)}</b> this week</span><span><b>${fmt(b.all)}</b> all time</span></div></div><div class="act">${isLead()&&b.id!==me?`<button data-a="ooff:${b.id}">${off.includes(b.id)?'Demote':'Make officer'}</button><button data-a="olead:${b.id}">Hand over</button>`:''}</div></div>`).join(''):'<p class="dim">Nobody has paid in yet.</p>'}
  <p class="dim haul" style="margin-top:10px">Leaving does not give anything back.</p>
  <div class="act" style="margin-top:10px"><button data-a="oleave">Leave the outpost</button></div></section>`}
-function opScene(){const c=$('oscene');if(!c||!O)return;const x=c.getContext('2d'),u=3,W=c.width/u,H=c.height/u,g=H-24;
+function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=Math.round(LH-11);
  x.imageSmoothingEnabled=false;const F=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(Math.round(a*u),Math.round(b*u),Math.round(w*u),Math.round(h*u))};
- F(0,0,W,H,'#141a16');
- for(let i=0;i<40;i++){const bw=5+((i*7)%10),bh=16+((i*13)%34);F(i*8-3,g-bh,bw,bh,i%3?'#1b2320':'#212b26');
-  for(let w=2;w<bh-3;w+=6)if((i*w)%5<2)F(i*8,g-bh+w,1,2,'#2e3a33')}
- F(0,g-1,W,1,'#39413a');F(0,g,W,H-g,'#1b201c');F(0,g+7,W,1,'#161b17');
- for(let i=0;i<W;i+=13)F(i+(i%3),g+3,7,1,'#232a25');
- const lit=Object.keys(OPB).filter(k=>OPL(k)>0),n=lit.length;
- const bs=Math.min(46,(W-16)/Math.max(1,n)),bx0=(W-bs*n)/2+(bs-28)/2;
- lit.forEach((k,i)=>{const ox=Math.round(bx0+i*bs),lv=OPL(k);
-  const P=(a,b,w,h,col)=>F(ox+a,g-20+b,w,h,col);BLDART(P,k);
-  for(let q=0;q<Math.min(6,Math.floor(lv/2));q++)F(ox+3+q*4,g-3,3,2,'#3a4a38');
-  if(lv>=10){F(ox+12,g-25,4,2,'#f0b43c');F(ox+13,g-27,2,2,'#f0b43c')}});
- const fx=W-16;F(fx,g+10,9,4,'#2a2420');F(fx+1,g+7,2,3,'#d9492f');F(fx+3,g+5,2,5,'#f0b43c');F(fx+6,g+7,2,3,'#d9492f');
- const folk=OM.slice(0,8),m=folk.length;
- folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},0,0);
-   const ps=Math.max(30,Math.min(86,(W-40)/Math.max(1,m))),px=Math.round((W-ps*m)/2+i*ps+(ps-22)/2);
-   x.drawImage(sp,Math.round(px*u),Math.round((g-11)*u),Math.round(22*u),Math.round(27*u))}catch(e){}})}
-function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);opScene();if($('ocode')&&v)$('ocode').value=v}
+ F(0,0,LW,LH,'#141a16');
+ for(let i=0;i<Math.ceil(LW/8)+2;i++){const bw=5+((i*7)%10),bh=14+((i*13)%Math.max(8,gl-10));F(i*8-3,gl-bh,bw,bh,i%3?'#1b2320':'#212b26');
+  for(let w=2;w<bh-3;w+=6)if((i*w)%5<2)F(i*8,gl-bh+w,1,2,'#2e3a33')}
+ F(0,gl-1,LW,1,'#39413a');F(0,gl,LW,LH-gl,'#1b201c');F(0,gl+6,LW,1,'#161b17');
+ for(let i=0;i<LW;i+=13)F(i+(i%3),gl+3,7,1,'#232a25');
+ const lit=Object.keys(OPB).filter(k=>OPL(k)>0),n=Math.max(1,lit.length);
+ const room=(LW-12)/n,B=Math.max(.6,Math.min(1.35,room/31)),bw=28*B,bs=Math.min(bw+10,room),bx0=(LW-bs*n)/2+(bs-bw)/2;
+ lit.forEach((k,i)=>{const ox=bx0+i*bs,oy=gl-20*B,lv=OPL(k);
+  const P=(a,b,w,h,col)=>F(ox+a*B,oy+b*B,w*B,h*B,col);BLDART(P,k);
+  for(let q=0;q<Math.min(5,Math.floor(lv/2));q++)F(ox+4+q*5,gl-3,3,2,'#3a4a38');
+  if(lv>=10){F(ox+bw/2-2,oy-4,4,2,'#f0b43c');F(ox+bw/2-1,oy-6,2,2,'#f0b43c')}});
+ const fx=LW-13;F(fx,gl+2,8,4,'#2a2420');F(fx+1,gl-1,2,3,'#d9492f');F(fx+3,gl-3,2,5,'#f0b43c');F(fx+5,gl-1,2,3,'#d9492f');
+ const folk=OM.slice(0,8),m=folk.length,SW=16,SH=20,ps=Math.max(SW+5,Math.min(70,(LW-30)/Math.max(1,m)));
+ folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},Math.floor(tick/8)%2,0);
+   const px=(LW-ps*m)/2+i*ps+(ps-SW)/2,py=gl+3-SH;
+   x.drawImage(sp,Math.round(px*u),Math.round(py*u),Math.round(SW*u),Math.round(SH*u));
+   if(O&&o.id===O.leader){const cx=px+SW/2-2,cy=py+2.1,p=.9;
+    F(cx,cy+1,4,.9,'#f0b43c');F(cx,cy+1.9,4,.4,'#a87a1c');
+    F(cx,cy,p,1,'#f0b43c');F(cx+1.55,cy-.45,p,1.45,'#f0b43c');F(cx+3.1,cy,p,1,'#f0b43c');
+    F(cx+1.55,cy-.75,p,.35,'#fff2c0')}}catch(e){}})}
+function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);frame();if($('ocode')&&v)$('ocode').value=v}
 
 const A={
- tab(t){tab=t;if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
+ tab(t){tab=t;frame();if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
  recall(){show('<h2>Call them back?</h2><p style="margin-top:10px">They drop everything and come home with nothing.</p><div class="act"><button class="go" data-a="recall2">Call back</button><button data-a="close">Let them work</button></div>')},
  recall2(){$('dlg').close();if(S.m&&now()<S.m.end){S.m=null;commit()}},
  eq(i){const it=find(i);if(it){wear(it);commit()}},sc(i){const it=S.bag.find(x=>x.i===i);if(it)junk([it])},
@@ -1617,7 +1625,8 @@ function clash(m){if(still.matches)return null;const ph=tick%CY;if(ph<70)return 
  return{ph,reg,kind:reg===3?(r()<.7?2:0):r()<.6?0:1,ranged:!!(S.eq.w&&RANGED[S.eq.w.b])}}
 const husk=reg=>({look:{sex:'m',skin:5+reg,hair:[0,0,5,0][reg],coat:[1,0,7,2][reg],style:['bald','buzz','bald','buzz'][reg],face:'none'},cls:'husk',eq:{}}),whites=new WeakMap();
 const whiteOf=sp=>{let w=whites.get(sp);if(!w){w=cv(sp.width,sp.height);const x=w.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#f4f1e2';x.fillRect(0,0,w.width,w.height);whites.set(sp,w)}return w};
-function frame(){const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,out=m&&now()<m.end,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
+function frame(){if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);opScene(CX,C.width,C.height);pframe();return}
+ const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,out=m&&now()<m.end,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
  X.clearRect(0,0,W,H);CX.imageSmoothingEnabled=false;const cam=out?0:SC.cam(C.width,tick);SC.paint(CX,C.width,C.height,z,tick,out?off*2:80+cam*.4,{camp:!out});const h=S||(draft?dh():null);
  if(out){const hx=Math.floor(W*.42);let lun=0,hit=false,ex=0;
   if(F){const p=F.ph,sx=hx+(F.ranged?Math.min(52,W-hx-16):28);
