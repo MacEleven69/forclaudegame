@@ -18,7 +18,7 @@ button:disabled{opacity:.45;cursor:not-allowed}button.txt{background:none;box-sh
 :focus-visible{outline:3px solid #f1e7b8;outline-offset:2px}
 input,select{font-size:16px;min-height:44px;background:#0c0e0d;border:2px solid var(--line);padding:6px 12px;max-width:100%}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
 </style></head><body>
 <style>
 header{background:#0c0e0d}header .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:10px}
@@ -49,6 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font-family:var(--px);font-s
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b7 · 16 Dec 21:55</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -427,6 +428,7 @@ const mkCode=()=>Array.from({length:4},()=>CODE[Math.floor(Math.random()*CODE.le
 function expReward(mins,mult){let b=Z[0],bi=0;for(let i=0;i<Z.length;i++){const R=REG.find(R=>i>=R[1]&&i<R[2]);if(S.lv>=Z[i][2]&&(!R[3]||veh(R[3]))){b=Z[i];bi=i}}
  const h=mins/60,bh=b[1]/60;return{xp:Math.round(b[4]/bh*h*mult),scrap:Math.round(b[5]/bh*h*mult),n:Math.max(1,Math.round(h/3)),cap:b[9],leg:legOdds(bi),luck:b[10]+.012,lv:b[2]}}
 /* ---------- state ---------- */
+const BUILD='b7 · 16 Dec 21:55';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -618,6 +620,7 @@ shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower
   return`<div class="row">${ic({boat:'xbow',plane:'drone',rocket:'nailgun'}[k])}<div><h3 style="${done?'color:#a7c47e':''}">${v[0]}${done?' — built':''}</h3><p class="dim">${v[1]}</p><div class="facts"><span>Needs <b>${SH[v[2]][0].toLowerCase()} level ${v[3]}</b>${ready?'':` (yours is ${S.sh[v[2]]})`}</span><span><b>${fmt(v[4])}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="veh:${k}" ${can?'':'disabled'}>${done?'Built':'Build it'}</button></div></div>`}).join('')+`</section>`+
  `<section><div class="top"><h2>Backup</h2><span class="dim">Your progress lives in this browser only.</span></div>
  <div class="row"><div><h3>Backup code</h3><p class="dim">Everything: level, gear, stash, shelter, pets, hats, crew. Keep a copy somewhere safe, and take it with you to a new browser, phone or address.</p><textarea id="bkcode" readonly rows="2" style="width:100%;margin-top:8px;font-size:13px;background:#0c0e0d;border:2px solid var(--line);color:var(--ink);padding:8px">${esc(packs(S))}</textarea></div><div class="act"><button class="go" data-a="bkcopy">Copy it</button></div></div>
+ <div class="row"><div><h3>Motion</h3><p class="dim">${calm?'The scene is holding still.':'Walking, rain, fights on the road and the case reel are all moving.'}${!calm&&osStill.matches?' Your device asks apps for less motion, so this is here if you want it.':''} <span style="opacity:.6">Build ${BUILD}</span></p></div><div class="act"><button data-a="motion">${calm?'Turn animations on':'Hold the scene still'}</button></div></div>
  <div class="row"><div><h3>Account</h3><p class="dim" id="acctline">Signed in. Your survivor is saved to your account and follows you between devices.</p></div><div class="act"><button data-a="signout">Sign out</button></div></div>
  <div class="row"><div><h3>Restore</h3><p class="dim">Paste a backup code. It replaces the survivor you have now.</p><textarea id="bkin" rows="2" placeholder="Paste a backup code" aria-label="Paste a backup code" style="width:100%;margin-top:8px;font-size:13px;background:#0c0e0d;border:2px solid var(--line);color:var(--ink);padding:8px"></textarea></div><div class="act"><button data-a="bkload">Restore</button></div></div></section>
  <section><div class="top"><h2>Who follows you</h2><span class="dim">${new Set(S.pets.map(x=>x.k+x.r)).size} of ${Object.keys(PETS).length*6} coats seen, ${S.pets.length} at camp</span></div>
@@ -790,6 +793,7 @@ const A={
  buy(k){k=+k;const t=trader()[k];if(S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots())return;S.scrap-=t.cost;S.d.buy.push(k);t.it.i=uid();S.bag.push(t.it);commit();toast(nm(t.it)+' is in your stash.')},
 veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v[4];S.v=S.v||{};S.v[k]=1;commit();
   show(`<h2>${v[0]} is ready</h2><p style="margin:12px 0">${v[1]}. ${k==='boat'?'The coast is open.':k==='plane'?'Northwall is open.':'The relay is open. Whoever has been talking is up there.'}</p><div class="act"><button class="go" data-a="tab:missions">Go</button><button data-a="close">Later</button></div>`)},
+ motion(){calm=!calm;try{localStorage.setItem('ashwake.calm',calm?'1':'0')}catch{}document.documentElement.classList.toggle('calm',calm);draw();frame();toast(calm?'Holding still.':'Animations on.')},
  heal(){if(!hurt())return;const c=healCost();if(S.scrap<c)return toast('Not enough scrap for that.');S.scrap-=c;S.hurt=0;commit();toast('Patched up. Full power.')},
  pres(){if(!veh('rocket'))return;show(`<h2>Retire ${esc(S.name)}?</h2><p style="margin-top:10px">They stay at camp as a stone. You start again at level 1 with nothing: <b>no weapons, no gear, no stash, no scrap</b>, and the shelter back to bare ground. In return every survivor after them is <b>10% stronger</b> and finds <b>10% more scrap</b>, for good, and it stacks each time. Your vehicles, pets and hats stay.</p><div class="act"><button class="go" data-a="pres2">Retire them</button><button data-a="close">Keep going</button></div>`)},
  pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},rigT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now.')},
@@ -890,7 +894,7 @@ document.addEventListener('input',e=>{if(e.target.id==='callsign'&&draft)draft.n
 document.addEventListener('change',e=>{if(e.target.id==='with'){S.with=e.target.value;commit()}});
 
 /* ---------- scene loop ---------- */
-const C=$('scene'),X=C.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)');
+const C=$('scene'),X=C.getContext('2d'),osStill=matchMedia('(prefers-reduced-motion:reduce)'),still={get matches(){return calm}};
 const size=()=>{const w=C.clientWidth,s=w>900?4:w>560?3:2;C.width=Math.ceil(C.clientWidth/s);C.height=Math.ceil(C.clientHeight/s);frame()};
 const RANGED={pistol:1,sawn:1,nailgun:1,rifle:1,xbow:1},FOE=[['#3b4541','#93a08f'],['#2c4a43','#7fa89c'],['#4d5a66','#cfdae0'],['#3c4259','#a5aed0']],CY=170;
 function foe(x,kind,ex,gy,t,reg,white,dead,a){const bd=FOE[reg][0],B=white?'#f4f1e2':bd,K=white?'#f4f1e2':FOE[reg][1],D=white?'#f4f1e2':shade(bd,.75),st=t%6<3?0:1,rc=[];let eye=null;ex=Math.round(ex);
