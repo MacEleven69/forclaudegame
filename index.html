@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b25 · 17 Dec 12:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b26 · 17 Dec 13:05</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -271,6 +271,10 @@ const OPB={
  ghost:['Tunnels','Ways in and out that nobody else knows',l=>'expeditions '+l+'% faster'],
  sig:['Mast','It hears things the camp radio cannot',l=>'+'+(l*.4).toFixed(1)+'% rare odds']};
 const OPMAX=10;
+/* name, hours, blurb, reward multiplier for one person's own share */
+const GRUN=[['Convoy ambush',12,'Three trucks on the old ring road. They stop for nobody, so stop them.',1],
+ ['The deep run',18,'Down past where the maps end. Bring everyone.',1.7],
+ ['Orbital salvage',24,'The relay drops things it no longer needs. Be under them.',2.6]];
 /* raised by whoever can spend, not locked to a class. name, blurb, cost to raise, what a level gives */
 const OPW={
  yard:['Scrap heap','Pickers work it day and night and the bank sees the difference',3000,l=>'+'+fmt(120*l)+' scrap an hour'],
@@ -709,13 +713,18 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b25 · 17 Dec 12:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b26 · 17 Dec 13:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
-let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0;
+let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
 const OPL=k=>OB[k]|0;
 const opCost=lv=>Math.round(900*Math.pow(Math.max(1,lv),2.3));
 const isLead=()=>!!(O&&O.leader===me),isOff=()=>!!(O&&(O.leader===me||(O.officers||[]).includes(me)));
+const runOn=()=>!!(ORun&&new Date(ORun.ends).getTime()>now());
+const runMine=()=>!!(ORun&&(ORun.who||[]).includes(me));
+const runDue=()=>!!(ORun&&!runOn()&&runMine()&&!(ORun.claimed||[]).includes(me));
+const runCap=()=>OPL('truck')?6:4;
+const runHours=i=>GRUN[i][1]*(OPL('truck')&&OFuel>=Math.ceil(GRUN[i][1]*(1-OPL('truck')*.04))?(1-OPL('truck')*.04):1);
 const KEY='ashwake.save';
 const uid=()=>Math.random().toString(36).slice(2,10);
 const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it))*wsD(it))):0;
@@ -924,6 +933,13 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b26','Guild missions',[
+  'The outpost can go out as a whole. Three of them \u2014 Convoy ambush at 12 hours, The deep run at 18, Orbital salvage at 24 \u2014 sent by the leader or an officer.',
+  'They pick who goes. You do not have to be online to be picked or to come home: your share waits at the gate until you open it. There is a Same group again button for the usual crowd.',
+  'With the truck built and fuel in the still, six go instead of four and the trip is 4% shorter per truck level, burning a fuel an hour. Dry, they walk: four of them, full length, nothing spent. It never stops you going, it just stops being a help.',
+  'A Hideout / Out there switch at the top of the Guild tab. Out there is the truck on the road with the people who actually went in it, names and all.',
+  'A guild mission does not block your own runs or your party. You can be in three places at once, which is nonsense, and better.',
+  'Every run also pays the bank: 800, 1,500 or 2,800 scrap a head.']],
  ['b25','The works',[
   'Four more buildings in the Guild tab, and these are not locked to a class \u2014 the leader or an officer raises them out of the bank.',
   'The scrap heap brings scrap into the bank on its own, slowly, so a quiet outpost is not dead overnight. The fuel still makes fuel. The ash rig spends bank scrap to mine $ASH for the outpost, which will buy things only an outpost can have. The truck is parked at the hideout and waits for guild missions, which are next.',
@@ -1208,7 +1224,7 @@ async function oload(){if(!db||!S.op)return;const c=S.op;
    db.rpc('op_tick',{p_code:c}),db.rpc('op_board',{p_code:c}),db.rpc('op_wallet')]);
   if(S.op!==c)return;
   OM=ms.docs.map(d=>Object.assign({id:d.id},clean(d.id,d.data())||{})).filter(o=>o.name);
-  OBal=Number(bal&&bal.balance)||0;OAsh=Number(bal&&bal.ash)||0;OFuel=Number(bal&&bal.fuel)||0;
+  OBal=Number(bal&&bal.balance)||0;OAsh=Number(bal&&bal.ash)||0;OFuel=Number(bal&&bal.fuel)||0;ORun=(bal&&bal.run)||null;
   OBoard=Array.isArray(bd)?bd:[];OWal=w||null;oErr=''}
  catch(e){console.warn('outpost',e);oErr='Could not reach the outpost just now.'}
  orender()}
@@ -1232,10 +1248,20 @@ function obody(){if(!S)return'';
  const lead=OM.find(m=>m.id===O.leader),off=O.officers||[],mine=OWal||{},left=Math.min(mine.left|0,mine.today|0,S.scrap);
  const amt=[1000,5000,25000].filter(a=>a<=left);if(left>0&&!amt.includes(left))amt.push(left);
  const board=oboardRows();
- return`<section><div class="top"><h2>${esc(O.name||'Outpost')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div>
+ return`<div class="act" style="margin-bottom:12px"><button class="${oView!=='road'?'go':''}" data-a="oview:camp">Hideout</button><button class="${oView==='road'?'go':''}" data-a="oview:road" ${ORun?'':'disabled'}>Out there</button></div>
+ <section><div class="top"><h2>${esc(O.name||'Outpost')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div>
  <div class="row"><div><h3>${fmt(OBal)} scrap in the bank</h3><p class="dim">${lead?esc(lead.name)+' leads'+(off.length?', with '+off.length+' officer'+(off.length>1?'s':''):''):'Nobody has led this in a while.'}${isOff()?'. You can spend it.':'.'}</p><div class="facts"><span><b>${OM.length}</b> here lately</span>${OPL('rig')?`<span><b>${OAsh.toFixed(1)}</b> $ASH</span>`:''}${OPL('still')?`<span><b>${OFuel}</b> fuel</span>`:''}${mine.left!==undefined?`<span>${tp('You can pay in',TIP.opcap)} <b>${fmt(Math.min(mine.left,mine.today))}</b></span>`:''}</div></div>
   <div class="act">${amt.length?amt.map(a=>`<button class="${a===left?'go':''}" data-a="opay:${a}" ${oBusy?'disabled':''}>${a===left&&a>25000?'All '+fmt(a):fmt(a)}</button>`).join(''):'<span class="dim">Nothing to give yet</span>'}</div></div>
  ${O.leader&&!lead&&OM.length?`<div class="row"><div><h3>The leader has gone quiet</h3><p class="dim">Anyone still here can pick it up.</p></div><div class="act"><button class="go" data-a="otake">Take the lead</button></div></div>`:''}
+ </section>
+ <section><div class="top"><h2>Out with the guild</h2>${ORun?`<span class="dim">${runOn()?'Back in '+dur(new Date(ORun.ends)-now()):'Home'}</span>`:''}</div>
+ ${runDue()?`<div class="row">${ic('lamp')}<div><h3>Your share is waiting</h3><p class="dim">${esc(GRUN[ORun.tier][0])} came home. ${(ORun.who||[]).length} went.</p></div><div class="act"><button class="go" data-a="oclaim">Open it</button></div></div>`:''}
+ ${runOn()?`<div class="row">${ic('walkie')}<div><h3>${esc(GRUN[ORun.tier][0])}</h3><p class="dim">${(ORun.who||[]).length} out${ORun.truck?' in the truck':' on foot'}${runMine()?', you among them':''}. Back in <b>${dur(new Date(ORun.ends)-now())}</b>.</p><div class="bar"><i style="width:${clamp(0,100,(now()-new Date(ORun.started))/(new Date(ORun.ends)-new Date(ORun.started))*100)}%"></i></div></div></div>`
+  :isOff()?`<p class="dim" style="margin-bottom:10px">Pick who goes, then send them. They do not have to be online, and their share waits at the gate. Room for <b>${runCap()}</b>${OPL('truck')?'':' without a truck'}.</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px">${OM.map(o=>`<button class="${oPick.includes(o.id)?'go':''}" data-a="opick:${esc(o.id)}" style="display:flex;align-items:center;gap:7px">${pc(o.id,34)}${esc(o.name)}</button>`).join('')||'<p class="dim">Nobody has been here lately.</p>'}</div>
+  ${ORun&&(ORun.who||[]).length?`<div class="act" style="margin:10px 0 0"><button data-a="oagain">Same group again</button></div>`:''}
+  ${GRUN.map((g,i)=>{const ok=oPick.length>0;return`<div class="row">${ic(['xbow','sawn','saw'][i])}<div><h3>${g[0]}</h3><p class="dim">${g[2]}</p><div class="facts"><span><b>${dur(runHours(i)*36e5)}</b></span><span><b>${oPick.length}</b> picked</span>${OPL('truck')&&OFuel<Math.ceil(runHours(i))?'<span class="down">Not enough fuel, they walk</span>':OPL('truck')?`<span>burns <b>${Math.ceil(runHours(i))}</b> fuel</span>`:''}<span>bank gets <b>${fmt([800,1500,2800][i]*Math.min(oPick.length,runCap()))}</b></span></div></div><div class="act"><button class="${ok?'go':''}" data-a="olaunch:${i}" ${ok&&!oBusy?'':'disabled'}>Send them</button></div></div>`}).join('')}`
+  :'<p class="dim">The leader and the officers send the guild out. Your share waits for you whether you are here or not.</p>'}
  </section>
  <section><div class="top"><h2>The works</h2><span class="dim">Anyone in charge can raise these</span></div>
  ${Object.keys(OPW).map(k=>{const a=OPW[k],lv=OPL(k),cost=lv?opCost(lv):a[2],can=isOff()&&OBal>=cost&&lv<OPMAX;
@@ -1258,6 +1284,30 @@ function tiny(x,t,cx,cy,p,col){const w=(t.length*4-1)*p;let ox=Math.round(cx-w/2
  x.fillStyle='#10140f';x.fillRect(ox-2,cy-2,w+4,5*p+4);x.fillStyle=col;
  for(let i=0;i<t.length;i++){const g=FGLY[FKEY.indexOf(t[i].toUpperCase())];if(g===undefined||g<0)continue;
   for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(g>>(14-j*3-k)&1)x.fillRect(ox+(i*4+k)*p,cy+j*p,p,p)}}
+let oroff=0;
+function opRoad(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=Math.round(LH-9);
+ const live=runOn(),z=[13,14,17][ORun?ORun.tier:0]||13;
+ if(live&&!still.matches)oroff+=ORun&&ORun.truck?3.4:1.4;
+ x.imageSmoothingEnabled=false;SC.paint(x,W,H,z,tick,oroff,{});
+ const F=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(Math.round(a*u),Math.round(b*u),Math.round(w*u),Math.round(h*u))};
+ const folk=((ORun&&ORun.who)||[]).map(id=>OM.find(o=>o.id===id)).filter(Boolean);
+ const bump=live&&!still.matches&&tick%4<2?1:0;
+ if(ORun&&ORun.truck){const T=Math.min(.9,(LW-20)/TRUCK.W),tw=TRUCK.W*T,tx=(LW-tw)/2,ty=gl+2-TRUCK.H*T+bump;
+  const P=(a,b,w,h,col)=>F(tx+a*T,ty+b*T,w*T,h*T,col);
+  TRUCK.back(P,'#6c8428');
+  folk.slice(0,TRUCK.SEAT.length).forEach((o,i)=>{const st=TRUCK.SEAT[i];try{
+    const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},0,0);
+    x.drawImage(sp,Math.round((tx+st[0]*T)*u),Math.round((ty+(st[1]-TRUCK.SH)*T)*u),Math.round(TRUCK.SW*T*u),Math.round(TRUCK.SH*T*u))}catch(e){}});
+  TRUCK.front(P,'#6c8428',Math.floor(tick/2)%2);
+  folk.slice(0,TRUCK.SEAT.length).forEach((o,i)=>{const st=TRUCK.SEAT[i],fp=Math.max(1,Math.round(u*.45));
+   tiny(x,String(o.name||'').slice(0,7),(tx+(st[0]+TRUCK.SW/2)*T)*u,(ty+(st[1]-TRUCK.SH)*T)*u-5*fp-4-(i%2?0:6*fp),fp,o.id===(O&&O.leader)?'#f0b43c':'#cfd3c6')})}
+ else{const m=Math.max(1,folk.length),ps=Math.min(34,(LW-24)/m);
+  folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},Math.floor(tick/2+i)%6,live?1:0);
+   const px=(LW-ps*m)/2+i*ps,py=gl+2-20,fp=Math.max(1,Math.round(u*.45));
+   x.drawImage(sp,Math.round(px*u),Math.round(py*u),Math.round(17*u),Math.round(21*u));
+   tiny(x,String(o.name||'').slice(0,8),(px+8.5)*u,py*u-5*fp-4,fp,o.id===(O&&O.leader)?'#f0b43c':'#cfd3c6')}catch(e){}})}
+ if(!live){const t='HOME',fp=Math.max(2,Math.round(u*.7));tiny(x,t,W/2,10,fp,'#cfd3c6')}
+ SC.weather(x,W,H,z,tick)}
 function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=Math.round(LH-11);
  x.imageSmoothingEnabled=false;const F=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(Math.round(a*u),Math.round(b*u),Math.round(w*u),Math.round(h*u))};
  F(0,0,LW,LH,'#141a16');
@@ -1327,6 +1377,28 @@ const A={
   catch(e){console.warn('outpost',e);toast('Could not reach the outpost.')}
   oBusy=0;await oload()},
 
+
+ opick(id){const i=oPick.indexOf(id);if(i>=0)oPick.splice(i,1);else{if(oPick.length>=runCap())return toast('That is all the room there is.');oPick.push(id)}orender()},
+ oagain(){oPick=(ORun&&ORun.who||[]).filter(id=>OM.some(o=>o.id===id)).slice(0,runCap());orender();if(!oPick.length)toast('Nobody from last time is still here.')},
+ async olaunch(i){if(!db||!S.op||oBusy||!oPick.length)return;oBusy=1;orender();
+  try{const res=await db.rpc('op_launch',{p_code:S.op,p_tier:+i,p_who:oPick.slice(0,runCap())});
+   if(res&&res.ok){oPick=[];oView='road';toast(res.dry?'They set off on foot. '+res.went+' went.':res.went+' away in the truck.')}
+   else toast((res&&res.why)==='out'?'They are already out.':(res&&res.why)==='rank'?'Only the leader and officers send the guild out.':(res&&res.why)==='nobody'?'Pick somebody first.':'That did not go through.')}
+  catch(e){console.warn('outpost',e);toast('Could not reach the outpost.')}
+  oBusy=0;await oload();draw()},
+ async oclaim(){if(!db||!ORun||oBusy)return;oBusy=1;
+  try{const res=await db.rpc('op_claim_run',{p_id:ORun.id});
+   if(!res||!res.ok){toast((res&&res.why)==='already'?'You have had your share.':(res&&res.why)==='early'?'They are not back yet.':'That did not go through.')}
+   else{const g=GRUN[res.tier],r2=rng(res.seed+hash(me)),base=expReward(g[1]*60,g[3]*PK);
+    const xp=Math.round(base.xp*(1+PB('xp'))),sc=Math.round(base.scrap*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01));
+    S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;
+    const got=[];for(let k=0;k<Math.max(1,base.n);k++)got.push(loot(r2,S.lv,base.luck,1,base.cap,base.leg));
+    let full=0;for(const it of got){if(!S.best||pow(it)>pow(S.best))S.best={...it};if(S.bag.length<slots())S.bag.push(it);else{full++;S.scrap+=scrapVal(it)}}
+    commit();
+    show(`<h2>${esc(g[0])}</h2><p style="margin:12px 0"><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${full?'. Your stash was full, so '+full+' of them were scrapped.':''}</p>${got.map(caseHTML).join('')}<div class="act"><button class="go" data-a="close">Take it</button></div>`)}}
+  catch(e){console.warn('outpost',e);toast('Could not reach the outpost.')}
+  oBusy=0;await oload();draw()},
+ oview(v){oView=v;orender();frame()},
  async oraise(k){if(!db||!S.op||oBusy)return;oBusy=1;orender();
   try{const res=await db.rpc('op_raise',{p_code:S.op,p_key:k});
    toast(res&&res.ok?OPW[k][0]+' is up.':(res&&res.why)==='rank'?'Only the leader and officers can raise one.':(res&&res.why)==='funds'?'The bank is '+fmt(res.short|0)+' short.':(res&&res.why)==='exists'?'That one already stands.':'That did not go through.')}
@@ -1691,7 +1763,9 @@ function clash(m){if(still.matches)return null;const ph=tick%CY;if(ph<70)return 
  return{ph,reg,kind:reg===3?(r()<.7?2:0):r()<.6?0:1,ranged:!!(S.eq.w&&RANGED[S.eq.w.b])}}
 const husk=reg=>({look:{sex:'m',skin:5+reg,hair:[0,0,5,0][reg],coat:[1,0,7,2][reg],style:['bald','buzz','bald','buzz'][reg],face:'none'},cls:'husk',eq:{}}),whites=new WeakMap();
 const whiteOf=sp=>{let w=whites.get(sp);if(!w){w=cv(sp.width,sp.height);const x=w.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#f4f1e2';x.fillRect(0,0,w.width,w.height);whites.set(sp,w)}return w};
-function frame(){if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);opScene(CX,C.width,C.height);pframe();return}
+function frame(){if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
+  if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
+  pframe();return}
  const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,out=m&&now()<m.end,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
  X.clearRect(0,0,W,H);CX.imageSmoothingEnabled=false;const cam=out?0:SC.cam(C.width,tick);SC.paint(CX,C.width,C.height,z,tick,out?off*2:80+cam*.4,{camp:!out});const h=S||(draft?dh():null);
  if(out){const hx=Math.floor(W*.42);let lun=0,hit=false,ex=0;
