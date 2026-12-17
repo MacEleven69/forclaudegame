@@ -3,15 +3,15 @@
 <title>Ashwake</title>
 <meta name="claude:search" content="Ashwake is a dark pixel-art idle game set after the collapse. You make a survivor, pick a class such as Enforcer or Ghost, and send them on timed scavenging missions that keep running while you are away. They bring back XP, scrap, weapons and armor. It has daily jobs, a trader, shelter upgrades, and a list of other players to look up and befriend. Idle RPG, browser game, post-apocalyptic looter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#131614;--lift:#1d221e;--line:#343b34;--ink:#dad8c9;--dim:#9ba294;--red:#d9492f;--sage:#8b9c78;--px:"Pixelify Sans","Courier New",monospace}
+:root{color-scheme:dark;--bg:#131614;--lift:#1d221e;--line:#343b34;--ink:#dad8c9;--dim:#9ba294;--red:#d9492f;--sage:#8b9c78;--px:"Pixelify Sans","Courier New",monospace;--ui:Barlow,system-ui,"Segoe UI",Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--px);line-height:1.1;font-weight:700}h2{font-size:28px}h3{font-size:20px}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--px);line-height:1.1;font-weight:700}h2{font-size:28px}h3{font:700 19px/1.2 var(--ui);letter-spacing:.01em}
 canvas{image-rendering:pixelated;display:block}.dim{color:var(--dim)}.wrap{max-width:1080px;margin:auto;padding-inline:16px}
 button,input,select{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 16px;background:#333b34;border:0;box-shadow:inset 0 -4px #222823;cursor:pointer;font-family:var(--px);font-size:17px}
+button{min-height:44px;padding:8px 16px;background:#333b34;border:0;box-shadow:inset 0 -4px #222823;cursor:pointer;font:600 16px/1.25 var(--ui);letter-spacing:.015em;font-variant-numeric:tabular-nums}
 button:hover{background:#414b42}button:active{box-shadow:inset 0 4px #222823}
 button.go{background:var(--red);color:#170a06;box-shadow:inset 0 -4px #98301e}button.go:hover{background:#ee5c40}
 button:disabled{opacity:.45;cursor:not-allowed}button.txt{background:none;box-shadow:none;text-decoration:underline;color:var(--dim)}
@@ -22,7 +22,7 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 </style></head><body>
 <style>
 header{background:#0c0e0d}header .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:10px}
-header h1{font-size:32px;margin-right:auto}header b{font-family:var(--px);font-size:20px}
+header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font-variant-numeric:tabular-nums}
 #scene{width:100%;height:clamp(230px,42vh,390px)}
 #strip{background:#0c0e0d}#strip .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:12px;min-height:76px}#strip .wrap>div{flex:1 1 260px}
 .bar{height:10px;background:#2a302b;margin-top:6px}.bar i{display:block;height:100%;background:var(--red)}.bar.x i{background:var(--sage)}
@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font-family:var(--px);font-s
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b11 · 16 Dec 23:25</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b12 · 16 Dec 23:35</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -62,7 +62,7 @@ main{padding-block:26px 60px}.top{display:flex;flex-wrap:wrap;gap:10px 16px;alig
 .facts{display:flex;flex-wrap:wrap;gap:0 16px;color:var(--dim);font-size:15px}.facts b{color:var(--ink)}
 .up{color:#a7c47e}.down{color:#e0806a}section+section{margin-top:38px}
 @media(max-width:600px){.row{grid-template-columns:auto minmax(0,1fr);gap:8px 12px}.row .act{grid-column:1/-1;justify-content:stretch}.row .act button{flex:1}}
-#make{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:32px}#make fieldset{border:0;padding:0;margin:0 0 18px}legend{font-family:var(--px);font-size:18px;padding:0 0 6px}
+#make{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:32px}#make fieldset{border:0;padding:0;margin:0 0 18px}legend{font:600 17px var(--ui);padding:0 0 6px}
 #make .opts{display:flex;flex-wrap:wrap;gap:8px}#make [aria-pressed=true]{background:var(--ink);color:#131614;box-shadow:inset 0 -4px #a3a08f}
 #make .sw{width:44px;padding:0}#make .sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px;background:var(--c)}.sw{background:var(--c)!important}
 .classes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.classes button{text-align:left}.classes span{display:block;font:500 15px/1.35 Barlow,sans-serif}
@@ -90,7 +90,7 @@ main{padding-block:26px 60px}.top{display:flex;flex-wrap:wrap;gap:10px 16px;alig
 .lineup{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
 .mate{background:#151a17;border:2px solid var(--line);padding:10px;text-align:center;position:relative}.mate.lead{border-color:#f0b43c}.mate.gone{opacity:.55}
 .mate canvas{margin:auto}.mate h3{font-size:15px;margin-top:4px}.mate p{font-size:13px;margin-top:2px}.mate .act{justify-content:center;margin-top:8px;flex-wrap:wrap}.mate button{font-size:12px;padding:5px 8px}
-.mate .tag{position:absolute;top:6px;left:8px;font:700 11px var(--px);color:#f0b43c}
+.mate .tag{position:absolute;top:6px;left:8px;font:700 11px var(--ui);letter-spacing:.06em;color:#f0b43c}
 #pscene{width:100%;height:150px;display:block;border:2px solid var(--line);margin-top:12px;image-rendering:pixelated}
 .haul{font-size:14px;margin-top:4px}
 .ws{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:13px;color:var(--dim,#8d968e)}.ws i{display:inline-block;width:7px;height:7px;background:#333c36;margin-left:2px}.ws i.on{background:#cfd6cc}.ws b{font-weight:400}
@@ -465,7 +465,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b11 · 16 Dec 23:25';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b12 · 16 Dec 23:35';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -677,9 +677,9 @@ ranks(){const B=BOARDS.find(b=>b[0]===board)||BOARDS[0];
  return`<div class="top"><h2>Ranks</h2><span class="dim">You and everyone you have added.</span></div>
  <div class="scroll" style="display:flex;gap:8px;padding-bottom:14px">${BOARDS.map(b=>`<button class="${b[0]===board?'go':''}" data-a="board:${b[0]}">${b[1]}</button>`).join('')}</div>
  ${rows.map(([o,v],i)=>`<div class="row" style="${o.id==='me'?'background:#1b211c;':''}">
-   <div style="display:flex;align-items:center;gap:10px"><b style="font-family:var(--px);font-size:22px;width:34px;text-align:right;color:${['#f0b43c','#c6cbd0','#c4813a'][i]||'var(--dim)'}">${i+1}</b>${pc(o.id==='me'?'me':o.id,56)}</div>
+   <div style="display:flex;align-items:center;gap:10px"><b style="font:700 21px var(--ui);width:34px;text-align:right;color:${['#f0b43c','#c6cbd0','#c4813a'][i]||'var(--dim)'}">${i+1}</b>${pc(o.id==='me'?'me':o.id,56)}</div>
    <div><h3>${esc(o.name)}${o.id==='me'?' <span class="dim">you</span>':''}</h3><div class="facts"><span>Level <b>${fmt(o.lv)}</b> ${CLS[o.cls]?CLS[o.cls][0]:''}</span><span><b>${fmt(o.pow)}</b> power</span>${o.lg?`<span><b>${o.lg}</b> retired</span>`:''}</div></div>
-   <div class="act"><b style="font-family:var(--px);font-size:20px">${B[3](v)}</b></div></div>`).join('')}
+   <div class="act"><b style="font:700 19px var(--ui);font-variant-numeric:tabular-nums">${B[3](v)}</b></div></div>`).join('')}
  <section><div class="top"><h2>How the score works</h2></div>
   <p class="dim" style="margin-bottom:10px">One number for everything you have done. Yours is <b style="color:var(--ink)">${fmt(score(M))}</b>, ranked <b style="color:var(--ink)">${mine}</b> of ${rows.length}.</p>
   ${[['Level '+fmt(M.lv),M.lv*100,'100 each'],['Power '+fmt(M.pow),M.pow*2,'2 each'],['Missions '+fmt(M.runs),M.runs*5,'5 each'],['Best find '+fmt(bestPow(M)),bestPow(M)*4,'4 per point of power'],['Retired survivors '+M.lg,M.lg*5000,'5,000 each'],['Coats and hats '+(M.ct+M.ht),(M.ct+M.ht)*200,'200 each'],['Raids driven off '+M.wn,M.wn*60,'60 each']].map(([a,b,c])=>`<div style="padding:9px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${a} <span class="dim">· ${c}</span></span><b>${fmt(b)}</b></div></div>`).join('')}
@@ -782,7 +782,7 @@ function status(){const e=$('status');if(!S)return;const m=S.m;
  if(!m&&S.ce)e.innerHTML=`<div><h3>Out with the crew</h3><p class="dim">${now()>=S.ce.end?'Back at the camp gate with a full pack.':esc(EXP[S.ce.i][0])+', back in '+dur(S.ce.end-now())}</p></div><button class="${now()>=S.ce.end?'go':''}" data-a="tab:party">${now()>=S.ce.end?'Claim your share':'See the crew'}</button>`;
  else if(!m)e.innerHTML=`<div><h3>${hurt()?'Resting by the fire':'Waiting by the fire'}</h3><p class="dim">${hurt()?`${tp('Hurt',TIP.hurt)}, 15% weaker. Back to full power in <span id="hl">${dur(S.hurt-now())}</span>`:'Pick a mission to send them out.'}</p></div>${hurt()?`<button data-a="heal" ${S.scrap<healCost()?'disabled':''}>Patch up, ${fmt(healCost())} scrap</button>`:''}`;
  else if(now()>=m.end)e.innerHTML=`<div><h3>Back from ${esc(m.name)}</h3><p class="dim">Dripping wet, holding a full pack.</p></div><button class="go" data-a="claim">See what they found</button>`;
- else e.innerHTML=`<div><h3>${esc(m.name)}</h3><p class="dim" id="ln"></p><div class="bar"><i id="pb"></i></div></div><b style="font:700 24px var(--px)" id="tl"></b><button data-a="recall">Call back</button>`;clock()}
+ else e.innerHTML=`<div><h3>${esc(m.name)}</h3><p class="dim" id="ln"></p><div class="bar"><i id="pb"></i></div></div><b style="font:700 25px var(--ui);font-variant-numeric:tabular-nums" id="tl"></b><button data-a="recall">Call back</button>`;clock()}
 function pstatus(){const e=$('pstat');if(!e)return;if(!S||!S.party||!P){e.hidden=true;return}const H=hauls().length,on=inExp();
  if(!H&&!on){e.hidden=true;return}e.hidden=false;
  e.innerHTML=`<div><h3>${H?(H>1?H+' party hauls waiting':'The party is back'):'Out with the party'}</h3><p class="dim">${on?esc(EXP[P.exp.i][0])+', back in <span id="ptl">'+dur(P.exp.end-now())+'</span>':'Everything they carried home is yours to open.'}</p></div>${H?`<button class="go" data-a="pclaim">Open ${H>1?'them all':'it'}</button>`:`<button data-a="tab:party">See the party</button>`}`}
