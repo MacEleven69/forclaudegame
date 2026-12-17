@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b21 · 17 Dec 09:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b22 · 17 Dec 10:05</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -117,6 +117,10 @@ const clamp=(a,b,v)=>Math.min(b,Math.max(a,v)),fmt=n=>Math.floor(n).toLocaleStri
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h|0};
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const mineRate=l=>l?60+l*45:0,mineCapH=l=>6+l;
+const ashPrice=()=>250*Math.pow(2,Math.floor(((S&&S.mined)|0)/200));
+const minePool=()=>{const l=S.sh.mine|0;return l?Math.floor(Math.min(mineCapH(l),(now()-(S.mineT||now()))/36e5)*mineRate(l)):0};
+const mineNext=()=>200-(((S&&S.mined)|0)%200);
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dur=ms=>{let s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h'+(m?' '+m+'m':''):m?m+'m'+(s%60?' '+s%60+'s':''):s+'s'};
 
@@ -269,6 +273,8 @@ const SH={rig:['Salvage rig','Makes scrap all the time, even while you are gone'
  shop:['Workshop','Raises the upgrade cap on gear, and cuts the cost',l=>'+'+(5+(l>>1))+' max, '+Math.round((1-Math.pow(.97,l))*100)+'% cheaper',150],
  beacon:['Signal beacon','Sweeps the band for the good stuff. Better loot everywhere',l=>'+'+(l*.4).toFixed(1)+'% rare odds',200],
  wall:['Barricades','Fewer losses when raiders come, and better odds of driving them off',l=>'+'+(l*9)+' defence',130],
+
+ mine:['Mining rig','Grinds scrap down into $ASH. Fills while you are away',l=>fmt(mineRate(l))+' scrap an hour, holds '+mineCapH(l)+'h',900],
  press:['Scrap press','Squeezes more out of everything you bring home',l=>'+'+(l*4)+'% scrap',110]};
 const MAXU=25;
 const HAT={
@@ -624,6 +630,9 @@ const TIP={
 
  ash:"The ledger that outlived the people on it. $ASH turns up as cold wallets in the ruins and buys what scrap cannot: clothes, decorations, and the crates they come in. It never buys power, so nobody can idle their way to being stronger than you.",
  wallet:"A drive or a paper wallet left in the ruins. About 1 run in 40 from the Blackout mall onward, and the deeper the zone the more is on it.",
+
+ mine:"The rig grinds scrap into $ASH while you are away, up to what its hopper holds. It never takes scrap on its own: you press the button, and it only ever spends what it turns into whole $ASH.",
+ halve:"Every 200 $ASH you have ever mined, the scrap price of the next one doubles. Retiring a survivor clears the count. Cold wallets you find in the ruins are free of it.",
  crodds:"Every outcome this crate can give, and how often. Rolled fresh each time, so a bad run of them does not make the next one luckier.",
  crdup:"A crate never hands you something you already own while there is still something in it you do not.",
  over:"Once your power is 50% past what a place needs — the point where more power stops improving your odds — your crew moves through it faster, up to a quarter off the clock. The XP, scrap and gear a run pays stay the same.",
@@ -654,7 +663,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b21 · 17 Dec 09:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b22 · 17 Dec 10:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -702,9 +711,9 @@ async function push(){if(!cloud||!S)return;if(busy){again=true;return}busy=true;
   if(j!==pubLast){await db.doc('survivors/'+me).set(JSON.parse(j));pubLast=j}pushMe();
  }catch(e){console.warn('cloud save',e);netMsg='Your progress is saved in this browser. This page can’t share it with other players from your account.';if(tab==='people')people()}
  busy=false;if(again){again=false;push()}}
-const good=s=>{if(!s||!s.cid||!CLS[s.cls]||!s.look)return null;s=JSON.parse(JSON.stringify(s));s.sh={rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,...s.sh};s.pets=(Array.isArray(s.pets)?s.pets:[]).map(v=>typeof v==='string'?(own(PETS,v)?{i:uid(),k:v,r:2,c:0,n:Math.floor(Math.random()*18)}:null):(v&&own(PETS,v.k)?{i:v.i||uid(),k:v.k,r:num(v.r,5),c:num(v.c,2),n:num(v.n,17)}:null)).filter(Boolean);
+const good=s=>{if(!s||!s.cid||!CLS[s.cls]||!s.look)return null;s=JSON.parse(JSON.stringify(s));s.sh={rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0,...s.sh};s.pets=(Array.isArray(s.pets)?s.pets:[]).map(v=>typeof v==='string'?(own(PETS,v)?{i:uid(),k:v,r:2,c:0,n:Math.floor(Math.random()*18)}:null):(v&&own(PETS,v.k)?{i:v.i||uid(),k:v.k,r:num(v.r,5),c:num(v.c,2),n:num(v.n,17)}:null)).filter(Boolean);
  if(typeof s.pet==='string'&&own(PETS,s.pet)){const m=s.pets.find(x=>x.k===s.pet);s.pet=m?m.i:''}
- if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.ash=Math.max(0,Math.floor(num(s.ash,1e9))||0);s.wk=Math.floor(num(s.wk,1e9))||0;s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
+ if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.ash=Math.max(0,Math.floor(num(s.ash,1e9))||0);s.mined=Math.max(0,Math.floor(num(s.mined,1e12))||0);s.mineT=num(s.mineT,8.7e15)||now();s.wk=Math.floor(num(s.wk,1e9))||0;s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
 function adopt(c){S=good(c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();draw()}
 const num=(v,m)=>Number.isFinite(v)?clamp(0,m,Math.floor(v)):0;
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
@@ -787,7 +796,7 @@ function info(z){if(z===DQ){const d=daily();return{name:d.name,ms:d.min*6e4,need
 const ovk=i=>{const n=i&&i.need;return n?clamp(.75,1,1-((myPow()+backup())/n-1.5)*.25):1};
 const mTime=i=>Math.max(2e4,Math.round(i.ms*ovk(i)*wsS(S.eq.w)*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1)));
 const backup=()=>{const f=(S.fr.includes(S.with)||(S.crew||[]).some(c=>c.id===S.with))&&seen[S.with];return f?Math.min(Math.round(f.pow*.15),Math.round(power(S)*.4)):0};
-function go(z){if(S.m||S.ce)return;const i=info(z);if(z!==DQ){const R=REG.find(R=>z>=R[1]&&z<R[2]);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
+function go(z){if(S.m||S.ce)return;$('dlg').close();const i=info(z);if(z!==DQ){const R=REG.find(R=>z>=R[1]&&z<R[2]);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
  const b=backup();S.m={z,name:i.name,s:now(),end:now()+mTime(i),seed:Math.random()*2**31|0,ch:chance(myPow()+b,i.need),info:i,w:b?seen[S.with].name:''};save();draw();scrollTo({top:0,behavior:'smooth'})}
 function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;const r=rng(m.seed+77);
  if(r()>Math.min(.4,.08+hrs*.03))return null;
@@ -849,6 +858,10 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b22','The mining rig',[
+  'A ninth shelter building. It grinds your spare scrap into $ASH while you are away, into a hopper you empty from the Market tab. It never takes scrap on its own \u2014 you press the button.',
+  'Every 200 $ASH you have ever mined, the scrap price of the next one doubles. Retiring a survivor clears the count. Wallets you find in the ruins never count toward it.',
+  'The Daily tab is now a Today button up in the header, with a dot when there is something waiting. One less tab to swipe past.']],
  ['b21','$ASH and crates',[
   'A new Market tab. Crates of gear for scrap, with the real odds printed on every one of them \u2014 rolled fresh each time, so a bad run does not make the next one luckier.',
   '$ASH is a second currency you find rather than earn. Cold wallets turn up on about 1 run in 40 from the Blackout mall onward, and the deeper the zone the more is on them.',
@@ -916,7 +929,7 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
-shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower:'walkie',bay:'flask',shop:'saw',beacon:'drone',press:'tire',wall:'vest'};
+shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower:'walkie',bay:'flask',shop:'saw',beacon:'drone',press:'tire',wall:'vest',mine:'geiger'};
  return`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above.</p>`+
  B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${ic(IC[k])}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
  `<section><div class="top"><h2>Projects</h2><span class="dim">A way out of the city.</span></div>`+
@@ -942,7 +955,12 @@ market(){const gear=Object.keys(CRATE).filter(k=>!CRATE[k].ash),cos=Object.keys(
   const pool=c.ash?cosPool(c.lo,c.hi):null,empty=c.ash&&!pool.length;
   const odds=c.ash?'':c.o.map((p,i)=>p?`<span style="color:${RAR[i][1]}">${RAR[i][0]} ${Math.round(p*100)}%</span>`:'').filter(Boolean).join(' · ');
   return `<div class="row">${crIcon(k)}<div><h3>${c.n}</h3><p class="dim">${c.d}</p><div class="facts"><span><b>${price}</b></span>${c.ash?`<span>${tp(pool.length+' you have not got',TIP.crdup)}</span>`:`<span>${tp('odds',TIP.crodds)} ${odds}</span>`}${out?'<span class="down">Taken already</span>':''}</div></div><div class="act"><button class="${can?'go':''}" data-a="buyc:${k}" ${can?'':'disabled'}>${out?(c.lim==='day'?'Back tomorrow':'Back next week'):empty?'You own it all':poor?'Not enough':'Open it'}</button></div></div>`};
- return `<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
+
+ const l=S.sh.mine|0,hop=minePool(),pr=ashPrice(),can=l&&Math.floor(Math.min(hop,S.scrap)/pr)>=1;
+ const mine=l?`<section><div class="top"><h2>${tp('Your mine',TIP.mine)}</h2><span class="dim">Level ${l}</span></div>
+  <div class="row">${ic('geiger')}<div><h3>${fmt(hop)} scrap in the hopper</h3><p class="dim">${hop>=mineCapH(l)*mineRate(l)?'Full. Anything it grinds past this is wasted.':'Filling at '+fmt(mineRate(l))+' an hour, up to '+fmt(mineCapH(l)*mineRate(l))+'.'}</p><div class="facts"><span><b>${fmt(pr)}</b> scrap per $ASH</span><span>${tp('doubles',TIP.halve)} in <b>${mineNext()}</b> more</span><span>You hold <b>${fmt(S.scrap)}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="mine" ${can?'':'disabled'}>${can?'Grind '+Math.floor(Math.min(hop,S.scrap)/pr)+' $ASH':'Nothing to grind'}</button></div></div></section>`
+  :`<section><div class="top"><h2>${tp('No mine yet',TIP.mine)}</h2></div><p class="dim">Build the mining rig in the shelter and it will grind your spare scrap into $ASH while you are away.</p></section>`;
+ return mine+`<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
  <p class="dim" style="margin-bottom:10px">Gear crates take scrap. Everything in them is made for your level, so none of it lets you skip ahead, and the odds below are the real ones.</p>
  ${gear.map(row).join('')}</section>
  <section><div class="top"><h2>The Broker</h2></div>
@@ -1055,8 +1073,9 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
-const TABS=[['missions','Missions'],['gear','Gear'],['daily','Daily'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['market','Market'],['ranks','Ranks'],['news','Updates']];
-function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span><span><span class="dim">${tp('$ASH',TIP.ash)}</span> <b>${fmt(S.ash|0)}</b></span>`:''}
+const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['market','Market'],['ranks','Ranks'],['news','Updates']];
+const dueToday=()=>!!S&&(S.d.op<dLim()||(JOBS.every(j=>S.d[j[0]]>=j[2])&&!S.d.crate));
+function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span><span><span class="dim">${tp('$ASH',TIP.ash)}</span> <b>${fmt(S.ash|0)}</b></span><button data-a="today" style="min-height:34px;padding:2px 12px">Today${dueToday()?' <b class="up">\u2022</b>':''}</button>`:''}
 function status(){const e=$('status');if(!S)return;const m=S.m;
  if(!m&&S.ce)e.innerHTML=`<div><h3>Out with the crew</h3><p class="dim">${now()>=S.ce.end?'Back at the camp gate with a full pack.':esc(EXP[S.ce.i][0])+', back in '+dur(S.ce.end-now())}</p></div><button class="${now()>=S.ce.end?'go':''}" data-a="tab:party">${now()>=S.ce.end?'Claim your share':'See the crew'}</button>`;
  else if(!m)e.innerHTML=`<div><h3>${hurt()?'Resting by the fire':'Waiting by the fire'}</h3><p class="dim">${hurt()?`${tp('Hurt',TIP.hurt)}, 15% weaker. Back to full power in <span id="hl">${dur(S.hurt-now())}</span>`:'Pick a mission to send them out.'}</p></div>${hurt()?`<button data-a="heal" ${S.scrap<healCost()?'disabled':''}>Patch up, ${fmt(healCost())} scrap</button>`:''}`;
@@ -1088,7 +1107,7 @@ function start(d){S=null;draft=d||{name:(window.__name||''),cls:'scav',look:{sex
  <button class="go" data-a="born" style="width:100%;font-size:20px">Step outside</button></div></div>`;marks()}
 function marks(){document.querySelectorAll('#make [data-a]').forEach(b=>{const[a,k,v]=b.dataset.a.split(':');if(a==='lk')b.setAttribute('aria-pressed',String(draft.look[k])===v);if(a==='cls')b.setAttribute('aria-pressed',draft.cls===k)});const c=$('face'),x=c.getContext('2d');x.clearRect(0,0,72,88);x.drawImage(hero(dh(),0,0),0,0)}
 function born(){const n=$('callsign').value.trim();if(!n){$('callsign').focus();toast('Give them a callsign first.');return}
- S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0};tab='missions';fresh();save();draw();scrollTo(0,0)}
+ S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0,mined:0,mineT:now()};tab='missions';fresh();save();draw();scrollTo(0,0)}
 
 /* ---------- actions ---------- */
 async function pset(c){if(S.party&&S.party!==c)return;const was=S.party;S.pq||={};S.party=c;try{await pushMe(1)}catch(e){S.party=was;throw e}const ks=Object.keys(S.pq);if(ks.length>8)delete S.pq[ks.find(k=>k!==c)];save();pwatch();draw()}
@@ -1106,6 +1125,13 @@ const A={
  best(){for(const k of['w','a','g']){const b=S.bag.filter(i=>IT[i.b][1]===k).sort((a,b)=>pow(b)-pow(a))[0];if(b&&pow(b)>pow(S.eq[k]))wear(b)}commit()},
  up(i){const it=find(i);if(!it||it.u>=capU())return;const c=upCost(it);if(S.scrap<c)return;S.scrap-=c;it.u++;S.d.ups++;commit()},
 
+
+ mine(){const l=S.sh.mine|0;if(!l)return;const pr=ashPrice(),hop=minePool(),got=Math.floor(Math.min(hop,S.scrap)/pr);
+  if(got<1)return;const spent=got*pr;
+  S.scrap-=spent;S.ash=(S.ash|0)+got;S.mined=(S.mined|0)+got;
+  S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-mineCapH(l)*36e5)+spent/mineRate(l)*36e5);
+  commit();toast('+'+got+' $ASH for '+fmt(spent)+' scrap.')},
+ today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
  buyc(k){const c=CRATE[k];if(!c||!crCan(k))return;
   if(c.ash)S.ash=(S.ash|0)-c.p;else S.scrap-=c.p;
   if(c.lim==='day')S.d.cr=1;if(c.lim==='week')S.wk=week();
@@ -1126,7 +1152,7 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
  motion(){calm=!calm;try{localStorage.setItem('ashwake.calm',calm?'1':'0')}catch{}document.documentElement.classList.toggle('calm',calm);draw();frame();toast(calm?'Holding still.':'Animations on.')},
  heal(){if(!hurt())return;const c=healCost();if(S.scrap<c)return toast('Not enough scrap for that.');S.scrap-=c;S.hurt=0;commit();toast('Patched up. Full power.')},
  pres(){if(!veh('rocket'))return;show(`<h2>Retire ${esc(S.name)}?</h2><p style="margin-top:10px">They stay at camp as a stone. You start again at level 1 with nothing: <b>no weapons, no gear, no stash, no scrap</b>, and the shelter back to bare ground. In return every survivor after them is <b>10% stronger</b> and finds <b>10% more scrap</b>, for good, and it stacks each time. Your vehicles, pets and hats stay.</p><div class="act"><button class="go" data-a="pres2">Retire them</button><button data-a="close">Keep going</button></div>`)},
- pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},rigT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now.')},
+ pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},rigT:now(),mined:0,mineT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now.')},
  async pmake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('parties/'+c).get();if(!d.exists)break;c=mkCode()}
    await db.doc('parties/'+c).set({name:S.name+"'s party",host:me,made:now(),n:0,exp:null,log:[]});await pset(c);toast('Party '+c+' is open. Give the code to your friends.')}catch(e){console.warn('party',e);toast('Could not start a party just now.')}},
  async pjoin(){const el=$('pcode'),c=(el?el.value:'').trim().toUpperCase();if(!db||c.length!==4)return toast('Four letters, like the one your friend sent.');
