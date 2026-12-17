@@ -1,4 +1,4 @@
-name: Publish the game
+name: Turn on Pages
 on:
   push:
     branches: [main]
@@ -7,25 +7,21 @@ on:
 permissions:
   contents: read
   pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  enable:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Serve the site from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          gh api repos/${{ github.repository }}/pages -X POST -f 'source[branch]=main' -f 'source[path]=/'
+          if [ $? -ne 0 ]; then
+            echo "create failed, trying update"
+            gh api repos/${{ github.repository }}/pages -X PUT -f 'source[branch]=main' -f 'source[path]=/'
+          fi
+          set -e
+          sleep 5
+          gh api repos/${{ github.repository }}/pages --jq '{status,html_url}'
