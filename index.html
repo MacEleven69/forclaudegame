@@ -888,7 +888,7 @@ function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
  ['b24','The guild view, and the ash miner',[
-  'Open the Guild tab and the big view at the top becomes your outpost: the buildings you have raised, in a row, with whoever has been around lately standing in front of them and a crown on the leader.',
+  'Open the Guild tab and the big view at the top becomes your outpost: the buildings you have raised, in a row, with whoever has been around lately standing in front of them, their name over their head and a crown on the leader.',
   'Buildings start much cheaper. The first level up is 900 scrap instead of 4,000, so a new outpost can get something standing on the first day, and the last levels are the long haul instead of all of them.',
   'The mining rig is now the ash miner. It sat right under the salvage rig with almost the same name doing the opposite job, and the wording made it look like it produced scrap. It never did: it spends scrap to mine $ASH. The Market tab now says plainly how much of your own scrap it is about to spend and what you get back.']],
  ['b23','Outposts',[
@@ -1204,6 +1204,13 @@ function obody(){if(!S)return'';
  ${board.length?board.map((b,i)=>`<div class="row"><div><h3>${i+1}. ${esc(b.name)}${b.id===me?' <span class="dim">you</span>':''}${b.id===O.leader?' <span class="dim">leads</span>':off.includes(b.id)?' <span class="dim">officer</span>':''}</h3><div class="facts"><span><b>${fmt(b.wk)}</b> this week</span><span><b>${fmt(b.all)}</b> all time</span></div></div><div class="act">${isLead()&&b.id!==me?`<button data-a="ooff:${b.id}">${off.includes(b.id)?'Demote':'Make officer'}</button><button data-a="olead:${b.id}">Hand over</button>`:''}</div></div>`).join(''):'<p class="dim">Nobody has paid in yet.</p>'}
  <p class="dim haul" style="margin-top:10px">Leaving does not give anything back.</p>
  <div class="act" style="margin-top:10px"><button data-a="oleave">Leave the outpost</button></div></section>`}
+const FKEY="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'-_";
+const FGLY=[11245,27566,14627,27502,31143,31140,14699,23533,29847,4714,23469,18727,24557,24573,11114,27556,11123,27565,14478,29842,23403,23402,23549,23213,23186,29351,31599,11415,25255,29391,23497,31118,14762,29330,10922,10958,2,9216,448,7];
+/* drawn in canvas pixels, not scene units, so a name stays small beside a survivor */
+function tiny(x,t,cx,cy,p,col){const w=(t.length*4-1)*p;let ox=Math.round(cx-w/2);
+ x.fillStyle='#10140f';x.fillRect(ox-p,cy-p,w+p*2,5*p+p*2);x.fillStyle=col;
+ for(let i=0;i<t.length;i++){const g=FGLY[FKEY.indexOf(t[i].toUpperCase())];if(g===undefined||g<0)continue;
+  for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(g>>(14-j*3-k)&1)x.fillRect(ox+(i*4+k)*p,cy+j*p,p,p)}}
 function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=Math.round(LH-11);
  x.imageSmoothingEnabled=false;const F=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(Math.round(a*u),Math.round(b*u),Math.round(w*u),Math.round(h*u))};
  F(0,0,LW,LH,'#141a16');
@@ -1222,6 +1229,8 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=M
  folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},Math.floor(tick/8)%2,0);
    const px=(LW-ps*m)/2+i*ps+(ps-SW)/2,py=gl+3-SH;
    x.drawImage(sp,Math.round(px*u),Math.round(py*u),Math.round(SW*u),Math.round(SH*u));
+   const nm=String(o.name||'').slice(0,9),fp=Math.max(2,Math.round(u*.7));
+   tiny(x,nm,(px+SW/2)*u,(py+SH*.2)*u-5*fp-5*fp,fp,o.id===(O&&O.leader)?'#f0b43c':'#cfd3c6');
    if(O&&o.id===O.leader){const cx=px+SW/2-2,cy=py+2.1,p=.9;
     F(cx,cy+1,4,.9,'#f0b43c');F(cx,cy+1.9,4,.4,'#a87a1c');
     F(cx,cy,p,1,'#f0b43c');F(cx+1.55,cy-.45,p,1.45,'#f0b43c');F(cx+3.1,cy,p,1,'#f0b43c');
