@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b22 · 17 Dec 10:05</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b23 · 17 Dec 11:10</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -262,6 +262,15 @@ const CRATE={
  relay:{n:'Relay cache',d:'Came down on a chute. One a day.',p:20000,o:[0,0,0,.58,.38,.04],lim:'day'},
  wardrobe:{n:'Wardrobe crate',d:'Somebody\u2019s good clothes, folded and kept.',p:60,ash:1,lo:0,hi:3},
  collect:{n:'Collector\u2019s crate',d:'Nothing in here is replaceable. One a week.',p:250,ash:1,lo:4,hi:5,lim:'week'}};
+/* the six class buildings: name, blurb, what a level gives everyone */
+const OPB={
+ scav:['Sorting yard','Everything anyone drags home is picked over properly',l=>'+'+l+'% scrap for everyone'],
+ enf:['Checkpoint','Someone is always on the gate',l=>'raiders take '+l*6+'% less'],
+ med:['Infirmary','Beds, light, and somebody who knows what they are doing',l=>'heal '+l*3+'% faster, '+l*3+'% less gear lost'],
+ mech:['Machine shop','Proper tools instead of a rock and hope',l=>'upgrades '+l+'% cheaper'],
+ ghost:['Tunnels','Ways in and out that nobody else knows',l=>'expeditions '+l+'% faster'],
+ sig:['Mast','It hears things the camp radio cannot',l=>'+'+(l*.4).toFixed(1)+'% rare odds']};
+const OPMAX=10;
 const SOUV=[['first gold','Trophy pole','A legendary find, mounted',S=>!!(S.best&&S.best.r===5)],
  ['hundred','Tally board','100 missions survived',S=>S.runs>=100],
  ['raid','Raider helm','Taken off whoever came for the camp',S=>(S.won||0)>0],
@@ -628,6 +637,9 @@ const RARX='Junk ×1, Decent ×1.3, Solid ×1.65, Rare ×2.1, Exotic ×2.7, Lege
 const TIP={
  success:"Your power measured against what this place needs. If it fails you bring back about a third of the XP and scrap, no gear, and you come home hurt.",
 
+
+ op:"An outpost is the town behind the party. No member limit, one bank everybody pays into, and six buildings that each need a founder of the right class before anyone can pay for them. What a building gives, it gives to every member.",
+ opcap:"Two limits, and the lower one wins. You can never pay in more than the server has watched you earn on missions, and no more than a day's worth at a time. The daily figure climbs as you play.",
  ash:"The ledger that outlived the people on it. $ASH turns up as cold wallets in the ruins and buys what scrap cannot: clothes, decorations, and the crates they come in. It never buys power, so nobody can idle their way to being stronger than you.",
  wallet:"A drive or a paper wallet left in the ruins. About 1 run in 40 from the Blackout mall onward, and the deeper the zone the more is on it.",
 
@@ -663,9 +675,13 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b22 · 17 Dec 10:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b23 · 17 Dec 11:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
+let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0;
+const OPL=k=>OB[k]|0;
+const opCost=lv=>Math.round(4000*Math.pow(Math.max(1,lv),1.8));
+const isLead=()=>!!(O&&O.leader===me),isOff=()=>!!(O&&(O.leader===me||(O.officers||[]).includes(me)));
 const KEY='ashwake.save';
 const uid=()=>Math.random().toString(36).slice(2,10);
 const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it))*wsD(it))):0;
@@ -687,8 +703,8 @@ const capU=()=>5+(S.sh.shop>>1),veh=k=>!!(S.v&&S.v[k]),legacy=()=>1+(S.lg||0)*.1
 const PB=k=>{const P=S&&petOf(S.pet);return P?(k==='heal'?(petBonus(P,'heal')?1+petBonus(P,'heal'):0):petBonus(P,k)):0};
 const defence=()=>{const P=S&&petOf(S.pet);return Math.round(S.sh.wall*9+power(S)*.12+(P?8+P.r*6:0))};
 const pool=()=>Math.floor(Math.min(capH(),(now()-S.rigT)/36e5)*rate());
-const scrapVal=it=>Math.round((3+pow(it)*.8)*(1+S.sh.press*.04)),upCost=it=>Math.round((10+pow(it)*(1.2+it.u*.9))*(S.cls==='mech'?.7:1)*Math.pow(.97,S.sh.shop)),shCost=k=>Math.round(SH[k][3]*Math.pow(1.62,S.sh[k]));
-const legZ=z=>z<8?0:z===8?.004:z<13?.008:z<17?.013:z<20?.02:.03,lbon=()=>S.sh.beacon*.004+(S.cls==='sig'?.03:0)+PB('luck'),legOdds=z=>legZ(z)*(1+lbon()*5);
+const scrapVal=it=>Math.round((3+pow(it)*.8)*(1+S.sh.press*.04)),upCost=it=>Math.round((10+pow(it)*(1.2+it.u*.9))*(S.cls==='mech'?.7:1)*Math.pow(.97,S.sh.shop)*(1-OPL('mech')*.01)),shCost=k=>Math.round(SH[k][3]*Math.pow(1.62,S.sh[k]));
+const legZ=z=>z<8?0:z===8?.004:z<13?.008:z<17?.013:z<20?.02:.03,lbon=()=>S.sh.beacon*.004+(S.cls==='sig'?.03:0)+PB('luck')+OPL('sig')*.004,legOdds=z=>legZ(z)*(1+lbon()*5);
 function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefined)leg=legOdds(topZ());
  let q=v<.03?4:v<.09?3:v<.24?2:v<.56?1:0;q=Math.min(cap+(S.cls==='sig'?1:0),4,Math.max(q,Math.min(min,cap,4)));
  if(cap>=5&&leg>0&&r()<leg)q=5;
@@ -713,7 +729,7 @@ async function push(){if(!cloud||!S)return;if(busy){again=true;return}busy=true;
  busy=false;if(again){again=false;push()}}
 const good=s=>{if(!s||!s.cid||!CLS[s.cls]||!s.look)return null;s=JSON.parse(JSON.stringify(s));s.sh={rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0,...s.sh};s.pets=(Array.isArray(s.pets)?s.pets:[]).map(v=>typeof v==='string'?(own(PETS,v)?{i:uid(),k:v,r:2,c:0,n:Math.floor(Math.random()*18)}:null):(v&&own(PETS,v.k)?{i:v.i||uid(),k:v.k,r:num(v.r,5),c:num(v.c,2),n:num(v.n,17)}:null)).filter(Boolean);
  if(typeof s.pet==='string'&&own(PETS,s.pet)){const m=s.pets.find(x=>x.k===s.pet);s.pet=m?m.i:''}
- if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.ash=Math.max(0,Math.floor(num(s.ash,1e9))||0);s.mined=Math.max(0,Math.floor(num(s.mined,1e12))||0);s.mineT=num(s.mineT,8.7e15)||now();s.wk=Math.floor(num(s.wk,1e9))||0;s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
+ if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.ash=Math.max(0,Math.floor(num(s.ash,1e9))||0);s.op=typeof s.op==='string'?s.op:'';s.mined=Math.max(0,Math.floor(num(s.mined,1e12))||0);s.mineT=num(s.mineT,8.7e15)||now();s.wk=Math.floor(num(s.wk,1e9))||0;s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
 function adopt(c){S=good(c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();draw()}
 const num=(v,m)=>Number.isFinite(v)?clamp(0,m,Math.floor(v)):0;
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
@@ -733,7 +749,7 @@ async function net(){
   const r=s.exists?good(s.data()):null;
   if(r&&(!S||(!cloud&&S.cid!==r.cid)||r.t>S.t))adopt(r);
   if(s.metadata?.fromCache)return;
-  if(!cloud){cloud=true;if(S){push();pwatch()}else if(!draft)start()}
+  if(!cloud){cloud=true;if(S){push();pwatch();owatch()}else if(!draft)start()}
  },()=>{netMsg='Couldn’t reach your online save. Your progress is saved in this browser.';if(!S&&!draft)start()});
  db.collection('parties/_invites/inbox').where('to','==',me).onSnapshot(s=>{const was=INV.length;INV=s.docs.map(d=>({id:d.id,...d.data()})).filter(v=>typeof v.code==='string'&&v.code.length===4);if(INV.length>was&&tab!=='party')toast(esc(INV[INV.length-1].fromName||'Someone')+' invited you to a party.');prender()},()=>{});
  db.collection('survivors').orderBy('lv','desc').limit(100).onSnapshot(s=>{others=s.docs.map(x=>clean(x.id,x.data())).filter(x=>x&&x.id!==me);others.forEach(o=>seen[o.id]=o);netMsg='';missing();if(tab==='people')list()},()=>{netMsg='Couldn’t load the other survivors. Reopen the page to try again.';if(tab==='people')list()});
@@ -811,8 +827,9 @@ function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;
 const raidHTML=R=>`<div class="row" style="border-color:${R.won?'var(--sage)':'var(--red)'}">${ic(R.won?'vest':'tire',44)}<div><h3 style="color:${R.won?'#a7c47e':'#e0806a'}">${R.won?'Raiders came. They left with nothing.':'Raiders came while you were out.'}</h3><p class="dim">${R.won?`Your barricades held at ${R.d} against ${R.atk}.`:`They got past ${R.d} of defence with ${R.atk}. They took <b>${fmt(R.took)}</b> scrap that was still sitting in the rig${S.sh.wall<3?'. Barricades would have kept most of it.':'.'}`}</p>${R.won?`<div class="facts"><span>+<b>${fmt(R.sc)}</b> scrap off the bodies</span>${R.it?`<span>and <b style="color:${RAR[R.it.r][1]}">${esc(nm(R.it))}</b></span>`:''}</div>`:'<p class="dim">Nothing you had earned or carried was touched.</p>'}</div></div>`;
 function story(m){const r=rng(m.seed),n=clamp(3,8,3+Math.floor((m.end-m.s)/36e5*1.5)+1),zl=ZL[m.z===DQ?m.info.pal:m.z]||GEN,a=[...GEN,...zl,...zl,...CL[S.cls]],o=[];if(m.w)o.push(m.w+' met me at the corner. Good.');while(o.length<n){const l=pick(r,a);if(!o.includes(l))o.push(l)}return o}
 function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);const r=rng(m.seed+9),i=m.info,ok=r()<m.ch,S0=S.lv;let xp=Math.round(i.xp*(ok?1:.35)),sc=Math.round(i.scrap*(.8+r()*.5)*(ok?1:.3)*(S.cls==='scav'?1.25:1)),n=ok?Math.floor(i.n+r()):0;
- if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy());
+ if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01));
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
+ if(db&&db.rpc&&ok)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
  let newPet='',newHat='',wal=0;
  if(ok&&m.z!==DQ&&m.z>=4&&r()<.025){wal=2+Math.floor(r()*(3+m.z*1.4));S.ash=(S.ash|0)+wal}
@@ -821,8 +838,8 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
    for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k));if(free.length)newHat=pick(r,free)}
    if(newHat){S.hats.push(newHat);if(!S.hat)S.hat=newHat}}
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
- let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*wsR(S.eq.w)/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)*6e4;
- if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
+ let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*wsR(S.eq.w)/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
+ if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
  <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
@@ -840,9 +857,21 @@ const hatIcon=k=>`<canvas data-hat="${k}" width="18" height="14" style="width:54
 const petIcon=(k,s=68)=>`<canvas data-pet="${k}" width="34" height="26" style="width:${s}px;height:${Math.round(s*26/34)}px;flex:none"></canvas>`;
 const ic=b=>`<canvas class="icn" data-ic="${b}" width="56" height="40"></canvas>`;
 const crIcon=k=>`<canvas class="icn" data-crate="${k}" width="56" height="40"></canvas>`;
+const bIcon=k=>`<canvas class="icn" data-bld="${k}" width="56" height="40"></canvas>`;
 const CRC={supply:'',sealed:'#5d93c9',vault:'#a76fd4',relay:'#f0b43c',wardrobe:'#ece8d8',collect:'#dc4b32'};
 const pc=(id,s=56)=>`<canvas data-hero="${esc(id)}" width="28" height="28" style="width:${s}px;height:${s}px;flex:none"></canvas>`,pcf=(id,k=2)=>`<canvas data-hero="${esc(id)}" data-full="1" width="72" height="88" style="width:${72*k}px;height:${88*k}px;flex:none;max-width:100%"></canvas>`;
-function art(root){root.querySelectorAll('[data-crate]').forEach(c=>{const x=c.getContext('2d'),u=2,band=CRC[c.dataset.crate]||'',K='#12101a';
+/* one painter, used small for the list icon and big for the hideout */
+const BLDART=(P,k,K='#12101a')=>{
+  if(k==='scav'){P(4,9,20,8,'#6a5436');P(4,9,7,8,'#473622');P(4,9,20,1,K);P(4,16,20,1,K);P(10,9,1,8,'#8a6b44');P(17,9,1,8,'#8a6b44');P(6,5,6,4,'#8a6430');P(6,5,6,1,K);P(15,6,7,3,'#6a8428');P(15,6,7,1,K)}
+  if(k==='enf'){P(3,13,22,4,'#4a4336');P(3,13,22,1,K);P(5,6,3,11,'#39413a');P(5,6,3,1,K);P(8,7,14,2,'#d9492f');P(8,7,14,1,K);P(10,9,2,2,'#e8e2d6');P(14,9,2,2,'#e8e2d6');P(18,9,2,2,'#e8e2d6');P(20,11,5,6,'#5a6a4a');P(20,11,5,1,K)}
+  if(k==='med'){P(5,7,18,10,'#cfd3d8');P(5,7,6,10,'#a3a9b2');P(5,7,18,1,K);P(5,16,18,1,K);P(4,6,20,2,'#e8e2d6');P(4,6,20,1,K);P(12,9,4,2,'#d9492f');P(13,8,2,4,'#d9492f')}
+  if(k==='mech'){P(4,8,20,9,'#4a4a56');P(4,8,7,9,'#33333d');P(4,8,20,1,K);P(4,16,20,1,K);P(4,7,20,1,'#6a6a78');P(7,10,5,4,'#e8a020');P(7,10,5,1,K);P(15,10,6,2,'#8a9098');P(17,12,2,4,'#8a9098');P(13,4,2,4,'#39413a');P(12,3,4,1,'#39413a')}
+  if(k==='ghost'){P(2,12,24,5,'#2f3a30');P(2,12,24,1,'#46553f');P(8,9,12,8,'#15181a');P(8,9,12,1,K);P(7,8,14,1,'#4a4336');P(10,13,2,4,'#2a2f33');P(16,13,2,4,'#2a2f33');P(13,11,2,2,'#e8c060')}
+  if(k==='sig'){P(9,15,10,2,'#4a4336');P(9,15,10,1,K);P(13,2,2,13,'#8a9098');P(11,13,6,1,'#6a7078');P(12,9,4,1,'#6a7078');P(12,5,4,1,'#6a7078');P(10,4,2,2,'#d9492f');P(16,4,2,2,'#d9492f');P(13,1,2,1,'#f0b43c')}};
+function art(root){root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
+  x.clearRect(0,0,c.width,c.height);const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};
+  P(1,17,26,2,'#2a2f29');P(1,17,26,1,'#39413a');BLDART(P,c.dataset.bld)});
+ root.querySelectorAll('[data-crate]').forEach(c=>{const x=c.getContext('2d'),u=2,band=CRC[c.dataset.crate]||'',K='#12101a';
   const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};x.clearRect(0,0,c.width,c.height);
   P(3,4,22,14,'#8a6430');P(3,4,6,14,'#5a4120');P(3,10,22,1,'#5a4120');P(8,5,1,12,'#b48a44');P(19,5,1,12,'#b48a44');
   if(band){P(3,12,22,3,band);P(3,12,22,1,K);P(3,14,22,1,K)}
@@ -858,6 +887,12 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b23','Outposts',[
+  'An outpost is the town behind the party: no member limit, one bank everyone pays into, and six buildings. It has its own Guild tab, with a painted view of the camp that grows as the place gets built and shows whoever has been around lately.',
+  'Each building can only be founded by a survivor of its class at level 20 or over, and once it stands anyone can pay to raise it. What it gives, it gives to every member \u2014 more scrap, faster healing, cheaper upgrades, quicker expeditions, better rare odds, and a gate the raiders struggle with.',
+  'The bank is a ledger, not a number. Every payment in and every spend out is its own permanent row, so nothing can be quietly overwritten and you can always see who moved what.',
+  'You can only pay in what the server has watched you earn on missions, and only so much a day. Editing your own scrap does nothing at the bank.',
+  'Only the leader and the officers they appoint can spend it. If the leader goes quiet, an officer can take over after a week and anyone after a fortnight.']],
  ['b22','The mining rig',[
   'A ninth shelter building. It grinds your spare scrap into $ASH while you are away, into a hopper you empty from the Market tab. It never takes scrap on its own \u2014 you press the button.',
   'Every 200 $ASH you have ever mined, the scrap price of the next one doubles. Retiring a survivor clears the count. Wallets you find in the ruins never count toward it.',
@@ -982,6 +1017,7 @@ ranks(){const B=BOARDS.find(b=>b[0]===board)||BOARDS[0];
   ${[['Level '+fmt(M.lv),M.lv*100,'100 each'],['Power '+fmt(M.pow),M.pow*2,'2 each'],['Missions '+fmt(M.runs),M.runs*5,'5 each'],['Best find '+fmt(bestPow(M)),bestPow(M)*4,'4 per point of power'],['Retired survivors '+M.lg,M.lg*5000,'5,000 each'],['Coats and hats '+(M.ct+M.ht),(M.ct+M.ht)*200,'200 each'],['Raids driven off '+M.wn,M.wn*60,'60 each']].map(([a,b,c])=>`<div style="padding:9px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${a} <span class="dim">· ${c}</span></span><b>${fmt(b)}</b></div></div>`).join('')}
   ${(S.crew||[]).length?'':'<p class="dim" style="margin-top:12px">Add friends by code in the Survivors tab and they appear here too.</p>'}</section>`},
 party(){return`<div id="pbody">${pbody()}</div>`},
+guild(){return`<div id="obody">${obody()}</div>`},
 people(){return`<section><div class="top"><h2>Your code</h2><span class="dim">Send this to a friend so they can add you.</span></div>
  <div class="row"><div><input id="mycode" readonly value="${esc(myCode())}" style="width:100%" aria-label="Your survivor code"><p class="dim" style="margin-top:6px">A snapshot of your survivor right now. Send a fresh one when you want them to see your progress.</p></div><div class="act"><button class="go" data-a="copycode">Copy</button></div></div></section>
  <section><div class="top"><h2>Add a survivor</h2></div>
@@ -1073,7 +1109,7 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
-const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['market','Market'],['ranks','Ranks'],['news','Updates']];
+const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['guild','Guild'],['market','Market'],['ranks','Ranks'],['news','Updates']];
 const dueToday=()=>!!S&&(S.d.op<dLim()||(JOBS.every(j=>S.d[j[0]]>=j[2])&&!S.d.crate));
 function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span><span><span class="dim">${tp('$ASH',TIP.ash)}</span> <b>${fmt(S.ash|0)}</b></span><button data-a="today" style="min-height:34px;padding:2px 12px">Today${dueToday()?' <b class="up">\u2022</b>':''}</button>`:''}
 function status(){const e=$('status');if(!S)return;const m=S.m;
@@ -1107,7 +1143,7 @@ function start(d){S=null;draft=d||{name:(window.__name||''),cls:'scav',look:{sex
  <button class="go" data-a="born" style="width:100%;font-size:20px">Step outside</button></div></div>`;marks()}
 function marks(){document.querySelectorAll('#make [data-a]').forEach(b=>{const[a,k,v]=b.dataset.a.split(':');if(a==='lk')b.setAttribute('aria-pressed',String(draft.look[k])===v);if(a==='cls')b.setAttribute('aria-pressed',draft.cls===k)});const c=$('face'),x=c.getContext('2d');x.clearRect(0,0,72,88);x.drawImage(hero(dh(),0,0),0,0)}
 function born(){const n=$('callsign').value.trim();if(!n){$('callsign').focus();toast('Give them a callsign first.');return}
- S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0,mined:0,mineT:now()};tab='missions';fresh();save();draw();scrollTo(0,0)}
+ S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0,mined:0,mineT:now(),op:''};tab='missions';fresh();save();draw();scrollTo(0,0)}
 
 /* ---------- actions ---------- */
 async function pset(c){if(S.party&&S.party!==c)return;const was=S.party;S.pq||={};S.party=c;try{await pushMe(1)}catch(e){S.party=was;throw e}const ks=Object.keys(S.pq);if(ks.length>8)delete S.pq[ks.find(k=>k!==c)];save();pwatch();draw()}
@@ -1116,8 +1152,76 @@ const commit=()=>{save();draw()};
 function wear(it){const k=IT[it.b][1],o=S.eq[k];S.bag=S.bag.filter(x=>x!==it);if(o)S.bag.push(o);S.eq[k]=it}
 function junk(a){const v=a.reduce((s,i)=>s+scrapVal(i),0);S.bag=S.bag.filter(x=>!a.includes(x));S.scrap+=v;S.d.scr+=a.length;commit();const c=S.cid;toast('+'+fmt(v)+' scrap',()=>{if(!S||S.cid!==c||S.scrap<v)return toast('Too late, that scrap is spent.');S.bag.push(...a);S.scrap-=v;S.d.scr=Math.max(0,S.d.scr-a.length);commit()})}
 function gift(min,title){const it=loot(Math.random,S.lv,.04,min),sc=25+S.lv*10;S.scrap+=sc;const full=S.bag.length>=slots();if(full)S.scrap+=scrapVal(it);else S.bag.push(it);if(!S.best||pow(it)>pow(S.best))S.best={...it};commit();show(`<h2>${title}</h2><p style="margin:12px 0">+${sc} scrap${full?'. Your stash is full, so this was scrapped too:':''}</p>${caseHTML(it)}<div class="act"><button class="go" data-a="close">Take it</button></div>`)}
+
+async function opushMe(){if(!db||!S.op)return;
+ await db.doc('outposts/'+S.op+'/members/'+me).set({name:S.name,cls:S.cls,look:S.look,lv:S.lv,pow:power(S),hat:S.hat||'',seen:now()})}
+function ostop(){osub.forEach(f=>{try{f()}catch(e){}});osub=[]}
+async function oload(){if(!db||!S.op)return;const c=S.op;
+ try{const [ms,bal,bd,w]=await Promise.all([
+   db.collection('outposts/'+c+'/members').orderBy('seen','desc').limit(12).get(),
+   db.rpc('op_balance',{p_code:c}),db.rpc('op_board',{p_code:c}),db.rpc('op_wallet')]);
+  if(S.op!==c)return;
+  OM=ms.docs.map(d=>Object.assign({id:d.id},clean(d.id,d.data())||{})).filter(o=>o.name);
+  OBal=Number(bal)||0;OBoard=Array.isArray(bd)?bd:[];OWal=w||null;oErr=''}
+ catch(e){console.warn('outpost',e);oErr='Could not reach the outpost just now.'}
+ orender()}
+function owatch(){ostop();O=null;OM=[];OB={};OBal=0;OBoard=[];oErr='';
+ if(!db||!S.op)return;const c=S.op;
+ osub.push(db.doc('outposts/'+c).onSnapshot(d=>{if(S.op!==c)return;O=d.exists?d.data():null;oload()},e=>{oErr='Could not reach the outpost just now.';orender()}));
+ osub.push(db.collection('outposts/'+c+'/buildings').onSnapshot(q=>{if(S.op!==c)return;OB={};q.docs.forEach(d=>{const v=d.data()||{};OB[d.id]=Math.max(0,Math.min(OPMAX,v.lv|0))});orender();draw()},()=>{}));
+ opushMe().catch(()=>{})}
+async function oset(c){const was=S.op;S.op=c;try{await opushMe()}catch(e){S.op=was;throw e}save();owatch();draw()}
+
+function oboardRows(){const nm=u=>{const m=OM.find(x=>x.id===u);return m?m.name:(u===me?S.name:'Someone')};
+ return OBoard.slice(0,20).map(b=>({id:b.uid,name:nm(b.uid),wk:Number(b.week)||0,all:Number(b.total)||0}))}
+function obody(){if(!S)return'';
+ if(!db)return'';
+ if(!S.op)return`<section><div class="top"><h2>${tp('Outpost',TIP.op)}</h2></div>
+  <p class="dim" style="margin-bottom:14px">A party is six of you on one expedition. An outpost is the town you come home to: no member limit, one bank, and six buildings that only the right class can found.</p>
+  <div class="row"><div><h3>Start one</h3><p class="dim">You lead it, and you get a code to pass around.</p></div><div class="act"><button class="go" data-a="omake">Start an outpost</button></div></div>
+  <div class="row"><div><h3>Join one</h3><p class="dim">Type the code a friend sent you.</p></div><div class="act"><input id="ocode" maxlength="4" placeholder="CODE" style="width:92px;text-transform:uppercase"><button data-a="ojoin">Join</button></div></div></section>`;
+ if(oErr)return`<section><div class="top"><h2>Outpost</h2><button data-a="oleave">Leave</button></div><p class="dim">${esc(oErr)}</p></section>`;
+ if(!O)return`<section><div class="top"><h2>Outpost</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div><p class="dim">Looking for it…</p></section>`;
+ const lead=OM.find(m=>m.id===O.leader),off=O.officers||[],mine=OWal||{},left=Math.min(mine.left|0,mine.today|0,S.scrap);
+ const amt=[1000,5000,25000].filter(a=>a<=left);if(left>0&&!amt.includes(left))amt.push(left);
+ const board=oboardRows();
+ return`<canvas id="oscene" width="960" height="288" style="width:100%;height:auto;display:block;border:2px solid var(--line);margin-bottom:14px;image-rendering:pixelated" aria-label="Your outpost" role="img"></canvas>
+ <section><div class="top"><h2>${esc(O.name||'Outpost')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div>
+ <div class="row"><div><h3>${fmt(OBal)} scrap in the bank</h3><p class="dim">${lead?esc(lead.name)+' leads'+(off.length?', with '+off.length+' officer'+(off.length>1?'s':''):''):'Nobody has led this in a while.'}${isOff()?'. You can spend it.':'.'}</p><div class="facts"><span><b>${OM.length}</b> here lately</span>${mine.left!==undefined?`<span>${tp('You can pay in',TIP.opcap)} <b>${fmt(Math.min(mine.left,mine.today))}</b></span>`:''}</div></div>
+  <div class="act">${amt.length?amt.map(a=>`<button class="${a===left?'go':''}" data-a="opay:${a}" ${oBusy?'disabled':''}>${a===left&&a>25000?'All '+fmt(a):fmt(a)}</button>`).join(''):'<span class="dim">Nothing to give yet</span>'}</div></div>
+ ${O.leader&&!lead&&OM.length?`<div class="row"><div><h3>The leader has gone quiet</h3><p class="dim">Anyone still here can pick it up.</p></div><div class="act"><button class="go" data-a="otake">Take the lead</button></div></div>`:''}
+ </section>
+ <section><div class="top"><h2>Buildings</h2><span class="dim">Founded by a class, paid for by everyone</span></div>
+ ${Object.keys(OPB).map(k=>{const a=OPB[k],lv=OPL(k),cost=opCost(lv),mineC=S.cls===k&&S.lv>=20;
+   return`<div class="row">${bIcon(k)}<div><h3>${a[0]}${lv?', level '+lv:''}</h3><p class="dim">${a[1]}</p><div class="facts">${lv?`<span>Now <b>${a[2](lv)}</b></span>${lv<OPMAX?`<span>Next <b class="up">${a[2](lv+1)}</b> for <b>${fmt(cost)}</b></span>`:'<span>Finished</span>'}`:`<span class="dim">Not founded. Needs ${/^[aeiou]/i.test(CLS[k][0])?'an':'a'} ${CLS[k][0].toLowerCase()} at level 20.</span>`}</div></div>
+   <div class="act">${!lv?(mineC?`<button class="go" data-a="ofound:${k}">Found it</button>`:'<span class="dim">—</span>'):lv>=OPMAX?'':isOff()?`<button class="${OBal>=cost?'go':''}" data-a="obuild:${k}" ${OBal>=cost&&!oBusy?'':'disabled'}>Build</button>`:'<span class="dim">Officers only</span>'}</div></div>`}).join('')}
+ </section>
+ <section><div class="top"><h2>Who pays in</h2><span class="dim">This week · all time</span></div>
+ ${board.length?board.map((b,i)=>`<div class="row"><div><h3>${i+1}. ${esc(b.name)}${b.id===me?' <span class="dim">you</span>':''}${b.id===O.leader?' <span class="dim">leads</span>':off.includes(b.id)?' <span class="dim">officer</span>':''}</h3><div class="facts"><span><b>${fmt(b.wk)}</b> this week</span><span><b>${fmt(b.all)}</b> all time</span></div></div><div class="act">${isLead()&&b.id!==me?`<button data-a="ooff:${b.id}">${off.includes(b.id)?'Demote':'Make officer'}</button><button data-a="olead:${b.id}">Hand over</button>`:''}</div></div>`).join(''):'<p class="dim">Nobody has paid in yet.</p>'}
+ <p class="dim haul" style="margin-top:10px">Leaving does not give anything back.</p>
+ <div class="act" style="margin-top:10px"><button data-a="oleave">Leave the outpost</button></div></section>`}
+function opScene(){const c=$('oscene');if(!c||!O)return;const x=c.getContext('2d'),u=3,W=c.width/u,H=c.height/u,g=H-24;
+ x.imageSmoothingEnabled=false;const F=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(Math.round(a*u),Math.round(b*u),Math.round(w*u),Math.round(h*u))};
+ F(0,0,W,H,'#141a16');
+ for(let i=0;i<40;i++){const bw=5+((i*7)%10),bh=16+((i*13)%34);F(i*8-3,g-bh,bw,bh,i%3?'#1b2320':'#212b26');
+  for(let w=2;w<bh-3;w+=6)if((i*w)%5<2)F(i*8,g-bh+w,1,2,'#2e3a33')}
+ F(0,g-1,W,1,'#39413a');F(0,g,W,H-g,'#1b201c');F(0,g+7,W,1,'#161b17');
+ for(let i=0;i<W;i+=13)F(i+(i%3),g+3,7,1,'#232a25');
+ const lit=Object.keys(OPB).filter(k=>OPL(k)>0),n=lit.length;
+ const bs=Math.min(46,(W-16)/Math.max(1,n)),bx0=(W-bs*n)/2+(bs-28)/2;
+ lit.forEach((k,i)=>{const ox=Math.round(bx0+i*bs),lv=OPL(k);
+  const P=(a,b,w,h,col)=>F(ox+a,g-20+b,w,h,col);BLDART(P,k);
+  for(let q=0;q<Math.min(6,Math.floor(lv/2));q++)F(ox+3+q*4,g-3,3,2,'#3a4a38');
+  if(lv>=10){F(ox+12,g-25,4,2,'#f0b43c');F(ox+13,g-27,2,2,'#f0b43c')}});
+ const fx=W-16;F(fx,g+10,9,4,'#2a2420');F(fx+1,g+7,2,3,'#d9492f');F(fx+3,g+5,2,5,'#f0b43c');F(fx+6,g+7,2,3,'#d9492f');
+ const folk=OM.slice(0,8),m=folk.length;
+ folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},0,0);
+   const ps=Math.max(30,Math.min(86,(W-40)/Math.max(1,m))),px=Math.round((W-ps*m)/2+i*ps+(ps-22)/2);
+   x.drawImage(sp,Math.round(px*u),Math.round((g-11)*u),Math.round(22*u),Math.round(27*u))}catch(e){}})}
+function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);opScene();if($('ocode')&&v)$('ocode').value=v}
+
 const A={
- tab(t){tab=t;if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
+ tab(t){tab=t;if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
  recall(){show('<h2>Call them back?</h2><p style="margin-top:10px">They drop everything and come home with nothing.</p><div class="act"><button class="go" data-a="recall2">Call back</button><button data-a="close">Let them work</button></div>')},
  recall2(){$('dlg').close();if(S.m&&now()<S.m.end){S.m=null;commit()}},
  eq(i){const it=find(i);if(it){wear(it);commit()}},sc(i){const it=S.bag.find(x=>x.i===i);if(it)junk([it])},
@@ -1132,6 +1236,39 @@ const A={
   S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-mineCapH(l)*36e5)+spent/mineRate(l)*36e5);
   commit();toast('+'+got+' $ASH for '+fmt(spent)+' scrap.')},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
+
+ async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
+   await db.doc('outposts/'+c).set({name:S.name+"'s outpost",leader:me,officers:[],made:now()});
+   await oset(c);toast('Outpost '+c+' is standing. Give the code out.')}catch(e){console.warn('outpost',e);toast('Could not start an outpost just now.')}},
+ async ojoin(){const el=$('ocode'),c=(el?el.value:'').trim().toUpperCase();if(!db||c.length!==4)return toast('Four letters, like the one your friend sent.');
+  try{const d=await db.doc('outposts/'+c).get();if(!d.exists)return toast('No outpost with that code.');
+   await oset(c);toast('You are in.')}catch(e){console.warn('outpost',e);toast('Could not reach that outpost.')}},
+ async oleave(){if(!db||!S.op)return;const c=S.op;S.op='';ostop();O=null;OM=[];OB={};save();draw();
+  try{await db.doc('outposts/'+c+'/members/'+me).delete()}catch(e){console.warn('outpost',e)}toast('You left.')},
+ async opay(a){if(!db||!S.op||oBusy)return;const n=Math.min(Math.floor(+a)||0,S.scrap);if(n<1)return;
+  oBusy=1;orender();
+  try{const res=await db.rpc('op_contribute',{p_code:S.op,p_amount:n});
+   if(!res||!res.ok){const w=res&&res.why;
+    toast(w==='earned'?'You can only pay in what you have actually earned. '+fmt(res.left|0)+' left.':w==='cap'?'That is your lot for today. '+fmt(res.today|0)+' left.':w==='member'?'You are not in that outpost.':'That did not go through.')}
+   else{S.scrap-=n;save();toast('+'+fmt(n)+' into the bank.')}}
+  catch(e){console.warn('outpost',e);toast('Could not reach the bank.')}
+  oBusy=0;await oload();draw()},
+ async ofound(k){if(!db||!S.op||oBusy)return;oBusy=1;orender();
+  try{const res=await db.rpc('op_found',{p_code:S.op,p_key:k});
+   toast(res&&res.ok?OPB[k][0]+' is up.':(res&&res.why)==='class'?'Only a '+CLS[k][0].toLowerCase()+' can found that.':(res&&res.why)==='level'?'You need to be level 20.':(res&&res.why)==='exists'?'Somebody just founded it.':'That did not go through.')}
+  catch(e){console.warn('outpost',e);toast('Could not reach the outpost.')}
+  oBusy=0;await oload()},
+ async obuild(k){if(!db||!S.op||oBusy)return;oBusy=1;orender();
+  try{const res=await db.rpc('op_build',{p_code:S.op,p_key:k});
+   toast(res&&res.ok?OPB[k][0]+' is now level '+res.lv+'.':(res&&res.why)==='rank'?'Only the leader and officers spend the bank.':(res&&res.why)==='funds'?'The bank is '+fmt(res.short|0)+' short.':(res&&res.why)==='max'?'That one is finished.':'That did not go through.')}
+  catch(e){console.warn('outpost',e);toast('Could not reach the bank.')}
+  oBusy=0;await oload()},
+ async ooff(id){if(!db||!O||!isLead())return;const off=new Set(O.officers||[]);off.has(id)?off.delete(id):off.add(id);
+  try{await db.doc('outposts/'+S.op).set({...O,officers:[...off]})}catch(e){toast('Could not change that.')}},
+ async olead(id){if(!db||!O||!isLead())return;
+  try{await db.doc('outposts/'+S.op).set({...O,leader:id});toast('They lead now.')}catch(e){toast('Could not hand it over.')}},
+ async otake(){if(!db||!O)return;
+  try{await db.doc('outposts/'+S.op).set({...O,leader:me});toast('You lead now.')}catch(e){toast('Not yet, or somebody beat you to it.')}},
  buyc(k){const c=CRATE[k];if(!c||!crCan(k))return;
   if(c.ash)S.ash=(S.ash|0)-c.p;else S.scrap-=c.p;
   if(c.lim==='day')S.d.cr=1;if(c.lim==='week')S.wk=week();
@@ -1168,7 +1305,7 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
   S.party='';save();punwatch();draw();if(db)try{await db.doc('parties/'+c+'/members/'+me).delete()}catch{}},
  async plaunch(i){i=+i;if(!P||!isHost()||expOn()||!EXP[i]||!PM.length)return;const who=PM.map(m=>m.id).slice(0,6),cl=tally(PM.slice(0,6)),GB=gb(cl),log=(Array.isArray(P.log)?P.log:[]).filter(okExp);
   if(okExp(P.exp))log.push({n:P.exp.n,i:P.exp.i,end:P.exp.end,seed:P.exp.seed,ch:P.exp.ch,who:P.exp.who,cl:P.exp.cl||{ghost:P.exp.gh|0}});const n=Math.max(P.n|0,...log.map(e=>e.n),0)+1;
-  try{await db.doc('parties/'+S.party).set({...P,n,log:log.slice(-20),exp:{n,i,start:now(),end:now()+Math.round(EXP[i][1]*6e4*(1-GB.time)),cl,seed:Math.random()*2**31|0,ch:clamp(.35,.97,.62+.06*who.length-.08*i+GB.ch),who}});
+  try{await db.doc('parties/'+S.party).set({...P,n,log:log.slice(-20),exp:{n,i,start:now(),end:now()+Math.round((1-OPL('ghost')*.01)*EXP[i][1]*6e4*(1-GB.time)),cl,seed:Math.random()*2**31|0,ch:clamp(.35,.97,.62+.06*who.length-.08*i+GB.ch),who}});
    A.psay(EXP[i][0]+' — all '+who.length+' of us are moving out.',1)}catch(e){console.warn('party',e);toast('Could not send the party out.')}},
  async pcall(){if(!P||!isHost()||!expOn())return;try{await db.doc('parties/'+S.party).set({...P,exp:null});A.psay('Called it off. Everyone back to camp.',1)}catch{}},
  async phand(id){if(!P||!isHost()||!PM.some(m=>m.id===id))return;try{await db.doc('parties/'+S.party).set({...P,host:id});toast('They lead now.')}catch(e){console.warn('party',e);toast('Could not hand over the lead.')}},
@@ -1550,13 +1687,14 @@ const SILLY2=['trousers','sandwich','parade','disaster','wizard','bicycle','pudd
 /* ---------------------- */
 const $=i=>document.getElementById(i),gate=$('gate'),msg=$('gmsg');
 const say=(t,cls)=>{msg.className=cls||'dim';msg.textContent=t};
-const ID={profiles:'id',saves:'id',parties:'code',party_members:'uid',party_chat:'id',trades:'id',invites:'id'};
-const ONC={profiles:'id',saves:'id',parties:'code',party_members:'code,uid',party_chat:'id',trades:'id',invites:'id'};
+const ID={profiles:'id',saves:'id',parties:'code',party_members:'uid',party_chat:'id',trades:'id',invites:'id',outposts:'code',outpost_members:'uid',outpost_buildings:'bkey'};
+const ONC={profiles:'id',saves:'id',parties:'code',party_members:'code,uid',party_chat:'id',trades:'id',invites:'id',outposts:'code',outpost_members:'code,uid',outpost_buildings:'code,bkey'};
 const COLS={profiles:v=>({lv:Math.max(1,v.lv|0),score:Math.max(0,v.score|0)}),saves:v=>({t:v.t||0}),
  parties:v=>({host:v.host||null}),party_members:()=>({}),
- party_chat:v=>({t:v.t||0,uid:v.by||null}),trades:v=>({from_uid:v.from||null,to_uid:v.to||null}),invites:v=>({from_uid:v.from||null,to_uid:v.to||null})};
+ party_chat:v=>({t:v.t||0,uid:v.by||null}),trades:v=>({from_uid:v.from||null,to_uid:v.to||null}),invites:v=>({from_uid:v.from||null,to_uid:v.to||null}),
+ outposts:v=>({leader:v.leader||null,officers:v.officers||[]}),outpost_members:()=>({}),outpost_buildings:v=>({lv:Math.max(1,v.lv|0)})};
 const INS={party_chat:1,trades:1,invites:1};
-const FIELD={to:'to_uid',from:'from_uid',lv:'lv',t:'t',score:'score'};
+const FIELD={to:'to_uid',from:'from_uid',lv:'lv',t:'t',score:'score',seen:'updated_at'};
 
 function makeDB(sb,uid){
  const dsnap=(id,v)=>({id,exists:!!v,data:()=>v,metadata:{fromCache:false}});
@@ -1577,6 +1715,9 @@ function makeDB(sb,uid){
   get:()=>one(table,match),
   async set(v){const row=Object.assign({},match,COLS[table](v||{}),{d:v});
    if(INS[table]){const{error}=await sb.from(table).insert(row);if(error)throw error;return}
+   if(table==='outposts'){ /* same as a party: handing the lead over is an update, never an insert */
+    const u=await sb.from(table).update(row).match(match).select('code');if(u.error)throw u.error;
+    if(u.data&&u.data.length)return;const i=await sb.from(table).insert(row);if(i.error)throw i.error;return}
    if(table==='parties'){ /* update first: handing the lead to someone else is an update the insert rule would refuse */
     const u=await sb.from(table).update(row).match(match).select('code');if(u.error)throw u.error;
     if(u.data&&u.data.length)return;const i=await sb.from(table).insert(row);if(i.error)throw i.error;return}
@@ -1598,18 +1739,25 @@ function makeDB(sb,uid){
   if(p[0]==='survivors')return D('profiles',{id:p[1]},'id=eq.'+p[1]);
   if(p[0]==='parties'&&p[1]==='_invites')return D('invites',{id:p[3]});
   if(p[0]==='parties'&&p.length===2)return D('parties',{code:p[1]},'code=eq.'+p[1]);
-  if(p[2]==='members')return D('party_members',{code:p[1],uid:p[3]},'code=eq.'+p[1]);
-  if(p[2]==='chat')return D('party_chat',{id:p[3],code:p[1]},'code=eq.'+p[1]);
-  if(p[2]==='trades')return D('trades',{id:p[3],code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='parties'&&p[2]==='members')return D('party_members',{code:p[1],uid:p[3]},'code=eq.'+p[1]);
+  if(p[0]==='parties'&&p[2]==='chat')return D('party_chat',{id:p[3],code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='parties'&&p[2]==='trades')return D('trades',{id:p[3],code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='outposts'&&p.length===2)return D('outposts',{code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='outposts'&&p[2]==='members')return D('outpost_members',{code:p[1],uid:p[3]},'code=eq.'+p[1]);
+  if(p[0]==='outposts'&&p[2]==='buildings')return D('outpost_buildings',{code:p[1],bkey:p[3]},'code=eq.'+p[1]);
   throw new Error('unknown path '+path)};
  const collection=path=>{const p=path.split('/');
   if(p[0]==='survivors')return C('profiles',null,null);
   if(p[0]==='parties'&&p[1]==='_invites')return C('invites',null,'to_uid=eq.'+uid);
-  if(p[2]==='members')return C('party_members',{code:p[1]},'code=eq.'+p[1]);
-  if(p[2]==='chat')return C('party_chat',{code:p[1]},'code=eq.'+p[1]);
-  if(p[2]==='trades')return C('trades',{code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='parties'&&p[2]==='members')return C('party_members',{code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='parties'&&p[2]==='chat')return C('party_chat',{code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='parties'&&p[2]==='trades')return C('trades',{code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='mine')return C('outpost_members',{uid},'uid=eq.'+uid);
+  if(p[0]==='outposts'&&p[2]==='members')return C('outpost_members',{code:p[1]},'code=eq.'+p[1]);
+  if(p[0]==='outposts'&&p[2]==='buildings')return C('outpost_buildings',{code:p[1]},'code=eq.'+p[1]);
   throw new Error('unknown path '+path)};
- return{doc,collection};
+ const rpc=async(fn,args)=>{const{data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data};
+ return{doc,collection,rpc};
 }
 
 function play(sb,uid){
