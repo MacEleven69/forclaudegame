@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b27 · 17 Dec 13:30</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b27 · 17 Dec 13:45</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -713,7 +713,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b27 · 17 Dec 13:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b27 · 17 Dec 13:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -970,7 +970,8 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
- ['b27','Drawn icons for the shelter',[
+ ['b27','Drawn icons, and a live guild clock',[
+  'The guild mission countdown ticks by itself now instead of sitting still until something else redrew the page. Everyone in the outpost counts down to the same moment, and the Open it button appears on its own the second they land.',
   'Every shelter building and every vehicle had a borrowed weapon or jacket sprite standing in for it. They have their own pictures now: a gantry over the salvage pile, shelves for the stash, a lattice mast, a cot and a drip, a pegboard and bench, a dish, a press with the piston down, sandbags and sheet steel, and a rack of humming boxes for the ash miner.',
   'The trawler, the crop duster and the lifter are drawn too, so the projects list no longer shows a crossbow for a boat.']],
  ['b26','Guild missions',[
@@ -1222,7 +1223,11 @@ function status(){const e=$('status');if(!S)return;const m=S.m;
 function pstatus(){const e=$('pstat');if(!e)return;if(!S||!S.party||!P){e.hidden=true;return}const H=hauls().length,on=inExp();
  if(!H&&!on){e.hidden=true;return}e.hidden=false;
  e.innerHTML=`<div><h3>${H?(H>1?H+' party hauls waiting':'The party is back'):'Out with the party'}</h3><p class="dim">${on?esc(EXP[P.exp.i][0])+', back in <span id="ptl">'+dur(P.exp.end-now())+'</span>':'Everything they carried home is yours to open.'}</p></div>${H?`<button class="go" data-a="pclaim">Open ${H>1?'them all':'it'}</button>`:`<button data-a="tab:party">See the party</button>`}`}
-function clock(){if(!S)return;if(S.party&&P){const t=$('ptl'),u=$('ptl2'),on=expOn();if(on){const d=dur(P.exp.end-now());if(t)t.textContent=d;if(u)u.textContent=d}if(!!t!==inExp()||!!u!==on||(!$('pstat').hidden)!==(hauls().length>0||inExp())){pstatus();if(tab==='party')setTimeout(prender)}}const m=S.m,e=$('tl');if(m&&e){const p=clamp(0,1,(now()-m.s)/(m.end-m.s));if(p>=1){status();return}e.textContent=dur(m.end-now());$('pb').style.width=p*100+'%';const l=story(m);const s='“'+l[Math.floor(p*l.length)]+'”';if($('ln').textContent!==s)$('ln').textContent=s}
+function clock(){if(!S)return;
+ if(ORun){const t=$('otl'),u2=$('otl2'),left=new Date(ORun.ends)-now();
+  if(left>0){const d=dur(left);if(t)t.textContent=d;if(u2)u2.textContent=d;
+   const p=$('opb');if(p)p.style.width=clamp(0,100,(now()-new Date(ORun.started))/(new Date(ORun.ends)-new Date(ORun.started))*100)+'%'}
+  else if(t||u2){oload().catch(()=>{})}}if(S.party&&P){const t=$('ptl'),u=$('ptl2'),on=expOn();if(on){const d=dur(P.exp.end-now());if(t)t.textContent=d;if(u)u.textContent=d}if(!!t!==inExp()||!!u!==on||(!$('pstat').hidden)!==(hauls().length>0||inExp())){pstatus();if(tab==='party')setTimeout(prender)}}const m=S.m,e=$('tl');if(m&&e){const p=clamp(0,1,(now()-m.s)/(m.end-m.s));if(p>=1){status();return}e.textContent=dur(m.end-now());$('pb').style.width=p*100+'%';const l=story(m);const s='“'+l[Math.floor(p*l.length)]+'”';if($('ln').textContent!==s)$('ln').textContent=s}
  if($('hl')){if(!hurt())draw();else $('hl').textContent=dur(S.hurt-now())}
  const r=$('rig');if(r){const p=pool(),s='Collect '+fmt(p)+' scrap';if(r.textContent!==s){r.textContent=s;r.disabled=!p;r.classList.toggle('go',!!p)}}
  if($('reset')){const d=new Date();d.setHours(24,0,0,0);$('reset').textContent=dur(d-now())}
@@ -1294,9 +1299,9 @@ function obody(){if(!S)return'';
   <div class="act">${amt.length?amt.map(a=>`<button class="${a===left?'go':''}" data-a="opay:${a}" ${oBusy?'disabled':''}>${a===left&&a>25000?'All '+fmt(a):fmt(a)}</button>`).join(''):'<span class="dim">Nothing to give yet</span>'}</div></div>
  ${O.leader&&!lead&&OM.length?`<div class="row"><div><h3>The leader has gone quiet</h3><p class="dim">Anyone still here can pick it up.</p></div><div class="act"><button class="go" data-a="otake">Take the lead</button></div></div>`:''}
  </section>
- <section><div class="top"><h2>Out with the guild</h2>${ORun?`<span class="dim">${runOn()?'Back in '+dur(new Date(ORun.ends)-now()):'Home'}</span>`:''}</div>
+ <section><div class="top"><h2>Out with the guild</h2>${ORun?`<span class="dim">${runOn()?'Back in <span id="otl2">'+dur(new Date(ORun.ends)-now())+'</span>':'Home'}</span>`:''}</div>
  ${runDue()?`<div class="row">${ic('lamp')}<div><h3>Your share is waiting</h3><p class="dim">${esc(GRUN[ORun.tier][0])} came home. ${(ORun.who||[]).length} went.</p></div><div class="act"><button class="go" data-a="oclaim">Open it</button></div></div>`:''}
- ${runOn()?`<div class="row">${ic('walkie')}<div><h3>${esc(GRUN[ORun.tier][0])}</h3><p class="dim">${(ORun.who||[]).length} out${ORun.truck?' in the truck':' on foot'}${runMine()?', you among them':''}. Back in <b>${dur(new Date(ORun.ends)-now())}</b>.</p><div class="bar"><i style="width:${clamp(0,100,(now()-new Date(ORun.started))/(new Date(ORun.ends)-new Date(ORun.started))*100)}%"></i></div></div></div>`
+ ${runOn()?`<div class="row">${ic('walkie')}<div><h3>${esc(GRUN[ORun.tier][0])}</h3><p class="dim">${(ORun.who||[]).length} out${ORun.truck?' in the truck':' on foot'}${runMine()?', you among them':''}. Back in <b id="otl">${dur(new Date(ORun.ends)-now())}</b>.</p><div class="bar"><i id="opb" style="width:${clamp(0,100,(now()-new Date(ORun.started))/(new Date(ORun.ends)-new Date(ORun.started))*100)}%"></i></div></div></div>`
   :isOff()?`<p class="dim" style="margin-bottom:10px">Pick who goes, then send them. They do not have to be online, and their share waits at the gate. Room for <b>${runCap()}</b>${OPL('truck')?'':' without a truck'}.</p>
   <div class="row" style="flex-wrap:wrap;gap:8px">${OM.map(o=>`<button class="${oPick.includes(o.id)?'go':''}" data-a="opick:${esc(o.id)}" style="display:flex;align-items:center;gap:7px">${pc(o.id,34)}${esc(o.name)}</button>`).join('')||'<p class="dim">Nobody has been here lately.</p>'}</div>
   ${ORun&&(ORun.who||[]).length?`<div class="act" style="margin:10px 0 0"><button data-a="oagain">Same group again</button></div>`:''}
