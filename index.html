@@ -49,11 +49,12 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b19 · 17 Dec 08:30</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b20 · 17 Dec 08:45</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
 <style>
+.note{padding:14px 0;border-top:1px solid var(--line)}.note:first-of-type{border-top:0}.note h3{display:flex;align-items:center;gap:8px;margin-bottom:6px}.note h3 .dim{margin-left:auto;font:400 13px var(--ui)}.note ul{margin:0;padding-left:19px}.note li{color:var(--dim);margin:5px 0;line-height:1.5}
 nav{background:var(--lift);position:sticky;top:0;z-index:3}nav .wrap{display:flex;overflow-x:auto;padding-inline:4px}
 nav button{flex:1 0 auto;background:none;box-shadow:none;color:var(--dim);padding-inline:11px;min-height:50px}nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 -4px var(--red)}
 main{padding-block:26px 60px}.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}.top h2{margin-right:auto}
@@ -640,7 +641,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b19 · 17 Dec 08:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b20 · 17 Dec 08:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -819,6 +820,47 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
  return`<div class="ws"><span>${tp('Damage',TIP.dmg)}${pips(w[0])}</span><span>${tp('Speed',TIP.spd)}${pips(w[1])}</span><span>${tp('Range',TIP.rng)}${pips(w[2])}</span>${fx?`<b>${fx}</b>`:'<b>no trade-offs</b>'}</div>`}
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
+const NOTES=[
+ ['b20','Patch notes',[
+  'This tab. Everything that changes in the game gets written up here, newest first.',
+  'A dot on the tab means there is something in here you have not read yet.']],
+ ['b19','Overkill speed',[
+  'Places you have outgrown now run faster. Once your power is 50% past what a zone needs, the clock drops, up to a quarter off at around three and a half times the requirement.',
+  'The mission shows an Overpowered tag with the exact saving. What a run pays in XP, scrap and gear is unchanged.',
+  'Party and crew expeditions are not affected: their odds come from how many of you go, not your power.']],
+ ['b18','Armour on every body',[
+  'Women wear armour with a fitted cut of its own instead of the same boxy shape as the men.',
+  'The Fairy now wears armour, hats and gadgets like everyone else, and keeps her skirt and bare feet under all of it. The hazmat suit still covers her completely.',
+  'Fixed arms detaching from the shoulder during the walk cycle.']],
+ ['b17','A new look',[
+  'The whole game has been redrawn as retro pixel art: taller survivors, flat colours, hard outlines.',
+  'Every zone has its own painted backdrop, and the camp behind your survivor grows as you build the shelter.',
+  'Pets, hats, weapons and gear icons are all drawn properly now, and weapons show up in your survivor’s hands.',
+  'A clearer font for timers, costs, power and names.',
+  'Animation runs by default. If you would rather it did not, there is a calm toggle in the shelter.']],
+ ['b16','Parties',[
+  'Parties of up to six. The leader picks the expedition and sends everyone at once.',
+  'Party expeditions run alongside your own missions, so you can be out solo and out with the party at the same time.',
+  'Hauls stack up while you are away and open all at once when you come back.',
+  'Every class in the party adds its buff to the group run, and the party screen shows exactly what each one is adding.',
+  'Ghosts speed up party runs, with diminishing returns so a party of six ghosts is not a free win.']],
+ ['b15','Balance and weapons',[
+  'Long missions pay better per hour than spamming short ones.',
+  'Zones you have outgrown pay less XP and scrap. Your newest zone always pays in full.',
+  'Weapons have damage, speed and range, not just a power number. Fast weapons shorten the mission, long range shortens an injury, damage raises your power.',
+  'Power needed for the late zones lowered across the board.',
+  'Legendaries start as a rare sight at Bunker 9 and get more common through the drowned coast and Northwall, with the best odds at the relay.']],
+ ['b14','Injuries and retiring',[
+  'A failed mission leaves you hurt: 15% less power for a while, scaled to how long the mission was. Patch up with scrap to clear it early.',
+  'Above Bunker 9 a failed run can also cost the weakest item in your stash. Nothing you are wearing is ever lost, and medics never lose gear.',
+  'Retire at the relay to start again permanently stronger: +10% power and +10% scrap, and you keep your vehicles. Weapons do not carry over.']],
+ ['b13','Comfort',[
+  'Hover or tap anything underlined for an explanation of what it actually does.',
+  'Pets moved to the Gear tab, with the rest of your kit.',
+  'You can change your password from the sign-in screen.',
+  'A hidden skin for those who know the word.']]];
+const lastNote=()=>{try{return localStorage.getItem('ashwake.notes')||''}catch{return''}};
+const newNote=()=>NOTES.length&&lastNote()!==NOTES[0][0];
 const V={
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
  return`<div class="top"><h2>Where to?</h2>${fr.length?`<label>Backup <select id="with"><option value="">Go alone</option>${fr.map(f=>`<option value="${esc(f)}"${S.with===f?' selected':''}>${esc(seen[f].name)}</option>`).join('')}</select></label>`:''}</div>`+
@@ -858,6 +900,9 @@ shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower
  <section><div class="top"><h2>${tp('Legacy',TIP.legacy)}</h2><span class="dim">${S.lg?`${S.lg} survivor${S.lg>1?'s':''} retired, +${Math.round((legacy()-1)*100)}% to everything`:'Nobody retired yet'}</span></div>
  <div class="row">${ic('lamp')}<div><h3>Hand it over</h3><p class="dim">Open once you have reached the relay in orbit. You start again with a new one who is permanently stronger, and a stone at camp for every survivor before them.</p><div class="facts"><span>${veh('rocket')?'The relay is in reach':'Build the rocket first'}</span><span>Keeps <b>+10% power and scrap</b>, and your vehicles</span></div></div><div class="act"><button class="${veh('rocket')?'go':''}" data-a="pres" ${veh('rocket')?'':'disabled'}>${veh('rocket')?'Retire them':'Not yet'}</button></div></div></section>`+
  `<p style="margin-top:34px"><button class="txt" data-a="reset">Start over with a new survivor</button></p>`},
+news(){return`<section><div class="top"><h2>Patch notes</h2><span class="dim">Build ${BUILD}</span></div>`+
+ NOTES.map((n,i)=>`<div class="note"><h3>${esc(n[1])} ${i===0?'<b class="up">Newest</b>':''}<span class="dim">${esc(n[0])}</span></h3><ul>${n[2].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('')+
+ `</section>`},
 ranks(){const B=BOARDS.find(b=>b[0]===board)||BOARDS[0];
  const all=[meRow(),...(S.crew||[]),...others.filter(o=>!(S.crew||[]).some(c=>c.id===o.id))];
  all.forEach(o=>{if(o.id!=='me')seen[o.id]=o});
@@ -965,7 +1010,7 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
-const TABS=[['missions','Missions'],['gear','Gear'],['daily','Daily'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['ranks','Ranks']];
+const TABS=[['missions','Missions'],['gear','Gear'],['daily','Daily'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['ranks','Ranks'],['news','Updates']];
 function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span>`:''}
 function status(){const e=$('status');if(!S)return;const m=S.m;
  if(!m&&S.ce)e.innerHTML=`<div><h3>Out with the crew</h3><p class="dim">${now()>=S.ce.end?'Back at the camp gate with a full pack.':esc(EXP[S.ce.i][0])+', back in '+dur(S.ce.end-now())}</p></div><button class="${now()>=S.ce.end?'go':''}" data-a="tab:party">${now()>=S.ce.end?'Claim your share':'See the crew'}</button>`;
@@ -981,7 +1026,7 @@ function clock(){if(!S)return;if(S.party&&P){const t=$('ptl'),u=$('ptl2'),on=exp
  if($('reset')){const d=new Date();d.setHours(24,0,0,0);$('reset').textContent=dur(d-now())}
  if(S.d.day!==day()){fresh();save();draw()}}
 function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
-function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}</button>`).join('');
+function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}${t[0]==='news'&&newNote()?' <b class="up">\u2022</b>':''}</button>`).join('');
  const M=$('main');M.innerHTML=V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
@@ -1008,7 +1053,7 @@ function wear(it){const k=IT[it.b][1],o=S.eq[k];S.bag=S.bag.filter(x=>x!==it);if
 function junk(a){const v=a.reduce((s,i)=>s+scrapVal(i),0);S.bag=S.bag.filter(x=>!a.includes(x));S.scrap+=v;S.d.scr+=a.length;commit();const c=S.cid;toast('+'+fmt(v)+' scrap',()=>{if(!S||S.cid!==c||S.scrap<v)return toast('Too late, that scrap is spent.');S.bag.push(...a);S.scrap-=v;S.d.scr=Math.max(0,S.d.scr-a.length);commit()})}
 function gift(min,title){const it=loot(Math.random,S.lv,.04,min),sc=25+S.lv*10;S.scrap+=sc;const full=S.bag.length>=slots();if(full)S.scrap+=scrapVal(it);else S.bag.push(it);if(!S.best||pow(it)>pow(S.best))S.best={...it};commit();show(`<h2>${title}</h2><p style="margin:12px 0">+${sc} scrap${full?'. Your stash is full, so this was scrapped too:':''}</p>${caseHTML(it)}<div class="act"><button class="go" data-a="close">Take it</button></div>`)}
 const A={
- tab(t){tab=t;draw();if(t==='party')prender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
+ tab(t){tab=t;if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
  recall(){show('<h2>Call them back?</h2><p style="margin-top:10px">They drop everything and come home with nothing.</p><div class="act"><button class="go" data-a="recall2">Call back</button><button data-a="close">Let them work</button></div>')},
  recall2(){$('dlg').close();if(S.m&&now()<S.m.end){S.m=null;commit()}},
  eq(i){const it=find(i);if(it){wear(it);commit()}},sc(i){const it=S.bag.find(x=>x.i===i);if(it)junk([it])},
