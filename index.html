@@ -51,7 +51,7 @@ header h1{font-size:32px;margin-right:auto}header b{font-family:var(--px);font-s
 <p><button class="txt" id="goff">Play without an account</button></p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
-<div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div></div>
+<div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
 <style>
 nav{background:var(--lift);position:sticky;top:0;z-index:3}nav .wrap{display:flex;overflow-x:auto;padding-inline:4px}
 nav button{flex:1 0 auto;background:none;box-shadow:none;color:var(--dim);padding-inline:11px;min-height:50px}nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 -4px var(--red)}
@@ -85,6 +85,14 @@ main{padding-block:26px 60px}.top{display:flex;flex-wrap:wrap;gap:10px 16px;alig
 .mark::before{top:0;border-top-color:var(--ink)}.mark::after{bottom:0;border-bottom-color:var(--ink)}
 .case.done{border-color:var(--c)}
 .case.done .mark{opacity:0;transition:opacity .25s}
+#pstat{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:10px;border-top:2px solid var(--line)}#pstat[hidden]{display:none}#pstat>div{flex:1 1 260px}
+.lineup{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.mate{background:#151a17;border:2px solid var(--line);padding:10px;text-align:center;position:relative}.mate.lead{border-color:#f0b43c}.mate.gone{opacity:.55}
+.mate canvas{margin:auto}.mate h3{font-size:15px;margin-top:4px}.mate p{font-size:13px;margin-top:2px}.mate .act{justify-content:center;margin-top:8px;flex-wrap:wrap}.mate button{font-size:12px;padding:5px 8px}
+.mate .tag{position:absolute;top:6px;left:8px;font:700 11px var(--px);color:#f0b43c}
+#pscene{width:100%;height:150px;display:block;border:2px solid var(--line);margin-top:12px;image-rendering:pixelated}
+.haul{font-size:14px;margin-top:4px}
+.ws{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:13px;color:var(--dim,#8d968e)}.ws i{display:inline-block;width:7px;height:7px;background:#333c36;margin-left:2px}.ws i.on{background:#cfd6cc}.ws b{font-weight:400}
 #chatlog{background:#0b0d0c;border:2px solid var(--line);padding:10px;max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
 .msg{background:#232a25;padding:7px 10px;max-width:78%;font-size:15px;align-self:flex-start}
 .msg.me{background:#38433a;align-self:flex-end}
@@ -146,20 +154,22 @@ const IT={
  walkie:['Walkie-talkie','g',0,0,'3,3,6,8,k;7,0,1,3,d;4,4,4,2,g;4,8,1,1,m;6,8,1,1,m'],
  drone:['Scout drone','g',0,0,'4,4,4,4,d;0,2,4,1,m;8,2,4,1,m;2,3,1,2,k;9,3,1,2,k;5,5,2,2,r'],
  flask:['Dented thermos','g',0,0,'3,3,6,8,r;4,0,4,3,m;3,5,6,1,p']};
+const WS={crowbar:[3,3,3],baton:[2,5,2],wrench:[4,3,2],cleaver:[4,4,1],bat:[5,2,2],sign:[3,2,4],axe:[5,3,1],machete:[3,4,2],pan:[3,5,1],pistol:[2,3,4],sawn:[5,1,3],nailgun:[1,5,3],rifle:[3,1,5],xbow:[4,1,4],saw:[5,2,2]};
+const wsOf=it=>it&&Object.hasOwn(WS,it.b)?WS[it.b]:null,wsD=it=>{const w=wsOf(it);return w?.88+.04*w[0]:1},wsS=it=>{const w=wsOf(it);return w?1-.02*(w[1]-3):1},wsR=it=>{const w=wsOf(it);return w?1-.12*(w[2]-3):1};
 const LEG={pan:'Last Breakfast',sign:'Full Stop',bat:'Seventh Inning',axe:'Break Glass',saw:'Quiet Neighbor',pistol:'Plan B',rifle:'Long Goodbye',haz:'Glow Season',vest:'Nobody Moves',pads:'Friday Night',mask:'Last Clean Air',drone:'Little Vulture',walkie:'Is Anyone There',machete:'Garden Work',xbow:'Hush'};
 const COL={m:'#a5aeaa',d:'#5d6664',w:'#805a3b',r:'#b8432f',k:'#2c3030',y:'#c2a03e',g:'#6d8358',b:'#4d687c',s:'#564638',p:'#d0cbb6',o:'#c86b2d',f:'#f7e6a0'};
 const SLOT={w:'Weapon',a:'Armor',g:'Gadget'};
 /* name, minutes, level, power needed, xp, scrap, items, palette[sky top, sky low, far, mid, near, ground], blurb */
 const Z=[
- ['The block',1,1,8,14,8,.6,['#252c2b','#58605a','#424b47','#2b322f','#171b19','#1f2320'],'Your own dead street. Mostly safe.',2,0],
+ ['The block',1,1,8,10,6,.6,['#252c2b','#58605a','#424b47','#2b322f','#171b19','#1f2320'],'Your own dead street. Mostly safe.',2,0],
  ['Roadside gas station',5,1,16,38,22,1,['#2b2926','#6d6150','#504a3f','#35302a','#1b1815','#26211c'],'Empty pumps, full shelves, one bad smell.',2,0],
- ['Flooded subway',30,3,34,130,70,1.4,['#152226','#33535a','#274046','#1a2c31','#0d1719','#162528'],'The water moves when the trains do. No trains run.',3,0],
- ['St. Mercy hospital',60,6,56,260,130,2,['#262a2d','#656e6b','#4b5452','#313938','#191d1d','#232827'],'The lights on floor four are still on.',3,.004],
- ['Blackout mall',120,10,92,520,240,2.4,['#241f2a','#574a5c','#3f3646','#2a2430','#151219','#201b24'],'The mannequins have been rearranged.',4,.008],
- ['Quarantine zone',240,15,150,1150,480,2.8,['#2a2c1c','#747645','#545632','#393b24','#1b1c11','#282a1a'],'The fence was built to keep something in.',4,.012],
- ['Reactor town',480,21,240,2500,980,3.2,['#1a2a20','#5a8457','#3b5a3e','#26392a','#111a14','#1c2a1f'],'Population zero. The streetlights disagree.',5,.016],
+ ['Flooded subway',30,3,34,190,95,1.4,['#152226','#33535a','#274046','#1a2c31','#0d1719','#162528'],'The water moves when the trains do. No trains run.',3,0],
+ ['St. Mercy hospital',60,6,56,400,190,2,['#262a2d','#656e6b','#4b5452','#313938','#191d1d','#232827'],'The lights on floor four are still on.',3,.004],
+ ['Blackout mall',120,10,92,800,350,2.4,['#241f2a','#574a5c','#3f3646','#2a2430','#151219','#201b24'],'The mannequins have been rearranged.',4,.008],
+ ['Quarantine zone',240,15,150,1750,700,2.8,['#2a2c1c','#747645','#545632','#393b24','#1b1c11','#282a1a'],'The fence was built to keep something in.',4,.012],
+ ['Reactor town',480,21,240,3800,1450,3.2,['#1a2a20','#5a8457','#3b5a3e','#26392a','#111a14','#1c2a1f'],'Population zero. The streetlights disagree.',5,.016],
  ['Dockside stadium',300,24,300,3400,1400,3.4,['#1b2622','#4f7a5f','#395a47','#25392f','#111a16','#1b2a23'],'Forty thousand seats. The floodlights come on at dusk, for nobody.',5,.018],
- ['Bunker 9',720,28,370,4600,1700,3.6,['#2b1714','#7b3a2c','#552a21','#381c17','#1a0d0b','#291512'],'The radio inside answers. It knows your callsign.',5,.02],
+ ['Bunker 9',720,28,370,7000,2500,3.6,['#2b1714','#7b3a2c','#552a21','#381c17','#1a0d0b','#291512'],'The radio inside answers. It knows your callsign.',5,.02],
  ['Harbour wrecks',90,30,520,2600,1050,2.6,['#17232b','#43687c','#31505f','#20333d','#0d161b','#17252c'],'Hulls stacked like a card house. The tide decides.',4,.014],
  ['Sunken resort',240,35,760,7200,2600,3,['#1b2a2c','#4e7d78','#38605c','#24403d','#0f1d1c','#1a2e2c'],'Still a towel on every chair.',5,.018],
  ['Tanker graveyard',480,41,1100,16500,5400,3.4,['#241d1b','#705442','#523d30','#352722','#161010','#241a16'],'Oil on the water catches the light. Do not smoke.',5,.024],
@@ -421,7 +431,7 @@ let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=nul
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
 const uid=()=>Math.random().toString(36).slice(2,10);
-const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it)))):0;
+const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it))*wsD(it))):0;
 const nm=it=>(PRE[it.p||0][0]?PRE[it.p||0][0]+' ':'')+(it.r===5&&LEG[it.b]?LEG[it.b]:IT[it.b][0])+(SUF[it.s||0][0]?' '+SUF[it.s||0][0]:'')+(it.u?' +'+it.u:'');
 const need=l=>Math.round(45*Math.pow(l,1.72));
 const hurt=()=>S.hurt>now();
@@ -452,12 +462,12 @@ function save(){if(!S)return;S.t=Math.max(now(),(S.t||0)+1);try{localStorage.set
 async function push(){if(!cloud||!S)return;if(busy){again=true;return}busy=true;
  try{await db.doc('data/users/'+me+'/save').set(JSON.parse(JSON.stringify(S)));
   const p={name:S.name,cls:S.cls,look:S.look,lv:S.lv,eq:S.eq,pow:power(S),runs:S.runs,best:S.best,lg:S.lg||0,score:score(meRow()),ct:new Set(S.pets.map(x=>x.k+x.r)).size,ht:S.hats.length,wn:S.won||0,pet:(p=>p?{k:p.k,r:p.r,c:p.c,n:p.n}:null)(petOf(S.pet)),hat:S.hat||'',z:S.m?S.m.z:-1,end:S.m?S.m.end:0},j=JSON.stringify(p);
-  if(j!==pubLast){await db.doc('survivors/'+me).set(JSON.parse(j));pubLast=j;pushMe()}
- }catch(e){netMsg='Your progress is saved in this browser. This page can’t share it with other players from your account.';if(tab==='people')people()}
+  if(j!==pubLast){await db.doc('survivors/'+me).set(JSON.parse(j));pubLast=j}pushMe();
+ }catch(e){console.warn('cloud save',e);netMsg='Your progress is saved in this browser. This page can’t share it with other players from your account.';if(tab==='people')people()}
  busy=false;if(again){again=false;push()}}
 const good=s=>{if(!s||!s.cid||!CLS[s.cls]||!s.look)return null;s=JSON.parse(JSON.stringify(s));s.sh={rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,...s.sh};s.pets=(Array.isArray(s.pets)?s.pets:[]).map(v=>typeof v==='string'?(own(PETS,v)?{i:uid(),k:v,r:2,c:0,n:Math.floor(Math.random()*18)}:null):(v&&own(PETS,v.k)?{i:v.i||uid(),k:v.k,r:num(v.r,5),c:num(v.c,2),n:num(v.n,17)}:null)).filter(Boolean);
  if(typeof s.pet==='string'&&own(PETS,s.pet)){const m=s.pets.find(x=>x.k===s.pet);s.pet=m?m.i:''}
- if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
+ if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
 function adopt(c){S=good(c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();draw()}
 const num=(v,m)=>Number.isFinite(v)?clamp(0,m,Math.floor(v)):0;
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
@@ -482,19 +492,32 @@ async function net(){
  db.collection('parties/_invites/inbox').where('to','==',me).onSnapshot(s=>{const was=INV.length;INV=s.docs.map(d=>({id:d.id,...d.data()})).filter(v=>typeof v.code==='string'&&v.code.length===4);if(INV.length>was&&tab!=='party')toast(esc(INV[INV.length-1].fromName||'Someone')+' invited you to a party.');prender()},()=>{});
  db.collection('survivors').orderBy('lv','desc').limit(100).onSnapshot(s=>{others=s.docs.map(x=>clean(x.id,x.data())).filter(x=>x&&x.id!==me);others.forEach(o=>seen[o.id]=o);netMsg='';missing();if(tab==='people')list()},()=>{netMsg='Couldn’t load the other survivors. Reopen the page to try again.';if(tab==='people')list()});
 }
-function punwatch(){psub.forEach(f=>{try{f&&f()}catch{}});psub=[];P=null;PM=[];PC=[];PT=[]}
-function pwatch(){punwatch();if(!db||!S||!S.party)return;const c=S.party,er=()=>{pErr='Lost touch with the party. Reopen the page to try again.';prender()};
- const col=(n,f,q)=>{let r=db.collection('parties/'+c+'/'+n);if(q)r=q(r);psub.push(r.onSnapshot(s=>{f(s.docs.map(d=>({id:d.id,...d.data()})));prender()},er))};
- psub.push(db.doc('parties/'+c).onSnapshot(s=>{P=s.exists?s.data():null;prender()},er));
- col('members',v=>PM=v.sort((a,b)=>(b.pow||0)-(a.pow||0)));
+function punwatch(){psub.forEach(f=>{try{f&&f()}catch{}});psub=[];pErr='';P=null;PM=[];PC=[];PT=[];pIn=false;pmLast=''}
+let pIn=false,pmLast='',pmAt=0,pGone=0;
+function pout(msg){if(!S||!S.party)return;S.party='';save();punwatch();draw();if(msg)toast(msg)}
+function pwatch(){punwatch();pGone=0;if(!db||!S||!S.party)return;const c=S.party,er=e=>{console.warn('party watch',e&&(e.stack||e.message)||e);if(!P){pErr='Lost touch with the party. Reopen the page to try again.';prender()}};
+ const col=(n,f,q)=>{let r=db.collection('parties/'+c+'/'+n);if(q)r=q(r);psub.push(r.onSnapshot(s=>{if(S.party!==c)return;pErr='';f(s.docs.map(d=>({id:d.id,...d.data()})));prender()},er))};
+ psub.push(db.doc('parties/'+c).onSnapshot(s=>{if(S.party!==c)return;if(!s.exists){if(++pGone>1)return pout('That party has been closed.');return}pGone=0;pErr='';P=s.data();prender()},er));
+ col('members',v=>{PM=v.sort((a,b)=>(b.pow||0)-(a.pow||0)).slice(0,6);
+  PM=PM.filter(m=>{const o=clean('p:'+m.id,m);if(o)seen['p:'+m.id]=o;return!!o});
+  if(myM()){if(!pIn){pIn=true;pushMe()}}else return pout('You are no longer in that party.')});
  col('chat',v=>PC=v.sort((a,b)=>(a.t||0)-(b.t||0)).slice(-30),r=>r.orderBy('t','desc').limit(30));
- col('trades',v=>PT=v);
- pushMe()}
-async function pushMe(){if(!db||!S||!S.party)return;try{await db.doc('parties/'+S.party+'/members/'+me).set({name:S.name,cls:S.cls,look:S.look,lv:S.lv,pow:power(S),eq:S.eq,lg:S.lg||0,in:myM()?.in?1:0,claimed:myM()?.claimed?1:0,t:now()})}catch{}}
+ col('trades',v=>PT=v)}
+async function pushMe(force){if(!db||!S||!S.party||(!force&&!pIn))return;const c=S.party,o={name:S.name,cls:S.cls,look:S.look,lv:S.lv,pow:power(S),eq:S.eq,lg:S.lg||0,hat:S.hat||'',seen:pSeen()},j=c+JSON.stringify(o);
+ if(!force&&j===pmLast&&now()-pmAt<3e5)return;pmLast=j;pmAt=now();
+ try{await db.doc('parties/'+c+'/members/'+me).set({...o,t:now()})}catch(e){pmLast='';console.warn('party member',e);if(force)throw e}}
 const myM=()=>PM.find(m=>m.id===me);
-const expOn=()=>P&&P.exp&&now()<P.exp.end;
-const inExp=()=>!!(P&&P.exp&&myM()&&myM().in&&!myM().claimed);
-const expDue=()=>!!(P&&P.exp&&now()>=P.exp.end&&myM()&&myM().in&&!myM().claimed);
+const isHost=()=>!!(P&&P.host===me);
+const expOn=()=>!!(P&&P.exp&&now()<P.exp.end);
+const went=e=>!!(e&&Array.isArray(e.who)&&e.who.includes(me));
+const pSeen=()=>S&&S.party&&S.pq&&Number.isInteger(S.pq[S.party])?S.pq[S.party]:0;
+const okExp=e=>e&&Array.isArray(e.who)&&Number.isInteger(e.n)&&Number.isInteger(e.i)&&e.i>=0&&e.i<EXP.length&&Number.isFinite(e.seed)&&Number.isFinite(e.ch)&&Number.isFinite(e.end);
+const hauls=()=>{if(!P||!S||!S.party)return[];const all=(Array.isArray(P.log)?P.log:[]).slice(-20);if(P.exp&&now()>=P.exp.end)all.push(P.exp);const k=pSeen();
+ return all.filter(e=>okExp(e)&&e.n>k&&now()>=e.end&&went(e)).sort((a,b)=>a.n-b.n)};
+const inExp=()=>expOn()&&went(P.exp);
+const expDue=()=>hauls().length>0;
+const hostAway=()=>{if(!P||isHost()||!myM())return false;const h=PM.find(m=>m.id===P.host);return!h||now()-(h.t||0)>864e5};
+const PEZ=[3,10,15],PK=.45;
 function myCode(){const P=petOf(S.pet);return packs({n:S.name,c:S.cls,l:S.look,v:S.lv,p:power(S),e:S.eq,
  pe:P?{k:P.k,r:P.r,c:P.c,n:P.n}:null,h:S.hat,b:S.best,g:S.lg||0,r:S.runs,t:now(),
  ct:new Set(S.pets.map(x=>x.k+x.r)).size,ht:S.hats.length,wn:S.won||0,rg:REG.filter(R=>!R[3]||veh(R[3])).length})}
@@ -508,10 +531,12 @@ const ago=t=>{const d=Math.floor((now()-t)/864e5);return d<1?'today':d===1?'yest
 async function missing(){if(!S||!db)return;for(const f of S.fr)if(!seen[f])try{const s=await db.doc('survivors/'+f).get();const o=s.exists&&clean(f,s.data());if(o)seen[f]=o}catch{}if(tab==='people')list()}
 
 /* ---------- missions ---------- */
-function info(z){if(z===DQ){const d=daily();return{name:d.name,ms:d.min*6e4,need:d.need,xp:d.xp,scrap:d.scrap,n:1,lv:S.lv,pal:d.z,cap:Math.min(5,2+Math.floor(S.lv/22)),luck:.01+S.lv*.0008}}const a=Z[z];return{name:a[0],ms:a[1]*6e4,need:a[3],xp:a[4],scrap:a[5],n:a[6],lv:a[2],pal:z,cap:a[9],luck:a[10]}}
-const mTime=i=>Math.round(i.ms*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1));
+const topZ=()=>{let t=0;for(let i=0;i<Z.length;i++){const R=REG.find(R=>i>=R[1]&&i<R[2]);if(S.lv>=Z[i][2]&&(!R[3]||veh(R[3]))&&Z[i][2]>=Z[t][2])t=i}return t};
+const stale=z=>{if(!S||z===topZ())return 1;const q=Z[z][1]<10;return clamp(q?.2:.45,1,1-(S.lv-Z[z][2]-3)*(q?.14:.1))};
+function info(z){if(z===DQ){const d=daily();return{name:d.name,ms:d.min*6e4,need:d.need,xp:d.xp,scrap:d.scrap,n:1,lv:S.lv,pal:d.z,cap:Math.min(5,2+Math.floor(S.lv/22)),luck:.01+S.lv*.0008}}const a=Z[z],st=stale(z);return{name:a[0],ms:a[1]*6e4,need:a[3],st,xp:Math.round(a[4]*st),scrap:Math.round(a[5]*st),n:a[6],lv:a[2],pal:z,cap:a[9],luck:a[10]}}
+const mTime=i=>Math.round(i.ms*wsS(S.eq.w)*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1));
 const backup=()=>{const f=(S.fr.includes(S.with)||(S.crew||[]).some(c=>c.id===S.with))&&seen[S.with];return f?Math.min(Math.round(f.pow*.15),Math.round(power(S)*.4)):0};
-function go(z){if(S.m||inExp()||S.ce)return;const i=info(z);if(z!==DQ){const R=REG.find(R=>z>=R[1]&&z<R[2]);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
+function go(z){if(S.m||S.ce)return;const i=info(z);if(z!==DQ){const R=REG.find(R=>z>=R[1]&&z<R[2]);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
  const b=backup();S.m={z,name:i.name,s:now(),end:now()+mTime(i),seed:Math.random()*2**31|0,ch:chance(myPow()+b,i.need),info:i,w:b?seen[S.with].name:''};save();draw();scrollTo({top:0,behavior:'smooth'})}
 function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;const r=rng(m.seed+77);
  if(r()>Math.min(.4,.08+hrs*.03))return null;
@@ -535,7 +560,7 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
    for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k));if(free.length)newHat=pick(r,free)}
    if(newHat){S.hats.push(newHat);if(!S.hat)S.hat=newHat}}
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
- let broke='';if(!ok){S.hurt=now()+45/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)*6e4;
+ let broke='';if(!ok){S.hurt=now()+45*wsR(S.eq.w)/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)*6e4;
  if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.25:.5)){const g=S.bag.splice(Math.floor(r()*S.bag.length),1)[0];broke=nm(g)}}
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
@@ -559,18 +584,21 @@ function art(root){root.querySelectorAll('[data-ic]').forEach(c=>icon(c.getConte
  root.querySelectorAll('[data-hat]').forEach(c=>{const x=c.getContext('2d'),a=HAT[c.dataset.hat];if(!a)return;for(const q of a[2].split(';')){const[p1,p2,w,h2,col]=q.split(',');x.fillStyle=col;x.fillRect(+p1+1,+p2+10,+w,+h2)}});
  root.querySelectorAll('[data-hero]').forEach(c=>{const h=c.dataset.hero==='me'?S:seen[c.dataset.hero];if(h)c.getContext('2d').drawImage(hero(h,0,0),0,0)});
  root.querySelectorAll('[data-z]').forEach(c=>{const x=c.getContext('2d');paint(x,c.width,c.height,+c.dataset.z,50,+c.dataset.z*70+30);rain(x,c.width,c.height,33)})}
+const pips=n=>[1,2,3,4,5].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('');
+function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3?'+':'−'}${Math.abs(w[0]-3)*4}% power`:'',w[1]!==3?`missions ${Math.abs(w[1]-3)*2}% ${w[1]>3?'quicker':'slower'}`:'',w[2]!==3?`injuries ${Math.abs(w[2]-3)*12}% ${w[2]>3?'shorter':'longer'}`:''].filter(Boolean).join(' · ');
+ return`<div class="ws"><span>Damage${pips(w[0])}</span><span>Speed${pips(w[1])}</span><span>Range${pips(w[2])}</span>${fx?`<b>${fx}</b>`:'<b>no trade-offs</b>'}</div>`}
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
- return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${esc(nm(it))}</h3><div class="facts"><span>${RAR[it.r][0]} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${df>0?'+'+df+' better':df<0?df+' worse':'same as yours'}</span>`}</div></div><div class="act">${act}</div></div>`}
+ return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${esc(nm(it))}</h3><div class="facts"><span>${RAR[it.r][0]} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>Level <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${df>0?'+'+df+' better':df<0?df+' worse':'same as yours'}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const V={
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
  return`<div class="top"><h2>Where to?</h2>${fr.length?`<label>Backup <select id="with"><option value="">Go alone</option>${fr.map(f=>`<option value="${esc(f)}"${S.with===f?' selected':''}>${esc(seen[f].name)}</option>`).join('')}</select></label>`:''}</div>`+
  REG.map((R,ri)=>{const need=R[3],have=!need||veh(need);
   return`<section><div class="top" style="margin-bottom:4px"><h3>${R[0]}</h3>${have?'':`<span class="dim">Locked. Build the ${VEH[need][0].toLowerCase()} in the shelter.</span>`}</div><p class="dim" style="margin-bottom:8px">${R[4]}</p>`+
   (have?Z.slice(R[1],R[2]).map((z,j)=>{const k=R[1]+j,i=info(k),lock=S.lv<i.lv,c=Math.round(chance(myPow()+b,i.need)*100);
-   return`<div class="row"><canvas data-z="${k}" width="60" height="44" style="width:90px;height:66px;${lock?'opacity:.35':''}"></canvas><div><h3>${z[0]}</h3><p class="dim">${z[8]}</p><div class="facts"><span><b>${dur(mTime(i))}</b></span><span><b class="${c>=70?'up':c<45?'down':''}">${c}%</b> success</span><span><b>${fmt(i.xp)}</b> XP</span><span>about <b>${fmt(i.scrap)}</b> scrap</span><span>up to <b style="color:${RAR[i.cap][1]}">${RAR[i.cap][0]}</b></span></div></div><div class="act"><button class="${S.m||lock?'':'go'}" data-a="go:${k}" ${S.m||lock?'disabled':''}>${lock?'Level '+i.lv:'Send out'}</button></div></div>`}).join('')
+   return`<div class="row"><canvas data-z="${k}" width="60" height="44" style="width:90px;height:66px;${lock?'opacity:.35':''}"></canvas><div><h3>${z[0]}</h3><p class="dim">${z[8]}</p><div class="facts"><span><b>${dur(mTime(i))}</b></span><span><b class="${c>=70?'up':c<45?'down':''}">${c}%</b> success</span><span><b>${fmt(i.xp)}</b> XP</span><span>about <b>${fmt(i.scrap)}</b> scrap</span>${i.st<1?`<span class="down" title="You have outgrown this place. Newer zones pay in full.">Picked over, −${Math.round((1-i.st)*100)}%</span>`:''}<span>up to <b style="color:${RAR[i.cap][1]}">${RAR[i.cap][0]}</b></span></div></div><div class="act"><button class="${S.m||lock?'':'go'}" data-a="go:${k}" ${S.m||lock?'disabled':''}>${lock?'Level '+i.lv:'Send out'}</button></div></div>`}).join('')
    :`<div class="row"><canvas data-z="${R[1]}" width="60" height="44" style="width:90px;height:66px;opacity:.3"></canvas><div><p class="dim">${Z.slice(R[1],R[2]).length} places out here, starting at level ${Z[R[1]][2]}.</p></div></div>`)+`</section>`}).join('')},
 gear(){const eq=['w','a','g'],weak=S.bag.filter(i=>pow(i)<=pow(S.eq[IT[i.b][1]])),up=it=>it.u<capU()?`<button data-a="up:${it.i}" ${S.scrap<upCost(it)?'disabled':''}>Upgrade, ${upCost(it)} scrap</button>`:'<span class="dim">Fully upgraded</span>';
- return`<section><div class="top"><h2>Wearing</h2></div>${eq.map(k=>S.eq[k]?itemRow(S.eq[k],up(S.eq[k])):`<div class="row"><canvas width="16" height="16" style="width:48px;height:48px"></canvas><p class="dim">No ${SLOT[k].toLowerCase()} yet</p></div>`).join('')}</section>
+ return`<section><div class="top"><h2>Wearing</h2><span class="dim">Power comes from item level first, then rarity. Weapons also trade damage, speed and range.</span></div>${eq.map(k=>S.eq[k]?itemRow(S.eq[k],up(S.eq[k])):`<div class="row"><canvas width="16" height="16" style="width:48px;height:48px"></canvas><p class="dim">No ${SLOT[k].toLowerCase()} yet</p></div>`).join('')}</section>
  <section><div class="top"><h2>Drip</h2><span class="dim">${S.hats.length} of ${Object.keys(HAT).length} found. None of it does anything.</span></div>
  ${S.hats.length?[...S.hats].sort((a,b)=>HAT[b][1]-HAT[a][1]).map(k=>`<div class="row">${hatIcon(k)}<div><h3>${HAT[k][0]}${S.hat===k?' <span class="dim">on</span>':''}</h3><p class="dim"><b style="color:${RAR[HAT[k][1]][1]}">${RAR[HAT[k][1]][0]}</b></p></div><div class="act"><button class="${S.hat===k?'':'go'}" data-a="hat:${k}">${S.hat===k?'Take it off':'Put it on'}</button></div></div>`).join(''):'<p class="dim">Nothing yet. Hats turn up on missions, and the deeper you go the better they get.</p>'}</section>
  <section><div class="top"><h2>Stash, ${S.bag.length} of ${slots()}</h2>${S.bag.length?`<button data-a="best">Wear the best</button>${weak.length?`<button data-a="weak">Scrap ${weak.length} weaker</button>`:''}`:''}</div>
@@ -632,24 +660,30 @@ function pbody(){
  </section>`;
  if(!db)return crewPanel+`<div class="top"><h2>Party</h2></div><p class="dim">${esc(netMsg||'Sign in to play with friends. The rest of the game works without it.')}</p>`;
  if(canWrite===false)return crewPanel+`<section><div class="top"><h2>Live parties</h2></div><p class="dim">${esc(pErr)}</p></section>`;
- if(pErr)return`<div class="top"><h2>Party</h2></div><p class="dim">${esc(pErr)}</p>`;
+ if(pErr)return`<div class="top"><h2>Party</h2>${S.party?'<button data-a="pleave">Leave</button>':''}</div><p class="dim">${esc(pErr)}</p>`;
  if(!S.party)return crewPanel+`<div class="top"><h2>Live parties</h2></div>
-  <p class="dim" style="margin-bottom:14px">A live party syncs in real time, but everyone needs edit access to this page, which only Team and Enterprise accounts can give out. If your friends opened a public link, use the crew above — that works for everybody.</p>
+  <p class="dim" style="margin-bottom:14px">Up to six of you. The leader sends everyone out on expeditions that run alongside your own missions, and your share waits for you until you are back.</p>
   <div class="row"><div><h3>Start one</h3><p class="dim">You get a four-letter code to pass around.</p></div><div class="act"><button class="go" data-a="pmake">Start a party</button></div></div>
   ${INV.map(v=>`<div class="row"><div><h3>${esc(v.fromName||'Someone')} invited you</h3><p class="dim">Party ${esc(v.code)}</p></div><div class="act"><button class="go" data-a="pacc:${esc(v.id)}">Join them</button><button data-a="pno:${esc(v.id)}">No thanks</button></div></div>`).join('')}
   <div class="row"><div><h3>Join one</h3><p class="dim">Type a friend's code.</p></div><div class="act"><input id="pcode" maxlength="4" placeholder="CODE" style="width:110px;text-transform:uppercase" aria-label="Party code"><button data-a="pjoin">Join</button></div></div>`;
- const E=P&&P.exp?EXP[P.exp.i]:null,host=P&&P.host===me,mine=myM(),ins=PM.filter(m=>m.in).length;
- PM.forEach(m=>seen['p:'+m.id]={id:'p:'+m.id,name:String(m.name||'Someone').slice(0,16),cls:own(CLS,m.cls)?m.cls:'scav',look:m.look||{},eq:m.eq||{},lv:num(m.lv,9999),pow:num(m.pow,9e9),lg:num(m.lg,999),z:-1,end:0,runs:0,best:null});
+ if(!P)return`<div class="top"><h2>Party</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.party)}</b></span><button data-a="pleave">Leave</button></div><p class="dim">Finding the others…</p>`;
+ const X=P.exp&&okExp(P.exp)?P.exp:null,E=X?EXP[X.i]:null,host=isHost(),H=hauls(),lead=PM.find(m=>m.id===P.host),n=PM.length,k=pSeen();
  const inbox=PT.filter(t=>t.to===me),out=PT.filter(t=>t.from===me);
- return`<div class="top"><h2>${esc((P&&P.name)||'Party')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.party)}</b> · ${PM.length} of 6</span><button data-a="pleave">Leave</button></div>
+ const owed=m=>{const s=Number.isInteger(m.seen)?m.seen:0,all=(Array.isArray(P.log)?P.log:[]).slice(-20);if(X&&now()>=X.end)all.push(X);return all.filter(e=>okExp(e)&&e.n>s&&Array.isArray(e.who)&&e.who.includes(m.id)).length};
+ const last=m=>{const d=now()-(m.t||0);return d<6e5?'<b class="up">here now</b>':d<36e5?'seen '+Math.max(1,Math.round(d/6e4))+'m ago':d<864e5?'seen '+Math.round(d/36e5)+'h ago':'away '+Math.round(d/864e5)+'d'};
+ return`<div class="top"><h2>${esc(P.name||'Party')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.party)}</b> · ${n} of 6</span><button data-a="pleave">Leave</button></div>
  ${INV.filter(v=>v.code!==S.party).map(v=>`<div class="row"><div><h3>${esc(v.fromName||'Someone')} invited you to ${esc(v.code)}</h3><p class="dim">Joining leaves this party.</p></div><div class="act"><button data-a="pacc:${esc(v.id)}">Switch</button><button data-a="pno:${esc(v.id)}">No thanks</button></div></div>`).join('')}
- ${PM.length?PM.map(m=>`<div class="row">${pc('p:'+m.id,64)}<div><h3>${esc(m.name||'Someone')}${m.id===me?' <span class="dim">you</span>':''}${P&&P.host===m.id?' <span class="dim">host</span>':''}</h3><div class="facts"><span>Level <b>${num(m.lv,9999)}</b> ${CLS[own(CLS,m.cls)?m.cls:'scav'][0]}</span><span><b>${fmt(num(m.pow,9e9))}</b> power</span><span>${m.in?'<b class="up">on the expedition</b>':'at camp'}</span></div></div><div class="act">${m.id!==me&&S.bag.length?`<button data-a="pgive:${esc(m.id)}">Send gear</button>`:''}</div></div>`).join(''):'<p class="dim">Nobody here yet.</p>'}
- <section><div class="top"><h2>Expedition</h2>${E?'':`<span class="dim">${ins} of ${PM.length} counted in</span>`}</div>
- ${E?(expDue()?`<div class="row">${ic('lamp')}<div><h3>${esc(E[0])} is back</h3><p class="dim">Everyone claims their own share.</p></div><div class="act"><button class="go" data-a="pclaim">See what you got</button></div></div>`
-   :expOn()?`<div class="row">${ic('walkie')}<div><h3>${esc(E[0])}</h3><p class="dim">${esc(E[2])}</p><div class="facts"><span>Back in <b>${dur(P.exp.end-now())}</b></span><span><b>${Math.round(P.exp.ch*100)}%</b> success</span><span><b>${P.exp.count}</b> went</span></div><div class="bar"><i style="width:${clamp(0,100,(now()-P.exp.start)/(P.exp.end-P.exp.start)*100)}%"></i></div></div><div class="act">${mine&&mine.in?'<span class="dim">You are out there</span>':'<span class="dim">You sat this one out</span>'}</div></div>`
-   :`<div class="row"><div><h3>${esc(E[0])} is done</h3><p class="dim">${PM.filter(m=>m.in&&!m.claimed).length} still to claim.</p></div><div class="act">${host?'<button data-a="pclear">Clear it</button>':''}</div></div>`)
-  :`<div class="row"><div><h3>${mine&&mine.in?'You are counted in':'Sitting out'}</h3><p class="dim">Counting in means your survivor waits for the party instead of running solo missions.</p></div><div class="act"><button class="${mine&&mine.in?'':'go'}" data-a="pin">${mine&&mine.in?'Count me out':'Count me in'}</button></div></div>
-   ${EXP.map((e,i)=>{const ch=Math.round(clamp(.35,.95,.62+.06*ins-.08*i)*100);return`<div class="row">${ic(['xbow','sawn','saw'][i])}<div><h3>${e[0]}</h3><p class="dim">${e[2]}</p><div class="facts"><span><b>${dur(e[1]*6e4)}</b></span><span><b class="${ch>=70?'up':ch<50?'down':''}">${ch}%</b> success with ${ins}</span><span>everyone gets about <b>${fmt(expReward(e[1],e[3]).xp)}</b> XP</span></div></div><div class="act">${host?`<button class="${ins?'go':''}" data-a="plaunch:${i}" ${ins?'':'disabled'}>Launch</button>`:'<span class="dim">Host launches</span>'}</div></div>`}).join('')}`}</section>
+ ${H.length?`<div class="row">${ic('lamp')}<div><h3>${H.length>1?H.length+' hauls waiting for you':'The party came back'}</h3><p class="dim">${H.map(e=>esc(EXP[e.i][0])).join(', ')}. Everyone opens their own share.</p></div><div class="act"><button class="go" data-a="pclaim">Open ${H.length>1?'them all':'it'}</button></div></div>`:''}
+ <div class="lineup">${PM.map(m=>{const o=owed(m);return`<div class="mate${P.host===m.id?' lead':''}${now()-(m.t||0)>2592e5?' gone':''}">${P.host===m.id?'<span class="tag">LEADER</span>':''}${pc('p:'+m.id,84)}<h3>${esc(m.name||'Someone')}${m.id===me?' <span class="dim">you</span>':''}</h3><p class="dim">Level <b>${num(m.lv,9999)}</b> ${CLS[own(CLS,m.cls)?m.cls:'scav'][0]} · <b>${fmt(num(m.pow,9e9))}</b></p><p class="dim">${m.id===me?'<b class="up">here now</b>':last(m)}${o?` · <b style="color:#f0b43c">${o} unopened</b>`:''}</p>
+  <div class="act">${m.id!==me&&S.bag.length?`<button data-a="pgive:${esc(m.id)}">Send gear</button>`:''}${host&&m.id!==me?`<button data-a="phand:${esc(m.id)}">Make leader</button><button data-a="pkick:${esc(m.id)}">Remove</button>`:''}</div></div>`}).join('')}
+ ${n<6?`<div class="mate" style="display:grid;place-items:center;border-style:dashed"><p class="dim">${6-n} open spot${6-n>1?'s':''}<br>Share code <b style="color:var(--ink)">${esc(S.party)}</b></p></div>`:''}</div>
+ <section><div class="top"><h2>Party expedition</h2><span class="dim">Runs alongside your own missions</span></div>
+ ${X&&expOn()?`<canvas id="pscene" width="240" height="50" role="img" aria-label="The party on the road"></canvas>
+   <div class="row">${ic('walkie')}<div><h3>${esc(E[0])}</h3><p class="dim">${esc(E[2])}</p><div class="facts"><span>Back in <b id="ptl2">${dur(X.end-now())}</b></span><span><b>${Math.round(X.ch*100)}%</b> success</span><span><b>${X.who.length}</b> went</span></div><div class="bar"><i style="width:${clamp(0,100,(now()-X.start)/(X.end-X.start)*100)}%"></i></div>${went(X)?'':'<p class="dim haul">You joined after they left. You are in for the next one.</p>'}</div><div class="act">${host?'<button data-a="pcall">Call it off</button>':''}</div></div>`
+  :host?`<p class="dim" style="margin-bottom:10px">You lead. Pick one and all ${n} of you go — whether they are online or not. Their share waits for them.</p>
+   ${EXP.map((e,i)=>{const ch=Math.round(clamp(.35,.95,.62+.06*n-.08*i)*100);return`<div class="row">${ic(['xbow','sawn','saw'][i])}<div><h3>${e[0]}</h3><p class="dim">${e[2]}</p><div class="facts"><span><b>${dur(e[1]*6e4)}</b></span><span><b class="${ch>=70?'up':ch<50?'down':''}">${ch}%</b> success with ${n}</span><span>about <b>${fmt(expReward(e[1],e[3]*PK).xp)}</b> XP each</span></div></div><div class="act"><button class="go" data-a="plaunch:${i}">Send everyone</button></div></div>`}).join('')}`
+  :`<div class="row"><div><h3>Waiting on ${esc(lead?lead.name:'the leader')}</h3><p class="dim">${hostAway()?'The leader has not been seen for over a day. Anyone can pick up the map.':'The leader picks the next expedition. You go automatically, and your share waits for you.'}</p></div><div class="act">${hostAway()?'<button class="go" data-a="plead">Take the lead</button>':''}</div></div>`}
+ ${(Array.isArray(P.log)?P.log:[]).length?`<p class="dim haul">Last trips: ${P.log.slice(-5).reverse().filter(okExp).map(e=>esc(EXP[e.i][0])+' ('+(Array.isArray(e.who)?e.who.length:0)+')').join(' · ')}</p>`:''}</section>
  ${inbox.length||out.length?`<section><div class="top"><h2>Gear in the post</h2></div>
   ${inbox.map(t=>`<div class="row">${ic(own(IT,t.item&&t.item.b)?t.item.b:'flask')}<div><h3>${esc(t.fromName||'Someone')} sent you ${esc(cleanItem(t.item)?nm(cleanItem(t.item)):'something')}</h3><p class="dim">${S.bag.length>=slots()?'Your stash is full.':'Room in your stash.'}</p></div><div class="act"><button class="go" data-a="ptake:${esc(t.id)}" ${S.bag.length>=slots()?'disabled':''}>Take it</button></div></div>`).join('')}
   ${out.map(t=>`<div class="row">${ic(own(IT,t.item&&t.item.b)?t.item.b:'flask')}<div><h3>Waiting for ${esc(t.toName||'them')}</h3><p class="dim">${esc(cleanItem(t.item)?nm(cleanItem(t.item)):'')}</p></div><div class="act"><button data-a="pback:${esc(t.id)}">Take it back</button></div></div>`).join('')}</section>`:''}
@@ -691,7 +725,7 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
   if(still.matches||S.fast){el.onclick();return}
   let li=-1;const spin=()=>{if(done)return;const m=new DOMMatrixReadOnly(getComputedStyle(reel).transform),i=Math.round((-m.m41+el.clientWidth/2)/TW);if(i!==li){if(li>=0)tickSfx();li=i}requestAnimationFrame(spin)};requestAnimationFrame(spin);
   reel.addEventListener('transitionend',land,{once:true});const bail=setTimeout(()=>el.onclick(),9000+n*400);reel.addEventListener('transitionend',()=>clearTimeout(bail),{once:true});
-  requestAnimationFrame(()=>{reel.style.transition='transform 2.5s cubic-bezier(.09,.72,.14,1)';reel.style.transitionDelay=n*.4+'s';reel.style.transform=`translateX(${-off()}px)`})})}
+  requestAnimationFrame(()=>{reel.style.transition='transform 2.5s cubic-bezier(.09,.72,.14,1)';reel.style.transitionDelay=Math.min(n*.4,3.2+n*.05)+'s';reel.style.transform=`translateX(${-off()}px)`})})}
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
@@ -699,17 +733,19 @@ const TABS=[['missions','Missions'],['gear','Gear'],['daily','Daily'],['shelter'
 function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">Power</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span>`:''}
 function status(){const e=$('status');if(!S)return;const m=S.m;
  if(!m&&S.ce)e.innerHTML=`<div><h3>Out with the crew</h3><p class="dim">${now()>=S.ce.end?'Back at the camp gate with a full pack.':esc(EXP[S.ce.i][0])+', back in '+dur(S.ce.end-now())}</p></div><button class="${now()>=S.ce.end?'go':''}" data-a="tab:party">${now()>=S.ce.end?'Claim your share':'See the crew'}</button>`;
- else if(!m&&inExp())e.innerHTML=`<div><h3>Out with the party</h3><p class="dim">${expDue()?'Back at camp with a full pack.':'Away on '+esc(EXP[P.exp.i][0])+', back in '+dur(P.exp.end-now())}</p></div><button class="${expDue()?'go':''}" data-a="tab:party">${expDue()?'Claim your share':'See the party'}</button>`;
  else if(!m)e.innerHTML=`<div><h3>${hurt()?'Resting by the fire':'Waiting by the fire'}</h3><p class="dim">${hurt()?`Hurt. Back to full power in <span id="hl">${dur(S.hurt-now())}</span>`:'Pick a mission to send them out.'}</p></div>`;
  else if(now()>=m.end)e.innerHTML=`<div><h3>Back from ${esc(m.name)}</h3><p class="dim">Dripping wet, holding a full pack.</p></div><button class="go" data-a="claim">See what they found</button>`;
  else e.innerHTML=`<div><h3>${esc(m.name)}</h3><p class="dim" id="ln"></p><div class="bar"><i id="pb"></i></div></div><b style="font:700 24px var(--px)" id="tl"></b><button data-a="recall">Call back</button>`;clock()}
-function clock(){if(!S)return;const m=S.m,e=$('tl');if(m&&e){const p=clamp(0,1,(now()-m.s)/(m.end-m.s));if(p>=1){status();return}e.textContent=dur(m.end-now());$('pb').style.width=p*100+'%';const l=story(m);const s='“'+l[Math.floor(p*l.length)]+'”';if($('ln').textContent!==s)$('ln').textContent=s}
+function pstatus(){const e=$('pstat');if(!e)return;if(!S||!S.party||!P){e.hidden=true;return}const H=hauls().length,on=inExp();
+ if(!H&&!on){e.hidden=true;return}e.hidden=false;
+ e.innerHTML=`<div><h3>${H?(H>1?H+' party hauls waiting':'The party is back'):'Out with the party'}</h3><p class="dim">${on?esc(EXP[P.exp.i][0])+', back in <span id="ptl">'+dur(P.exp.end-now())+'</span>':'Everything they carried home is yours to open.'}</p></div>${H?`<button class="go" data-a="pclaim">Open ${H>1?'them all':'it'}</button>`:`<button data-a="tab:party">See the party</button>`}`}
+function clock(){if(!S)return;if(S.party&&P){const t=$('ptl'),u=$('ptl2'),on=expOn();if(on){const d=dur(P.exp.end-now());if(t)t.textContent=d;if(u)u.textContent=d}if(!!t!==inExp()||!!u!==on||(!$('pstat').hidden)!==(hauls().length>0||inExp())){pstatus();if(tab==='party')setTimeout(prender)}}const m=S.m,e=$('tl');if(m&&e){const p=clamp(0,1,(now()-m.s)/(m.end-m.s));if(p>=1){status();return}e.textContent=dur(m.end-now());$('pb').style.width=p*100+'%';const l=story(m);const s='“'+l[Math.floor(p*l.length)]+'”';if($('ln').textContent!==s)$('ln').textContent=s}
  if($('hl')){if(!hurt())draw();else $('hl').textContent=dur(S.hurt-now())}
  const r=$('rig');if(r){const p=pool(),s='Collect '+fmt(p)+' scrap';if(r.textContent!==s){r.textContent=s;r.disabled=!p;r.classList.toggle('go',!!p)}}
  if($('reset')){const d=new Date();d.setHours(24,0,0,0);$('reset').textContent=dur(d-now())}
  if(S.d.day!==day()){fresh();save();draw()}}
-function prender(){if(S)status();if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
-function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}</button>`).join('');
+function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
+function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}</button>`).join('');
  const M=$('main');M.innerHTML=V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
@@ -726,10 +762,10 @@ function start(d){S=null;draft=d||{name:(window.__name||''),cls:'scav',look:{sex
  <button class="go" data-a="born" style="width:100%;font-size:20px">Step outside</button></div></div>`;marks()}
 function marks(){document.querySelectorAll('#make [data-a]').forEach(b=>{const[a,k,v]=b.dataset.a.split(':');if(a==='lk')b.setAttribute('aria-pressed',String(draft.look[k])===v);if(a==='cls')b.setAttribute('aria-pressed',draft.cls===k)});const c=$('face'),x=c.getContext('2d');x.clearRect(0,0,40,36);x.drawImage(hero(dh(),0,0),0,0)}
 function born(){const n=$('callsign').value.trim();if(!n){$('callsign').focus();toast('Give them a callsign first.');return}
- S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',d:{}};tab='missions';fresh();save();draw();scrollTo(0,0)}
+ S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{}};tab='missions';fresh();save();draw();scrollTo(0,0)}
 
 /* ---------- actions ---------- */
-async function pset(c){S.party=c;save();pwatch();draw()}
+async function pset(c){if(S.party&&S.party!==c)return;const was=S.party;S.pq||={};S.party=c;try{await pushMe(1)}catch(e){S.party=was;throw e}const ks=Object.keys(S.pq);if(ks.length>8)delete S.pq[ks.find(k=>k!==c)];save();pwatch();draw()}
 const find=i=>S.bag.find(x=>x.i===i)||Object.values(S.eq).find(x=>x&&x.i===i);
 const commit=()=>{save();draw()};
 function wear(it){const k=IT[it.b][1],o=S.eq[k];S.bag=S.bag.filter(x=>x!==it);if(o)S.bag.push(o);S.eq[k]=it}
@@ -749,30 +785,37 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
   show(`<h2>${v[0]} is ready</h2><p style="margin:12px 0">${v[1]}. ${k==='boat'?'The coast is open.':k==='plane'?'Northwall is open.':'The relay is open. Whoever has been talking is up there.'}</p><div class="act"><button class="go" data-a="tab:missions">Go</button><button data-a="close">Later</button></div>`)},
  pres(){if(!veh('rocket'))return;show(`<h2>Retire ${esc(S.name)}?</h2><p style="margin-top:10px">They stay at camp as a stone. You start again at level 1 with nothing, but every survivor after them is <b>10% stronger</b> and finds <b>10% more scrap</b>, for good. Anything you have built and sailed or flown stays yours.</p><div class="act"><button class="go" data-a="pres2">Retire them</button><button data-a="close">Keep going</button></div>`)},
  pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},rigT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now.')},
- async pmake(){if(!db)return;let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('parties/'+c).get();if(!d.exists)break;c=mkCode()}
-  try{await db.doc('parties/'+c).set({name:S.name+"'s party",host:me,made:now(),exp:null});await pset(c);toast('Party '+c+' is open. Give the code to your friends.')}catch{toast('Could not start a party just now.')}},
+ async pmake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('parties/'+c).get();if(!d.exists)break;c=mkCode()}
+   await db.doc('parties/'+c).set({name:S.name+"'s party",host:me,made:now(),n:0,exp:null,log:[]});await pset(c);toast('Party '+c+' is open. Give the code to your friends.')}catch(e){console.warn('party',e);toast('Could not start a party just now.')}},
  async pjoin(){const el=$('pcode'),c=(el?el.value:'').trim().toUpperCase();if(!db||c.length!==4)return toast('Four letters, like the one your friend sent.');
   try{const d=await db.doc('parties/'+c).get();if(!d.exists)return toast('No party with that code.');
    const ms=await db.collection('parties/'+c+'/members').get();if(ms.docs.length>=6&&!ms.docs.some(x=>x.id===me))return toast('That party is full.');
-   await pset(c);toast('You are in.')}catch{toast('Could not reach that party.')}},
+   await pset(c);toast('You are in.')}catch(e){console.warn('party',e);toast(/full/i.test(e&&e.message||'')?'That party is full.':'Could not reach that party.')}},
  async pinv(id){if(!db||!S.party)return;try{await db.doc('parties/_invites/inbox/'+uid()).set({to:id,from:me,fromName:S.name,code:S.party,t:now()});toast('Invite sent.')}catch{toast('Could not send that invite.')}},
- async pacc(iid){const v=INV.find(x=>x.id===iid);if(!v)return;await pset(v.code);try{await db.doc('parties/_invites/inbox/'+iid).delete()}catch{}toast('You are in.')},
+ async pacc(iid){const v=INV.find(x=>x.id===iid);if(!v)return;if(S.party&&S.party!==v.code){if(hauls().length)return toast('Open your party hauls first.');await A.pleave(1)}if(S.party&&S.party!==v.code)return;try{await pset(v.code)}catch(e){return toast(/full/i.test(e&&e.message||'')?'That party is full.':'Could not join that party.')}try{await db.doc('parties/_invites/inbox/'+iid).delete()}catch{}toast('You are in.')},
  async pno(iid){try{await db.doc('parties/_invites/inbox/'+iid).delete()}catch{}},
- async pleave(){const c=S.party;S.party='';save();punwatch();draw();if(db&&c)try{await db.doc('parties/'+c+'/members/'+me).delete()}catch{}},
- async pin(){const m=myM();if(!db||!S.party)return;try{await db.doc('parties/'+S.party+'/members/'+me).set({...m,id:undefined,in:m&&m.in?0:1,t:now()})}catch{}},
- async plaunch(i){i=+i;if(!P||P.host!==me||expOn())return;const ins=PM.filter(m=>m.in).length;if(!ins)return;
-  try{await db.doc('parties/'+S.party).set({...P,exp:{i,start:now(),end:now()+EXP[i][1]*6e4,seed:Math.random()*2**31|0,ch:clamp(.35,.95,.62+.06*ins-.08*i),count:ins}});
-   A.psay(EXP[i][0]+' — we are moving out.',1)}catch{}},
- async pclear(){if(!P||P.host!==me)return;try{await db.doc('parties/'+S.party).set({...P,exp:null});await Promise.all(PM.filter(m=>m.in).map(m=>db.doc('parties/'+S.party+'/members/'+m.id).set({...m,id:undefined,in:0,claimed:0})))}catch{}},
- pclaim(){if(!expDue())return;const E=EXP[P.exp.i],rw=expReward(E[1],E[3]),r=rng(P.exp.seed+Math.abs(hash(me))),ok=r()<P.exp.ch,S0=S.lv;
-  let xp=Math.round(rw.xp*(ok?1:.4));const sc=Math.round(rw.scrap*(ok?1:.35)*(S.cls==='scav'?1.25:1)*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()),got=[];
-  for(let k=0;k<(ok?rw.n:Math.max(1,rw.n-1));k++)got.push(loot(r,Math.max(rw.lv,S.lv),rw.luck,ok?2:0,rw.cap));
-  xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let full=0;
+ async pleave(q){const c=S.party;if(!c)return;if(hauls().length&&q!==1){return toast('Open your party hauls first — they stay behind if you leave.')}
+  const rest=PM.filter(m=>m.id!==me);
+  try{if(db&&isHost()){if(rest.length)await db.doc('parties/'+c).set({...P,host:rest.sort((a,b)=>(b.t||0)-(a.t||0))[0].id});else await db.doc('parties/'+c).delete()}}catch(e){console.warn('party',e)}
+  S.party='';save();punwatch();draw();if(db)try{await db.doc('parties/'+c+'/members/'+me).delete()}catch{}},
+ async plaunch(i){i=+i;if(!P||!isHost()||expOn()||!EXP[i]||!PM.length)return;const who=PM.map(m=>m.id).slice(0,6),log=(Array.isArray(P.log)?P.log:[]).filter(okExp);
+  if(okExp(P.exp))log.push({n:P.exp.n,i:P.exp.i,end:P.exp.end,seed:P.exp.seed,ch:P.exp.ch,who:P.exp.who});const n=Math.max(P.n|0,...log.map(e=>e.n),0)+1;
+  try{await db.doc('parties/'+S.party).set({...P,n,log:log.slice(-20),exp:{n,i,start:now(),end:now()+EXP[i][1]*6e4,seed:Math.random()*2**31|0,ch:clamp(.35,.95,.62+.06*who.length-.08*i),who}});
+   A.psay(EXP[i][0]+' — all '+who.length+' of us are moving out.',1)}catch(e){console.warn('party',e);toast('Could not send the party out.')}},
+ async pcall(){if(!P||!isHost()||!expOn())return;try{await db.doc('parties/'+S.party).set({...P,exp:null});A.psay('Called it off. Everyone back to camp.',1)}catch{}},
+ async phand(id){if(!P||!isHost()||!PM.some(m=>m.id===id))return;try{await db.doc('parties/'+S.party).set({...P,host:id});toast('They lead now.')}catch(e){console.warn('party',e);toast('Could not hand over the lead.')}},
+ async plead(){if(!P||!hostAway())return;try{await db.doc('parties/'+S.party).set({...P,host:me});toast('You lead the party now.')}catch(e){console.warn('party',e);toast('Could not take the lead yet.')}},
+ async pkick(id){if(!P||!isHost()||id===me)return;try{await db.doc('parties/'+S.party+'/members/'+id).delete();toast('Removed from the party.')}catch{toast('Could not remove them.')}},
+ pclaim(){const H=hauls();if(!H.length)return;const S0=S.lv,got=[],lines=[];let XP=0,SC=0,full=0;
+  for(const e of H){const E=EXP[e.i],rw=expReward(E[1],E[3]*PK),r=rng(e.seed+Math.abs(hash(me))),ok=r()<e.ch;
+   const xp=Math.round(rw.xp*(ok?1:.4)*(1+PB('xp'))),sc=Math.round(rw.scrap*(ok?1:.35)*(S.cls==='scav'?1.25:1)*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy());let c=0;
+   for(let k=0;k<(ok?rw.n:Math.max(1,rw.n-1));k++){got.push(loot(r,Math.max(rw.lv,S.lv),rw.luck,ok?2:0,rw.cap));c++}
+   XP+=xp;SC+=sc;S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;S.runs++;S.d.runs++;
+   lines.push(`<p class="haul"><b>${esc(E[0])}</b> <span class="dim">with ${e.who.length} · ${ok?'everyone came back':'rough one out there'} · ${c} find${c>1?'s':''}</span></p>`)}
   for(const g of got){if(!S.best||pow(g)>pow(S.best))S.best={...g};if(S.bag.length<slots())S.bag.push(g);else{full++;S.scrap+=scrapVal(g)}}
-  S.runs++;S.d.runs++;commit();
-  const m=myM();if(db)db.doc('parties/'+S.party+'/members/'+me).set({...m,id:undefined,claimed:1,in:0,t:now()}).catch(()=>{});
-  show(`<h2>${ok?'Everyone came back':'Rough one out there'}</h2><p class="dim">${esc(E[0])}, with ${P.exp.count} of you</p>
-   <p style="margin:12px 0"><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>
+  S.pq={...S.pq,[S.party]:H[H.length-1].n};commit();pushMe(1).catch(()=>{});
+  show(`<h2>${H.length>1?H.length+' party hauls':'Back with the party'}</h2>${lines.join('')}
+   <p style="margin:12px 0"><b>+${fmt(XP)} XP</b> and <b>+${fmt(SC)} scrap</b>${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>
    ${got.map(caseHTML).join('')}${full?`<p class="dim">Your stash was full, so ${full} became scrap.</p>`:''}
    <div class="act"><button class="go" data-a="close">Good</button></div>`)},
  async psay(txt,quiet){const el=$('chat'),t=String(typeof txt==='string'?txt:el?el.value:'').replace(/\s+/g,' ').trim().slice(0,120);
@@ -845,7 +888,11 @@ function frame(){const W=C.width,H=C.height,g=H-8,m=S&&S.m,out=m&&now()<m.end,z=
  paint(X,W,H,z,tick,out?off:40);const h=S||(draft?dh():null);
  if(out){X.drawImage(hero(h,Math.floor(tick/2)%4,1),Math.floor(W*.42),g-29);if(S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6];pdraw(X,P,Math.floor(W*.42)-13+(tick%4<2?0:1),g-10+(st==='hop'?(tick%4<2?-3:0):st==='flop'?(tick%6<3?0:-4):st==='hover'?-7:0),1)}}
  else{const f=camp(X,W,g,tick,S?S.sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0});if(h){X.drawImage(hero(h,Math.floor(tick/8)%2,0),f-46,g-29);if(S&&S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6];pdraw(X,P,f-62+(st==='flop'?(tick%6<3?0:2):tick%8<4?0:1),g-10+(st==='hop'?(tick%4<2?-2:0):st==='flop'?(tick%6<3?0:-3):st==='hover'?-6+(tick%4<2?0:1):tick%4<2?0:1),0)}}}
- rain(X,W,H,tick)}
+ rain(X,W,H,tick);pframe()}
+let poff=0;function pframe(){const c=$('pscene');if(!c||!P||!expOn())return;const W=Math.max(160,Math.ceil(c.clientWidth/3)),H=50;if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;
+ const x=c.getContext('2d'),g=H-8,ids=(P.exp.who||[]).filter(id=>seen['p:'+id]).slice(0,6);if(!still.matches)poff+=.9;paint(x,W,H,PEZ[P.exp.i]??3,tick,poff);
+ const gap=Math.min(22,Math.floor((W-50)/Math.max(1,ids.length))),x0=Math.floor((W-gap*(ids.length-1)-40)/2);
+ ids.forEach((id,k)=>x.drawImage(hero(seen['p:'+id],(Math.floor(tick/2)+k)%4,1),x0+gap*(ids.length-1-k),g-29));rain(x,W,H,tick)}
 const ro=new ResizeObserver(size);ro.observe(C);
 let last=0;const loop=t=>{if(t-last>80&&!still.matches){last=t;tick++;frame()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
 setInterval(()=>{clock();if(still.matches)frame()},1000);
@@ -885,7 +932,8 @@ const ID={profiles:'id',saves:'id',parties:'code',party_members:'uid',party_chat
 const ONC={profiles:'id',saves:'id',parties:'code',party_members:'code,uid',party_chat:'id',trades:'id',invites:'id'};
 const COLS={profiles:v=>({lv:Math.max(1,v.lv|0),score:Math.max(0,v.score|0)}),saves:v=>({t:v.t||0}),
  parties:v=>({host:v.host||null}),party_members:()=>({}),
- party_chat:v=>({t:v.t||0}),trades:()=>({}),invites:()=>({})};
+ party_chat:v=>({t:v.t||0,uid:v.by||null}),trades:v=>({from_uid:v.from||null,to_uid:v.to||null}),invites:v=>({from_uid:v.from||null,to_uid:v.to||null})};
+const INS={party_chat:1,trades:1,invites:1};
 const FIELD={to:'to_uid',from:'from_uid',lv:'lv',t:'t',score:'score'};
 
 function makeDB(sb,uid){
@@ -894,15 +942,22 @@ function makeDB(sb,uid){
  const watch=(table,filter,run,cb,er)=>{
   let live=true;const fire=()=>{if(live)run().then(cb).catch(e=>er&&er(e))};
   fire();
+  /* live pushes when they arrive, plus a slow re-read so a dropped socket or a filtered-out delete never leaves a stale screen */
   const ch=sb.channel('w'+Math.random().toString(36).slice(2))
     .on('postgres_changes',Object.assign({event:'*',schema:'public',table},filter?{filter}:{}),fire).subscribe();
-  return()=>{live=false;try{sb.removeChannel(ch)}catch(e){}};
+  const iv=setInterval(()=>{if(!document.hidden)fire()},20000),vis=()=>{if(!document.hidden)fire()};
+  document.addEventListener('visibilitychange',vis);
+  return()=>{live=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis);try{sb.removeChannel(ch)}catch(e){}};
  };
  const one=async(table,match)=>{const{data,error}=await sb.from(table).select('*').match(match).maybeSingle();
   if(error)throw error;return dsnap(match[ID[table]],data&&data.d)};
  const D=(table,match,filter)=>({
   get:()=>one(table,match),
   async set(v){const row=Object.assign({},match,COLS[table](v||{}),{d:v});
+   if(INS[table]){const{error}=await sb.from(table).insert(row);if(error)throw error;return}
+   if(table==='parties'){ /* update first: handing the lead to someone else is an update the insert rule would refuse */
+    const u=await sb.from(table).update(row).match(match).select('code');if(u.error)throw u.error;
+    if(u.data&&u.data.length)return;const i=await sb.from(table).insert(row);if(i.error)throw i.error;return}
    const{error}=await sb.from(table).upsert(row,{onConflict:ONC[table]});if(error)throw error},
   async delete(){const{error}=await sb.from(table).delete().match(match);if(error)throw error},
   onSnapshot(cb,er){return watch(table,filter,()=>one(table,match),cb,er)}
@@ -922,8 +977,8 @@ function makeDB(sb,uid){
   if(p[0]==='parties'&&p[1]==='_invites')return D('invites',{id:p[3]});
   if(p[0]==='parties'&&p.length===2)return D('parties',{code:p[1]},'code=eq.'+p[1]);
   if(p[2]==='members')return D('party_members',{code:p[1],uid:p[3]},'code=eq.'+p[1]);
-  if(p[2]==='chat')return D('party_chat',{id:p[3]},'code=eq.'+p[1]);
-  if(p[2]==='trades')return D('trades',{id:p[3]},'code=eq.'+p[1]);
+  if(p[2]==='chat')return D('party_chat',{id:p[3],code:p[1]},'code=eq.'+p[1]);
+  if(p[2]==='trades')return D('trades',{id:p[3],code:p[1]},'code=eq.'+p[1]);
   throw new Error('unknown path '+path)};
  const collection=path=>{const p=path.split('/');
   if(p[0]==='survivors')return C('profiles',null,null);
