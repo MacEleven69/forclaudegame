@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b26 · 17 Dec 13:05</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b27 · 17 Dec 13:30</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -713,7 +713,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b26 · 17 Dec 13:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b27 · 17 Dec 13:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -913,6 +913,43 @@ const BLDART=(P,k,K='#12101a')=>{
   if(k==='yard'){P(2,10,24,7,'#4a4336');P(2,10,24,1,'#6a6050');P(2,16,24,1,K);P(5,6,7,4,'#6a5436');P(5,6,7,1,K);P(13,7,6,3,'#8a6430');P(13,7,6,1,K);P(19,5,5,5,'#5a6a4a');P(19,5,5,1,K);P(8,4,3,2,'#c8a020');P(8,4,3,1,K)}
   if(k==='still'){P(6,6,10,11,'#6a6a78');P(6,6,4,11,'#4a4a56');P(6,6,10,1,K);P(6,16,10,1,K);P(16,9,6,2,'#8a9098');P(16,9,6,1,K);P(20,11,2,6,'#8a9098');P(8,2,3,4,'#4a4f55');P(8,2,3,1,K);P(7,13,8,3,'#d9492f');P(7,13,8,1,'#f0b43c');P(17,5,4,4,'#4a4336');P(17,5,4,1,K)}
   if(k==='rig'){P(4,14,20,3,'#4a4336');P(4,14,20,1,K);P(8,2,2,12,'#8a9098');P(16,2,2,12,'#8a9098');P(8,2,10,1,'#6a7078');P(10,7,6,1,'#6a7078');P(11,10,4,4,'#2a2f33');P(11,10,4,1,K);P(12,11,2,2,'#f0b43c');P(19,9,5,5,'#33333d');P(19,9,5,1,K);P(20,10,3,1,'#5cf0dc');P(12,0,2,2,'#d9492f')}
+  const ST='#8a9098',SD='#5a606a',WD='#6a5436',WL='#8a6b44',TIN='#4a4f55',GL='#42646e',RED='#d9492f',GOLD='#f0b43c',PALE='#cfd3d8';
+  if(k==='h.rig'){P(4,4,2,13,ST);P(21,4,2,13,ST);P(3,2,22,2,SD);P(3,2,22,1,K);P(5,6,17,1,SD);P(13,4,1,6,SD);P(11,10,5,2,ST);P(11,10,5,1,K);
+   P(6,13,15,4,WD);P(6,13,15,1,K);P(8,11,4,2,WL);P(14,12,5,1,TIN);P(17,10,3,3,'#5a6a4a');P(17,10,3,1,K)}
+  if(k==='h.stash'){P(3,3,22,14,'#3a332a');P(3,3,22,1,K);P(3,16,22,1,K);P(3,3,2,14,'#2a251f');
+   P(3,8,22,1,'#5a4e3e');P(3,12,22,1,'#5a4e3e');P(6,4,6,4,WD);P(13,5,5,3,WL);P(19,4,4,4,'#5a6a4a');
+   P(6,9,5,3,'#6a7078');P(12,9,4,3,RED);P(17,9,6,3,WD);P(6,13,8,3,WL);P(15,13,8,3,'#4a5a6a')}
+  if(k==='h.tower'){for(let j=0;j<7;j++){const w=3+j,y=16-j*2;P(14-Math.ceil(w/2),y,1,2,ST);P(13+Math.floor(w/2),y,1,2,ST);if(j<6)P(14-Math.ceil(w/2),y,w,1,SD)}
+   P(13,1,2,3,ST);P(13,0,2,1,RED);P(10,3,2,1,SD);P(17,3,2,1,SD);P(9,16,10,1,K);
+   for(let j=0;j<5;j++){P(10-j,16-j*2,1,1,SD);P(18+j,16-j*2,1,1,SD)}}
+  if(k==='h.bay'){P(4,10,17,5,PALE);P(4,10,5,5,'#a3a9b2');P(4,10,17,1,K);P(4,14,17,1,K);P(4,8,5,2,'#e8e2d6');P(4,8,5,1,K);
+   P(5,15,2,2,SD);P(18,15,2,2,SD);P(22,4,1,11,ST);P(21,3,3,4,'#e8e2d6');P(21,3,3,1,K);P(22,4,1,2,RED);P(12,11,4,1,RED);P(13,10,2,3,RED)}
+  if(k==='h.shop'){P(3,2,22,8,'#33333d');P(3,2,22,1,K);P(3,9,22,1,K);P(6,4,1,4,ST);P(9,4,3,1,ST);P(9,5,1,3,ST);P(14,4,1,5,SD);P(17,4,4,2,ST);P(21,4,1,4,SD);
+   P(3,11,22,3,WD);P(3,11,22,1,WL);P(3,13,22,1,K);P(5,14,2,3,SD);P(21,14,2,3,SD);P(8,8,5,3,'#4a4f55');P(8,8,5,1,ST);P(16,9,4,2,GOLD)}
+  if(k==='h.beacon'){P(5,5,3,7,'#9aa0ac');P(8,3,3,9,PALE);P(11,2,3,9,PALE);P(14,3,3,8,'#9aa0ac');P(5,5,3,1,K);P(8,3,6,1,K);P(14,3,3,1,K);
+   P(16,7,3,1,SD);P(18,5,1,4,SD);P(12,11,2,5,ST);P(9,16,8,1,SD);P(10,15,1,2,ST);P(16,15,1,2,ST);
+   P(21,3,1,3,GOLD);P(23,1,1,6,GOLD);P(25,0,1,8,'#a87a1c')}
+  if(k==='h.press'){P(3,1,22,3,SD);P(3,1,22,1,ST);P(3,15,22,2,'#3a4149');P(3,15,22,1,K);P(3,4,2,13,'#3a4149');P(23,4,2,13,'#3a4149');
+   P(12,4,4,3,GOLD);P(11,7,6,2,'#a87a1c');P(7,9,14,2,'#8a9098');P(7,9,14,1,PALE);P(7,10,14,1,K);
+   P(9,12,10,3,WD);P(9,12,10,1,WL);P(11,13,2,1,RED);P(15,13,2,1,'#5a6a4a');
+   P(6,6,1,2,GOLD);P(21,6,1,2,GOLD)}
+  if(k==='h.wall'){P(2,11,10,6,'#6a6252');P(2,11,10,1,'#8a8070');P(3,13,8,1,'#55503f');P(3,15,8,1,'#55503f');
+   P(13,7,10,10,TIN);P(13,7,10,1,ST);for(let i=0;i<4;i++)P(15+i*2,8,1,9,SD);
+   P(11,5,2,12,WD);P(10,3,4,2,WD);P(10,3,4,1,K);P(24,9,2,8,WD);P(23,7,4,2,WD)}
+  if(k==='h.mine'){P(4,3,20,14,'#2a2f33');P(4,3,20,1,ST);P(4,16,20,1,K);P(4,3,2,14,'#1b1f22');
+   for(let j=0;j<4;j++){P(7,5+j*3,14,2,'#3a4149');P(7,5+j*3,14,1,'#4a525a');P(8,5+j*3,1,1,(j%2)?'#5cf08c':GOLD);P(10,5+j*3,1,1,'#5cf08c')}
+   P(24,5,2,1,RED);P(24,8,2,1,RED);P(2,6,2,8,SD)}
+  if(k==='v.boat'){P(3,10,22,5,'#4a5a6a');P(3,10,22,1,'#6a7a8a');P(3,14,22,1,K);P(5,15,18,2,'#2a3a46');P(5,15,18,1,K);
+   P(9,5,8,5,PALE);P(9,5,8,1,K);P(10,6,3,3,GL);P(18,2,1,8,WD);P(18,2,5,3,'#8a8070');P(18,2,5,1,K);P(2,12,2,2,RED)}
+  if(k==='v.plane'){P(2,7,6,1,'#5a606a');P(2,7,6,1,K);P(3,2,2,6,'#6a7078');P(3,2,4,1,K);P(3,2,1,6,'#4a4f55');
+   P(5,8,15,4,'#9a8f72');P(5,8,15,1,'#bdb294');P(5,11,15,1,K);P(20,8,3,3,'#9a8f72');P(20,8,3,1,K);P(23,9,1,2,'#5a606a');
+   P(11,5,6,3,GL);P(11,5,6,1,K);P(10,5,1,3,'#4a4f55');P(17,5,1,3,'#4a4f55');
+   P(7,12,12,2,'#4a4f55');P(7,12,12,1,'#6a7078');P(7,13,12,1,K);
+   P(24,3,1,14,'#6a7078');P(24,3,1,1,'#9aa0ac');P(24,16,1,1,'#9aa0ac');
+   P(9,14,1,2,'#4a4f55');P(8,16,3,1,'#1b1b22');P(16,14,1,2,'#4a4f55');P(15,16,3,1,'#1b1b22')}
+  if(k==='v.rocket'){P(11,2,6,13,PALE);P(11,2,6,1,K);P(11,14,6,1,K);P(13,0,2,3,RED);P(12,0,4,1,K);P(11,6,6,1,RED);P(13,8,2,3,GL);
+   P(8,10,3,5,'#a3a9b2');P(8,10,3,1,K);P(17,10,3,5,'#a3a9b2');P(17,10,3,1,K);P(10,15,8,2,'#4a4f55');P(10,15,8,1,K);
+   P(12,17,4,3,GOLD);P(13,17,2,3,'#f7e6a0');P(5,12,2,5,ST);P(21,12,2,5,ST)}
   if(k==='sig'){P(9,15,10,2,'#4a4336');P(9,15,10,1,K);P(13,2,2,13,'#8a9098');P(11,13,6,1,'#6a7078');P(12,9,4,1,'#6a7078');P(12,5,4,1,'#6a7078');P(10,4,2,2,'#d9492f');P(16,4,2,2,'#d9492f');P(13,1,2,1,'#f0b43c')}};
 function art(root){root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
   x.clearRect(0,0,c.width,c.height);const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};
@@ -933,6 +970,9 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b27','Drawn icons for the shelter',[
+  'Every shelter building and every vehicle had a borrowed weapon or jacket sprite standing in for it. They have their own pictures now: a gantry over the salvage pile, shelves for the stash, a lattice mast, a cot and a drip, a pegboard and bench, a dish, a press with the piston down, sandbags and sheet steel, and a rack of humming boxes for the ash miner.',
+  'The trawler, the crop duster and the lifter are drawn too, so the projects list no longer shows a crossbow for a boat.']],
  ['b26','Guild missions',[
   'The outpost can go out as a whole. Three of them \u2014 Convoy ambush at 12 hours, The deep run at 18, Orbital salvage at 24 \u2014 sent by the leader or an officer.',
   'They pick who goes. You do not have to be online to be picked or to come home: your share waits at the gate until you open it. There is a Same group again button for the usual crowd.',
@@ -1025,12 +1065,12 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
-shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower:'walkie',bay:'flask',shop:'saw',beacon:'drone',press:'tire',wall:'vest',mine:'geiger'};
+shelter(){const p=pool(),B=Object.keys(SH),IC=null;
  return`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above.</p>`+
- B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${ic(IC[k])}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
+ B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${bIcon('h.'+k)}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
  `<section><div class="top"><h2>Projects</h2><span class="dim">A way out of the city.</span></div>`+
  Object.keys(VEH).map(k=>{const v=VEH[k],done=veh(k),ready=S.sh[v[2]]>=v[3],can=ready&&S.scrap>=v[4]&&!done;
-  return`<div class="row">${ic({boat:'xbow',plane:'drone',rocket:'nailgun'}[k])}<div><h3 style="${done?'color:#a7c47e':''}">${v[0]}${done?' — built':''}</h3><p class="dim">${v[1]}</p><div class="facts"><span>Needs <b>${SH[v[2]][0].toLowerCase()} level ${v[3]}</b>${ready?'':` (yours is ${S.sh[v[2]]})`}</span><span><b>${fmt(v[4])}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="veh:${k}" ${can?'':'disabled'}>${done?'Built':'Build it'}</button></div></div>`}).join('')+`</section>`+
+  return`<div class="row">${bIcon('v.'+k)}<div><h3 style="${done?'color:#a7c47e':''}">${v[0]}${done?' — built':''}</h3><p class="dim">${v[1]}</p><div class="facts"><span>Needs <b>${SH[v[2]][0].toLowerCase()} level ${v[3]}</b>${ready?'':` (yours is ${S.sh[v[2]]})`}</span><span><b>${fmt(v[4])}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="veh:${k}" ${can?'':'disabled'}>${done?'Built':'Build it'}</button></div></div>`}).join('')+`</section>`+
  `<section><div class="top"><h2>Backup</h2><span class="dim">Your progress lives in this browser only.</span></div>
  <div class="row"><div><h3>Backup code</h3><p class="dim">Everything: level, gear, stash, shelter, pets, hats, crew. Keep a copy somewhere safe, and take it with you to a new browser, phone or address.</p><textarea id="bkcode" readonly rows="2" style="width:100%;margin-top:8px;font-size:13px;background:#0c0e0d;border:2px solid var(--line);color:var(--ink);padding:8px">${esc(packs(S))}</textarea></div><div class="act"><button class="go" data-a="bkcopy">Copy it</button></div></div>
  <div class="row"><div><h3>Motion</h3><p class="dim">${calm?'The scene is holding still.':'Walking, rain, fights on the road and the case reel are all moving.'}${!calm&&osStill.matches?' Your device asks apps for less motion, so this is here if you want it.':''} <span style="opacity:.6">Build ${BUILD}</span></p></div><div class="act"><button data-a="motion">${calm?'Turn animations on':'Hold the scene still'}</button></div></div>
