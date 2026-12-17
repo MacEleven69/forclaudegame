@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font-family:var(--px);font-s
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b8 · 16 Dec 22:15</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b9 · 16 Dec 22:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -299,21 +299,25 @@ const icon=(x,id,ox,oy)=>{for(const p of IT[id][4].split(';')){const[a,b,w,h,c]=
 const cache={};
 function hero(h,f,walk){
  const g=h.eq||{},K=k=>g[k]?g[k].b+g[k].r:0,key=JSON.stringify([h.look,h.cls,K('w'),K('a'),K('g'),h.hat||'',f,walk]);if(cache[key])return cache[key];
- const c=cv(40,36),x=c.getContext('2d'),L=h.look,F=L.sex==='f',O=10,Y=7,b=f%2,R=(a,d,w,e,k)=>{x.fillStyle=k;x.fillRect(O+a,Y+d,w,e)};
+ const c=cv(40,36),x=c.getContext('2d'),L=h.look,FY=L.sex==='y',F=L.sex==='f'||FY,O=10,Y=7,b=f%2,R=(a,d,w,e,k)=>{x.fillStyle=k;x.fillRect(O+a,Y+d,w,e)};
  const sk=SKIN[L.skin],ha=HAIR[L.hair],co=COAT[L.coat],cd=shade(co,.68),pa='#2f3436',bo='#1b1512';
  const s=walk?[[-2,2],[0,0],[2,-2],[0,0]][f%4]:[0,0];
- R(5+s[0],16,3,6,shade(pa,.75));R(5+s[0],22,4,2,bo);R(8+s[1],16,3,6,pa);R(8+s[1],22,4,2,'#2a211c');
- const T=b&&!walk?9:8;
+ const T=b&&!walk?9:8,dr='#5fa66c',dd='#3f7a50',pk='#e79ab8';
+ if(FY){const wg=(a,d,w,e)=>{x.globalAlpha=.78;R(a,d,w,e,'#c9f0e6');x.globalAlpha=1;R(a,d,w,1,'#eafff8')},fl=b&&!walk?1:0;wg(-4,T-5+fl,6,7-fl);wg(-3,T+3,5,4);R(-1,T-2+fl,1,4,'#8fd0c2');
+  R(5+s[0],16,3,6,shade(sk,.82));R(5+s[0],22,4,2,shade(sk,.82));R(8+s[1],16,3,6,sk);R(8+s[1],22,4,2,sk);R(11+s[1],23,1,1,shade(sk,.7))}
+ else{R(5+s[0],16,3,6,shade(pa,.75));R(5+s[0],22,4,2,bo);R(8+s[1],16,3,6,pa);R(8+s[1],22,4,2,'#2a211c')}
  if(h.cls==='scav'){R(0,T-2,4,10,'#5e4c34');R(0,T-4,4,2,'#7f7a5c');R(0,T+2,4,1,'#3c3022')}
  else if(h.cls==='sig'){R(1,T,3,7,'#4a5352');R(1,T-9,1,9,'#8b9590');R(1,T-10,1,1,'#e2523a')}
  else R(2,T+1,2,6,'#473a2d');
- if(F){R(4,T,7,4,co);R(5,T+4,6,2,cd);R(4,T+6,8,3,co);R(4,T,2,9,cd)}else{R(3,T,9,9,co);R(3,T,2,9,cd)}
- R(7,T,1,8,shade(co,.5));
- const a=g.a?.b;if(a){const k={hoodie:COL.g,biker:'#26292b',vest:COL.b,haz:COL.y,tire:'#25282a',pads:COL.p}[a];R(F?5:4,T+1,F?6:7,6,k);R(F?5:4,T+4,F?6:7,1,shade(k,.6));if(a==='pads'||a==='tire'){R(2,T-1,3,3,k);R(10,T-1,3,3,k)}}
+ if(FY){R(4,T+1,8,4,dr);R(4,T+1,2,4,dd);R(5,T+5,6,2,dd);R(3,T+7,10,3,dr);R(3,T+7,2,3,dd);R(3,T+10,2,1,pk);R(6,T+10,2,1,pk);R(9,T+10,2,1,pk);R(12,T+9,1,1,pk);
+  R(6,T,6,2,sk);R(8,T+2,5,3,dr);R(8,T+1,4,1,sk);R(10,T+1,1,2,shade(sk,.62));R(11,T+2,2,1,shade(dr,1.22));R(8,T+4,5,1,dd);R(5,T+5,6,1,pk)}
+ else{if(F){R(4,T,7,4,co);R(5,T+4,6,2,cd);R(4,T+6,8,3,co);R(4,T,2,9,cd)}else{R(3,T,9,9,co);R(3,T,2,9,cd)}
+ R(7,T,1,8,shade(co,.5))}
+ const a=FY?null:g.a?.b;if(a){const k={hoodie:COL.g,biker:'#26292b',vest:COL.b,haz:COL.y,tire:'#25282a',pads:COL.p}[a];R(F?5:4,T+1,F?6:7,6,k);R(F?5:4,T+4,F?6:7,1,shade(k,.6));if(a==='pads'||a==='tire'){R(2,T-1,3,3,k);R(10,T-1,3,3,k)}}
  if(h.cls==='enf'){R(2,T-1,3,2,'#59666b');R(10,T-1,3,2,'#59666b')}
  if(h.cls==='mech'){R(4,T+7,8,1,'#8a6a35');R(5,T+8,2,2,'#8a6a35')}
  R(5,2+T-8,6,6,sk);R(5,2+T-8,1,6,shade(sk,.75));R(6,T,3,1,shade(sk,.7));
- const H=T-8;R(8,H+4,1,1,'#17120f');R(10,H+4,1,1,'#17120f');
+ const H=T-8;R(8,H+4,1,1,'#17120f');R(10,H+4,1,1,'#17120f');if(FY){R(4,H+3,1,2,sk);R(3,H+2,1,1,sk);R(10,H+1,1,1,pk)}
  if(L.face==='stub')R(7,H+6,4,2,shade(sk,.72));if(L.face==='beard'){R(6,H+6,5,3,ha);R(9,H+6,1,1,shade(sk,.6))}
  if(L.face==='scar')R(10,H+3,1,4,'#a1483a');if(L.face==='paint')R(6,H+4,5,1,'#b8432f');if(L.face==='glass'){R(7,H+3,4,2,'#14181a');R(8,H+3,1,1,'#7f9ba0')}
  for(const r of STY[L.style][1])R(r[0],r[1]+H,r[2],r[3],ha);
@@ -324,7 +328,7 @@ function hero(h,f,walk){
  if(h.cls==='sig'){R(6,H+3,2,3,'#25292a');R(6,H+0,1,3,'#25292a')}
  const q=g.g?.b;if(q==='mask'){R(7,H+4,4,4,COL.g);R(8,H+4,1,1,'#111');R(10,H+4,1,1,'#111');R(10,H+6,2,2,COL.d)}if(q==='lamp'){R(5,H+2,6,1,COL.s);R(10,H+1,2,2,COL.f)}if(q==='drone'){icon(x,'drone',O-9,Y-5+b)}if(q==='walkie')R(4,T+5,2,3,'#17191a');if(q==='geiger')R(4,T+6,2,3,COL.y);if(q==='flask')R(3,T+6,2,3,COL.r);
  if(g.w){const i=IT[g.w.b];icon(x,g.w.b,O+13-i[2],Y+T+5-i[3])}
- R(10,T+1,3,4,co);R(11,T+4,3,2,shade(co,.85));R(13,T+4,2,2,sk);
+ if(FY){R(11,T+5,2,1,shade(sk,.82));R(12,T+4,3,2,sk)}else{R(10,T+1,3,4,co);R(11,T+4,3,2,shade(co,.85));R(13,T+4,2,2,sk)}
  if(h.cls==='med'){R(10,T+1,3,3,COL.p);R(11,T+1,1,3,'#c5392a');R(10,T+2,3,1,'#c5392a')}
  const tr=Math.max(0,...['w','a','g'].filter(k=>g[k]).map(k=>g[k].r)),oc=tr>2?(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))(shade(RAR[tr][1],.6)):[9,10,10];
  const d=x.getImageData(0,0,40,36),o=new Uint8ClampedArray(d.data);
@@ -461,7 +465,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b8 · 16 Dec 22:15';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b9 · 16 Dec 22:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -511,7 +515,7 @@ const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 function cleanItem(i){return i&&own(IT,i.b)?{b:i.b,r:num(i.r,5),l:num(i.l,9999),u:num(i.u,30),p:num(i.p,PRE.length-1),s:num(i.s,SUF.length-1)}:null}
 function clean(id,d){if(!d||!own(CLS,d.cls)||!d.look)return null;const L=d.look,eq=d.eq||{};
  return{id,name:String(d.name||'Nameless').slice(0,16),cls:d.cls,lv:num(d.lv,999),pow:num(d.pow,99999),runs:num(d.runs,1e6),best:cleanItem(d.best),z:Number.isInteger(d.z)&&(d.z<Z.length||d.z===DQ)?d.z:-1,lg:num(d.lg,999),pet:d.pet&&own(PETS,d.pet.k)?{i:'o',k:d.pet.k,r:num(d.pet.r,5),c:num(d.pet.c,2),n:num(d.pet.n,17)}:null,hat:own(HAT,d.hat)?d.hat:'',ct:num(d.ct,36),ht:num(d.ht,12),wn:num(d.wn,1e6),rg:num(d.rg,4),end:num(d.end,9e15),
- look:{sex:L.sex==='f'?'f':'m',skin:num(L.skin,4),hair:num(L.hair,7),coat:num(L.coat,7),style:own(STY,L.style)?L.style:'messy',face:own(FACE,L.face)?L.face:'none'},eq:{w:cleanItem(eq.w),a:cleanItem(eq.a),g:cleanItem(eq.g)}}}
+ look:{sex:L.sex==='f'?'f':L.sex==='y'?'y':'m',skin:num(L.skin,4),hair:num(L.hair,7),coat:num(L.coat,7),style:own(STY,L.style)?L.style:'messy',face:own(FACE,L.face)?L.face:'none'},eq:{w:cleanItem(eq.w),a:cleanItem(eq.a),g:cleanItem(eq.g)}}}
 async function net(){
  const c=window.claude;if(!c?.use){netMsg='Other survivors show up when you play on the published page.';return}
  const[d,u]=await Promise.all([c.use('db'),c.use('user')]);const id=u&&await u.id();
@@ -792,13 +796,13 @@ function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();psta
  const M=$('main');M.innerHTML=V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
-const rnd=()=>({sex:pick(Math.random,['m','f']),skin:Math.random()*5|0,hair:Math.random()*8|0,coat:Math.random()*8|0,style:pick(Math.random,Object.keys(STY)),face:pick(Math.random,Object.keys(FACE))});
+let fairyOk=false;const rnd=()=>({sex:draft&&draft.look.sex==='y'?'y':pick(Math.random,['m','f']),skin:Math.random()*5|0,hair:Math.random()*8|0,coat:Math.random()*8|0,style:pick(Math.random,Object.keys(STY)),face:pick(Math.random,Object.keys(FACE))});
 const dh=()=>({look:draft.look,cls:draft.cls,eq:{w:{b:CLS[draft.cls][2]}}});
 function start(d){S=null;draft=d||{name:(window.__name||''),cls:'scav',look:{sex:'m',skin:1,hair:1,coat:0,style:'messy',face:'none'}};$('nav').hidden=true;stats();$('stats').innerHTML='';$('status').innerHTML='<div><h3>Someone is still out there</h3><p class="dim">Make your survivor, then send them into the ruins.</p></div>';
  const o=(k,a)=>`<div class="opts">${a.map(([v,l])=>`<button data-a="lk:${k}:${v}">${l}</button>`).join('')}</div>`,sw=(k,a,n)=>`<div class="opts">${a.map((c,i)=>`<button class="sw" style="--c:${c}" data-a="lk:${k}:${i}" aria-label="${n} ${i+1}"></button>`).join('')}</div>`;
  $('main').innerHTML=`<div id="make"><div><canvas id="face" width="40" height="36"></canvas><p style="text-align:center;margin-top:12px"><button data-a="rnd">Randomize</button></p></div><div>
  <fieldset><legend>Callsign</legend><input id="callsign" maxlength="16" autocomplete="off" placeholder="What do people call you?" value="${esc(draft.name)}" style="width:100%"><p class="dim" style="font-size:15px">Other players can see this, so don’t use your real name.</p></fieldset>
- <fieldset><legend>Body</legend>${o('sex',[['m','Male'],['f','Female']])}</fieldset>
+ <fieldset><legend>Body</legend>${o('sex',[['m','Male'],['f','Female'],['y','Fairy ✦']])}</fieldset>
  <fieldset><legend>Class</legend><div class="classes">${Object.entries(CLS).map(([k,c])=>`<button data-a="cls:${k}">${c[0]}<span>${c[1]}</span></button>`).join('')}</div></fieldset>
  <fieldset><legend>Skin</legend>${sw('skin',SKIN,'Skin tone')}</fieldset><fieldset><legend>Hair</legend>${o('style',Object.entries(STY).map(([k,v])=>[k,v[0]]))}</fieldset><fieldset><legend>Hair color</legend>${sw('hair',HAIR,'Hair color')}</fieldset>
  <fieldset><legend>Face</legend>${o('face',Object.entries(FACE))}</fieldset><fieldset><legend>Coat</legend>${sw('coat',COAT,'Coat color')}</fieldset>
@@ -920,9 +924,11 @@ bkcopy(){const el=$('bkcode');if(!el)return;el.select();
 mute(){S.mute=!S.mute;save();const b=$('dlg').querySelector('[data-a=mute]');if(b)b.textContent=S.mute?'Sound on':'Sound off';if(!S.mute)tickSfx()},
  fast(){S.fast=!S.fast;save();$('dlg').querySelectorAll('[data-roll]').forEach(e=>e.onclick());const b=$('dlg').querySelector('[data-a=fast]');if(b)b.textContent=S.fast?'Turn the case animation back on':'Skip the case animation from now on'},
  undo(){const u=undo;$('toast').hidden=true;u?.()},
- lk(k,v){draft.look[k]=['skin','hair','coat'].includes(k)?+v:v;marks()},cls(k){draft.cls=k;marks()},rnd(){draft.look=rnd();marks()},born};
+ lk(k,v){if(k==='sex'&&v==='y'&&!fairyOk){show('<h2>Fairy</h2><p style="margin:10px 0">This one is locked. Somebody has to tell you the word.</p><input id="fpw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Password" style="width:100%" aria-label="Password for the Fairy skin"><div class="act"><button class="go" data-a="fpw">Unlock</button><button data-a="close">Never mind</button></div>');const e=$('fpw');if(e)e.focus();return}
+  draft.look[k]=['skin','hair','coat'].includes(k)?+v:v;marks()},
+ fpw(){const e=$('fpw');if(!e||!draft)return;if(hash(e.value.trim().toLowerCase())===1392680511){fairyOk=true;draft.look.sex='y';$('dlg').close();marks();toast('Fairy unlocked.')}else{e.value='';e.focus();toast('That is not the word.')}},cls(k){draft.cls=k;marks()},rnd(){draft.look=rnd();marks()},born};
 document.addEventListener('click',e=>{ears();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split(':');A[a]?.(...r)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin();if(e.key==='Enter'&&e.target.id==='fpw')A.fpw()});
 document.addEventListener('input',e=>{if(e.target.id==='callsign'&&draft)draft.name=e.target.value;if(e.target.id==='find'){q=e.target.value;list()}});
 document.addEventListener('change',e=>{if(e.target.id==='with'){S.with=e.target.value;commit()}});
 
