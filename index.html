@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b24 · 17 Dec 11:55</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b25 · 17 Dec 12:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -271,6 +271,12 @@ const OPB={
  ghost:['Tunnels','Ways in and out that nobody else knows',l=>'expeditions '+l+'% faster'],
  sig:['Mast','It hears things the camp radio cannot',l=>'+'+(l*.4).toFixed(1)+'% rare odds']};
 const OPMAX=10;
+/* raised by whoever can spend, not locked to a class. name, blurb, cost to raise, what a level gives */
+const OPW={
+ yard:['Scrap heap','Pickers work it day and night and the bank sees the difference',3000,l=>'+'+fmt(120*l)+' scrap an hour'],
+ still:['Fuel still','Cooks whatever burns into something the truck will drink',6000,l=>'+'+l+' fuel an hour'],
+ truck:['The truck','Six go out instead of four, and they get there quicker',12000,l=>'6 aboard, '+l*4+'% faster'],
+ rig:['Ash rig','Grinds the bank\u2019s scrap into $ASH for the outpost',20000,l=>'+'+(l*.4).toFixed(1)+' $ASH an hour, 300 scrap each']};
 const SOUV=[['first gold','Trophy pole','A legendary find, mounted',S=>!!(S.best&&S.best.r===5)],
  ['hundred','Tally board','100 missions survived',S=>S.runs>=100],
  ['raid','Raider helm','Taken off whoever came for the camp',S=>(S.won||0)>0],
@@ -532,6 +538,34 @@ function icon(id){if(icons[id])return icons[id];const c=document.createElement('
   const src=arm?(id==='haz'?[14,16]:[14,26]):id==='drone'?[0,2]:id==='mask'||id==='lamp'?[16,12]:[12,30];x.drawImage(sp,src[0],src[1],40,40,8,0,40,40)}
  return icons[id]=c}
 return{heroR,beast,hatDraw,icon,HG,SKIN,HAIR,COAT}})();
+/* Ashwake outpost truck. Drawn in two layers so riders sit inside it: back(), then the
+   people, then front(). Units are the scene's own; 58 wide, 26 tall, wheels on the ground. */
+const TRUCK=(()=>{
+const K='#12101a';
+const dk=c=>{const n=i=>parseInt(c.slice(i,i+2),16);return '#'+[n(1)*.6,n(3)*.56,n(5)*.6+8].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')};
+const lt=c=>{const n=i=>parseInt(c.slice(i,i+2),16);return '#'+[n(1),n(3),n(5)].map(v=>Math.round(v+(255-v)*.22).toString(16).padStart(2,'0')).join('')};
+function back(F,co){const cd=dk(co);
+ F(1,9,33,11,cd);                       /* the bed, seen into */
+ F(34,2,19,18,co);F(34,2,19,1,K);       /* the cab */
+ F(36,5,13,7,'#42646e');F(37,5,5,7,'#54808c');
+}
+function front(F,co,f){const cd=dk(co),hi=lt(co);
+ F(0,13,34,7,co);F(0,13,34,1,hi);F(0,19,34,1,K);F(0,8,1,12,cd);F(33,8,1,12,cd);
+ for(let i=0;i<6;i++)F(3+i*5,14,1,5,cd);
+ F(0,8,1,1,K);F(33,8,1,1,K);
+ F(36,11,13,1,K);F(41,5,1,7,K);F(35,5,1,7,cd);F(48,5,1,7,cd);
+ F(34,12,19,8,co);F(34,12,19,1,cd);F(34,19,19,1,K);F(52,2,1,18,K);
+ F(49,13,4,3,'#f0b43c');F(49,13,4,1,K);
+ F(53,9,5,11,cd);F(53,9,5,1,K);F(57,11,2,7,'#8a9098');F(57,11,2,1,K);F(53,19,5,1,K);
+ F(30,0,3,9,'#6a7078');F(30,0,3,1,K);F(30,2,3,1,'#4a4f55');
+ const wy=19,sp=f%2?0:1;
+ [4,20,38].forEach(wx=>{F(wx,wy,8,6,'#17171d');F(wx,wy,8,1,K);F(wx,wy+5,8,1,K);F(wx-1,wy+1,1,4,K);F(wx+8,wy+1,1,4,K);
+  F(wx+1,wy+1,6,4,'#30303a');F(wx+2+sp*2,wy+2,3,2,'#585866')});
+}
+/* two look out of the cab, four ride in the bed. x, and the y their feet rest on */
+const SEAT=[[37,19],[43,19],[3,20],[10,20],[17,20],[24,20]];
+return{back,front,SEAT,W:58,H:25,SW:13,SH:16};
+})();
 const hero=(h,f,walk)=>HR.heroR(h,f,walk),petSprite=(P,f)=>{if(!P||!PETS[P.k])return null;const V=coatOf(P);return HR.beast(P.k,V[1],V[2],V[3],f||0,{rim:(P.r||0)>=4?RAR[Math.min(5,P.r)][1]:''})};
 const LW=480,lay={};
 function layers(z,H){const k=z+'_'+H;if(lay[k])return lay[k];const P=Z[z][7],r=rng(77+z*31),out=[];
@@ -675,10 +709,10 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b24 · 17 Dec 11:55';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b25 · 17 Dec 12:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
-let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0;
+let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0;
 const OPL=k=>OB[k]|0;
 const opCost=lv=>Math.round(900*Math.pow(Math.max(1,lv),2.3));
 const isLead=()=>!!(O&&O.leader===me),isOff=()=>!!(O&&(O.leader===me||(O.officers||[]).includes(me)));
@@ -867,6 +901,9 @@ const BLDART=(P,k,K='#12101a')=>{
   if(k==='med'){P(5,7,18,10,'#cfd3d8');P(5,7,6,10,'#a3a9b2');P(5,7,18,1,K);P(5,16,18,1,K);P(4,6,20,2,'#e8e2d6');P(4,6,20,1,K);P(12,9,4,2,'#d9492f');P(13,8,2,4,'#d9492f')}
   if(k==='mech'){P(4,8,20,9,'#4a4a56');P(4,8,7,9,'#33333d');P(4,8,20,1,K);P(4,16,20,1,K);P(4,7,20,1,'#6a6a78');P(7,10,5,4,'#e8a020');P(7,10,5,1,K);P(15,10,6,2,'#8a9098');P(17,12,2,4,'#8a9098');P(13,4,2,4,'#39413a');P(12,3,4,1,'#39413a')}
   if(k==='ghost'){P(2,12,24,5,'#2f3a30');P(2,12,24,1,'#46553f');P(8,9,12,8,'#15181a');P(8,9,12,1,K);P(7,8,14,1,'#4a4336');P(10,13,2,4,'#2a2f33');P(16,13,2,4,'#2a2f33');P(13,11,2,2,'#e8c060')}
+  if(k==='yard'){P(2,10,24,7,'#4a4336');P(2,10,24,1,'#6a6050');P(2,16,24,1,K);P(5,6,7,4,'#6a5436');P(5,6,7,1,K);P(13,7,6,3,'#8a6430');P(13,7,6,1,K);P(19,5,5,5,'#5a6a4a');P(19,5,5,1,K);P(8,4,3,2,'#c8a020');P(8,4,3,1,K)}
+  if(k==='still'){P(6,6,10,11,'#6a6a78');P(6,6,4,11,'#4a4a56');P(6,6,10,1,K);P(6,16,10,1,K);P(16,9,6,2,'#8a9098');P(16,9,6,1,K);P(20,11,2,6,'#8a9098');P(8,2,3,4,'#4a4f55');P(8,2,3,1,K);P(7,13,8,3,'#d9492f');P(7,13,8,1,'#f0b43c');P(17,5,4,4,'#4a4336');P(17,5,4,1,K)}
+  if(k==='rig'){P(4,14,20,3,'#4a4336');P(4,14,20,1,K);P(8,2,2,12,'#8a9098');P(16,2,2,12,'#8a9098');P(8,2,10,1,'#6a7078');P(10,7,6,1,'#6a7078');P(11,10,4,4,'#2a2f33');P(11,10,4,1,K);P(12,11,2,2,'#f0b43c');P(19,9,5,5,'#33333d');P(19,9,5,1,K);P(20,10,3,1,'#5cf0dc');P(12,0,2,2,'#d9492f')}
   if(k==='sig'){P(9,15,10,2,'#4a4336');P(9,15,10,1,K);P(13,2,2,13,'#8a9098');P(11,13,6,1,'#6a7078');P(12,9,4,1,'#6a7078');P(12,5,4,1,'#6a7078');P(10,4,2,2,'#d9492f');P(16,4,2,2,'#d9492f');P(13,1,2,1,'#f0b43c')}};
 function art(root){root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
   x.clearRect(0,0,c.width,c.height);const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};
@@ -887,6 +924,10 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b25','The works',[
+  'Four more buildings in the Guild tab, and these are not locked to a class \u2014 the leader or an officer raises them out of the bank.',
+  'The scrap heap brings scrap into the bank on its own, slowly, so a quiet outpost is not dead overnight. The fuel still makes fuel. The ash rig spends bank scrap to mine $ASH for the outpost, which will buy things only an outpost can have. The truck is parked at the hideout and waits for guild missions, which are next.',
+  'What the works produce is worked out by the server from how long they have been running, never announced by your browser, and an outpost left alone banks at most a day of it.']],
  ['b24','The guild view, and the ash miner',[
   'Open the Guild tab and the big view at the top becomes your outpost: the buildings you have raised, in a row, with whoever has been around lately standing in front of them, their name over their head and a crown on the leader.',
   'Buildings start much cheaper. The first level up is 900 scrap instead of 4,000, so a new outpost can get something standing on the first day, and the last levels are the long haul instead of all of them.',
@@ -1164,10 +1205,11 @@ function ostop(){osub.forEach(f=>{try{f()}catch(e){}});osub=[]}
 async function oload(){if(!db||!S.op)return;const c=S.op;
  try{const [ms,bal,bd,w]=await Promise.all([
    db.collection('outposts/'+c+'/members').orderBy('seen','desc').limit(12).get(),
-   db.rpc('op_balance',{p_code:c}),db.rpc('op_board',{p_code:c}),db.rpc('op_wallet')]);
+   db.rpc('op_tick',{p_code:c}),db.rpc('op_board',{p_code:c}),db.rpc('op_wallet')]);
   if(S.op!==c)return;
   OM=ms.docs.map(d=>Object.assign({id:d.id},clean(d.id,d.data())||{})).filter(o=>o.name);
-  OBal=Number(bal)||0;OBoard=Array.isArray(bd)?bd:[];OWal=w||null;oErr=''}
+  OBal=Number(bal&&bal.balance)||0;OAsh=Number(bal&&bal.ash)||0;OFuel=Number(bal&&bal.fuel)||0;
+  OBoard=Array.isArray(bd)?bd:[];OWal=w||null;oErr=''}
  catch(e){console.warn('outpost',e);oErr='Could not reach the outpost just now.'}
  orender()}
 function owatch(){ostop();O=null;OM=[];OB={};OBal=0;OBoard=[];oErr='';
@@ -1191,9 +1233,14 @@ function obody(){if(!S)return'';
  const amt=[1000,5000,25000].filter(a=>a<=left);if(left>0&&!amt.includes(left))amt.push(left);
  const board=oboardRows();
  return`<section><div class="top"><h2>${esc(O.name||'Outpost')}</h2><span class="dim">Code <b style="color:var(--ink)">${esc(S.op)}</b></span></div>
- <div class="row"><div><h3>${fmt(OBal)} scrap in the bank</h3><p class="dim">${lead?esc(lead.name)+' leads'+(off.length?', with '+off.length+' officer'+(off.length>1?'s':''):''):'Nobody has led this in a while.'}${isOff()?'. You can spend it.':'.'}</p><div class="facts"><span><b>${OM.length}</b> here lately</span>${mine.left!==undefined?`<span>${tp('You can pay in',TIP.opcap)} <b>${fmt(Math.min(mine.left,mine.today))}</b></span>`:''}</div></div>
+ <div class="row"><div><h3>${fmt(OBal)} scrap in the bank</h3><p class="dim">${lead?esc(lead.name)+' leads'+(off.length?', with '+off.length+' officer'+(off.length>1?'s':''):''):'Nobody has led this in a while.'}${isOff()?'. You can spend it.':'.'}</p><div class="facts"><span><b>${OM.length}</b> here lately</span>${OPL('rig')?`<span><b>${OAsh.toFixed(1)}</b> $ASH</span>`:''}${OPL('still')?`<span><b>${OFuel}</b> fuel</span>`:''}${mine.left!==undefined?`<span>${tp('You can pay in',TIP.opcap)} <b>${fmt(Math.min(mine.left,mine.today))}</b></span>`:''}</div></div>
   <div class="act">${amt.length?amt.map(a=>`<button class="${a===left?'go':''}" data-a="opay:${a}" ${oBusy?'disabled':''}>${a===left&&a>25000?'All '+fmt(a):fmt(a)}</button>`).join(''):'<span class="dim">Nothing to give yet</span>'}</div></div>
  ${O.leader&&!lead&&OM.length?`<div class="row"><div><h3>The leader has gone quiet</h3><p class="dim">Anyone still here can pick it up.</p></div><div class="act"><button class="go" data-a="otake">Take the lead</button></div></div>`:''}
+ </section>
+ <section><div class="top"><h2>The works</h2><span class="dim">Anyone in charge can raise these</span></div>
+ ${Object.keys(OPW).map(k=>{const a=OPW[k],lv=OPL(k),cost=lv?opCost(lv):a[2],can=isOff()&&OBal>=cost&&lv<OPMAX;
+   return`<div class="row">${bIcon(k)}<div><h3>${a[0]}${lv?', level '+lv:''}</h3><p class="dim">${a[1]}</p><div class="facts">${lv?`<span>Now <b>${a[3](lv)}</b></span>${lv<OPMAX?`<span>Next <b class="up">${a[3](lv+1)}</b> for <b>${fmt(cost)}</b></span>`:'<span>Finished</span>'}`:`<span>Raise it for <b>${fmt(a[2])}</b></span><span class="dim">${a[3](1)} once it stands</span>`}</div></div>
+   <div class="act">${lv>=OPMAX?'':isOff()?`<button class="${can?'go':''}" data-a="${lv?'obuild':'oraise'}:${k}" ${can&&!oBusy?'':'disabled'}>${lv?'Build':'Raise it'}</button>`:'<span class="dim">Officers only</span>'}</div></div>`}).join('')}
  </section>
  <section><div class="top"><h2>Buildings</h2><span class="dim">Founded by a class, paid for by everyone</span></div>
  ${Object.keys(OPB).map(k=>{const a=OPB[k],lv=OPL(k),cost=opCost(lv),mineC=S.cls===k&&S.lv>=20;
@@ -1218,12 +1265,15 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=M
   for(let w=2;w<bh-3;w+=6)if((i*w)%5<2)F(i*8,gl-bh+w,1,2,'#2e3a33')}
  F(0,gl-1,LW,1,'#39413a');F(0,gl,LW,LH-gl,'#1b201c');F(0,gl+6,LW,1,'#161b17');
  for(let i=0;i<LW;i+=13)F(i+(i%3),gl+3,7,1,'#232a25');
- const lit=Object.keys(OPB).filter(k=>OPL(k)>0),n=Math.max(1,lit.length);
+ const lit=[...Object.keys(OPB),'yard','still','rig'].filter(k=>OPL(k)>0),n=Math.max(1,lit.length);
  const room=(LW-12)/n,B=Math.max(.6,Math.min(1.35,room/31)),bw=28*B,bs=Math.min(bw+10,room),bx0=(LW-bs*n)/2+(bs-bw)/2;
  lit.forEach((k,i)=>{const ox=bx0+i*bs,oy=gl-20*B,lv=OPL(k);
   const P=(a,b,w,h,col)=>F(ox+a*B,oy+b*B,w*B,h*B,col);BLDART(P,k);
   for(let q=0;q<Math.min(5,Math.floor(lv/2));q++)F(ox+4+q*5,gl-3,3,2,'#3a4a38');
   if(lv>=10){F(ox+bw/2-2,oy-4,4,2,'#f0b43c');F(ox+bw/2-1,oy-6,2,2,'#f0b43c')}});
+ if(OPL('truck')){const T=.46,tw=TRUCK.W*T,tx=2,ty=gl+4-TRUCK.H*T;
+  const P=(a,b,w,h,col)=>F(tx+a*T,ty+b*T,w*T,h*T,col);
+  TRUCK.back(P,'#6c8428');TRUCK.front(P,'#6c8428',Math.floor(tick/4)%2)}
  const fx=LW-13;F(fx,gl+2,8,4,'#2a2420');F(fx+1,gl-1,2,3,'#d9492f');F(fx+3,gl-3,2,5,'#f0b43c');F(fx+5,gl-1,2,3,'#d9492f');
  const folk=OM.slice(0,8),m=folk.length,SW=16,SH=20,ps=Math.max(SW+5,Math.min(70,(LW-30)/Math.max(1,m)));
  folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},Math.floor(tick/8)%2,0);
@@ -1276,9 +1326,15 @@ const A={
    toast(res&&res.ok?OPB[k][0]+' is up.':(res&&res.why)==='class'?'Only a '+CLS[k][0].toLowerCase()+' can found that.':(res&&res.why)==='level'?'You need to be level 20.':(res&&res.why)==='exists'?'Somebody just founded it.':'That did not go through.')}
   catch(e){console.warn('outpost',e);toast('Could not reach the outpost.')}
   oBusy=0;await oload()},
+
+ async oraise(k){if(!db||!S.op||oBusy)return;oBusy=1;orender();
+  try{const res=await db.rpc('op_raise',{p_code:S.op,p_key:k});
+   toast(res&&res.ok?OPW[k][0]+' is up.':(res&&res.why)==='rank'?'Only the leader and officers can raise one.':(res&&res.why)==='funds'?'The bank is '+fmt(res.short|0)+' short.':(res&&res.why)==='exists'?'That one already stands.':'That did not go through.')}
+  catch(e){console.warn('outpost',e);toast('Could not reach the outpost.')}
+  oBusy=0;await oload()},
  async obuild(k){if(!db||!S.op||oBusy)return;oBusy=1;orender();
   try{const res=await db.rpc('op_build',{p_code:S.op,p_key:k});
-   toast(res&&res.ok?OPB[k][0]+' is now level '+res.lv+'.':(res&&res.why)==='rank'?'Only the leader and officers spend the bank.':(res&&res.why)==='funds'?'The bank is '+fmt(res.short|0)+' short.':(res&&res.why)==='max'?'That one is finished.':'That did not go through.')}
+   toast(res&&res.ok?(OPB[k]||OPW[k])[0]+' is now level '+res.lv+'.':(res&&res.why)==='rank'?'Only the leader and officers spend the bank.':(res&&res.why)==='funds'?'The bank is '+fmt(res.short|0)+' short.':(res&&res.why)==='max'?'That one is finished.':'That did not go through.')}
   catch(e){console.warn('outpost',e);toast('Could not reach the bank.')}
   oBusy=0;await oload()},
  async ooff(id){if(!db||!O||!isLead())return;const off=new Set(O.officers||[]);off.has(id)?off.delete(id):off.add(id);
