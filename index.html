@@ -1208,7 +1208,7 @@ const FKEY="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'-_";
 const FGLY=[11245,27566,14627,27502,31143,31140,14699,23533,29847,4714,23469,18727,24557,24573,11114,27556,11123,27565,14478,29842,23403,23402,23549,23213,23186,29351,31599,11415,25255,29391,23497,31118,14762,29330,10922,10958,2,9216,448,7];
 /* drawn in canvas pixels, not scene units, so a name stays small beside a survivor */
 function tiny(x,t,cx,cy,p,col){const w=(t.length*4-1)*p;let ox=Math.round(cx-w/2);
- x.fillStyle='#10140f';x.fillRect(ox-p,cy-p,w+p*2,5*p+p*2);x.fillStyle=col;
+ x.fillStyle='#10140f';x.fillRect(ox-2,cy-2,w+4,5*p+4);x.fillStyle=col;
  for(let i=0;i<t.length;i++){const g=FGLY[FKEY.indexOf(t[i].toUpperCase())];if(g===undefined||g<0)continue;
   for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(g>>(14-j*3-k)&1)x.fillRect(ox+(i*4+k)*p,cy+j*p,p,p)}}
 function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=Math.round(LH-11);
@@ -1229,8 +1229,9 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/170)),LW=W/u,LH=H/u,gl=M
  folk.forEach((o,i)=>{try{const sp=hero({look:o.look,cls:o.cls,eq:{},hat:o.hat||''},Math.floor(tick/8)%2,0);
    const px=(LW-ps*m)/2+i*ps+(ps-SW)/2,py=gl+3-SH;
    x.drawImage(sp,Math.round(px*u),Math.round(py*u),Math.round(SW*u),Math.round(SH*u));
-   const nm=String(o.name||'').slice(0,9),fp=Math.max(2,Math.round(u*.7));
-   tiny(x,nm,(px+SW/2)*u,(py+SH*.2)*u-5*fp-5*fp,fp,o.id===(O&&O.leader)?'#f0b43c':'#cfd3c6');
+   const fp=Math.max(1,Math.round(u*.45)),room=Math.floor(ps*u/(4*fp))-1;
+   const nm=String(o.name||'').slice(0,clamp(3,10,room));
+   tiny(x,nm,(px+SW/2)*u,py*u-5*fp-5,fp,o.id===(O&&O.leader)?'#f0b43c':'#cfd3c6');
    if(O&&o.id===O.leader){const cx=px+SW/2-2,cy=py+2.1,p=.9;
     F(cx,cy+1,4,.9,'#f0b43c');F(cx,cy+1.9,4,.4,'#a87a1c');
     F(cx,cy,p,1,'#f0b43c');F(cx+1.55,cy-.45,p,1.45,'#f0b43c');F(cx+3.1,cy,p,1,'#f0b43c');
