@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font-family:var(--px);font-s
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b10 · 16 Dec 23:15</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b11 · 16 Dec 23:25</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -465,7 +465,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b10 · 16 Dec 23:15';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b11 · 16 Dec 23:25';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -660,7 +660,7 @@ shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower
  `<section><div class="top"><h2>Backup</h2><span class="dim">Your progress lives in this browser only.</span></div>
  <div class="row"><div><h3>Backup code</h3><p class="dim">Everything: level, gear, stash, shelter, pets, hats, crew. Keep a copy somewhere safe, and take it with you to a new browser, phone or address.</p><textarea id="bkcode" readonly rows="2" style="width:100%;margin-top:8px;font-size:13px;background:#0c0e0d;border:2px solid var(--line);color:var(--ink);padding:8px">${esc(packs(S))}</textarea></div><div class="act"><button class="go" data-a="bkcopy">Copy it</button></div></div>
  <div class="row"><div><h3>Motion</h3><p class="dim">${calm?'The scene is holding still.':'Walking, rain, fights on the road and the case reel are all moving.'}${!calm&&osStill.matches?' Your device asks apps for less motion, so this is here if you want it.':''} <span style="opacity:.6">Build ${BUILD}</span></p></div><div class="act"><button data-a="motion">${calm?'Turn animations on':'Hold the scene still'}</button></div></div>
- <div class="row"><div><h3>Account</h3><p class="dim" id="acctline">Signed in. Your survivor is saved to your account and follows you between devices.</p></div><div class="act"><button data-a="signout">Sign out</button></div></div>
+ <div class="row"><div><h3>Account</h3><p class="dim" id="acctline">Signed in. Your survivor is saved to your account and follows you between devices.</p></div><div class="act"><button data-a="pwd">Change password</button><button data-a="signout">Sign out</button></div></div>
  <div class="row"><div><h3>Restore</h3><p class="dim">Paste a backup code. It replaces the survivor you have now.</p><textarea id="bkin" rows="2" placeholder="Paste a backup code" aria-label="Paste a backup code" style="width:100%;margin-top:8px;font-size:13px;background:#0c0e0d;border:2px solid var(--line);color:var(--ink);padding:8px"></textarea></div><div class="act"><button data-a="bkload">Restore</button></div></div></section>
  <section><div class="top"><h2>Camp extras</h2><span class="dim">Looks only. Nothing here makes you stronger.</span></div>
  ${Object.keys(COSM).map(k=>{const c=COSM[k],has=S.cos&&S.cos[k];return`<div class="row">${ic({lights:'lamp',sign:'geiger',flag:'sign',garden:'flask',mural:'pan',juke:'walkie',kennel:'hoodie',statue:'wrench'}[k])}<div><h3${has?' style="color:#a7c47e"':''}>${c[0]}${has?' — up':''}</h3><p class="dim">${c[1]}</p></div><div class="act"><button class="${!has&&S.scrap>=c[2]?'go':''}" data-a="buy2:${k}" ${has||S.scrap<c[2]?'disabled':''}>${has?'Built':fmt(c[2])+' scrap'}</button></div></div>`}).join('')}</section>
@@ -904,6 +904,9 @@ copycode(){const el=$('mycode');if(!el)return;el.select();
    ${got.map(caseHTML).join('')}${full?`<p class="dim">Your stash was full, so ${full} became scrap.</p>`:''}
    <div class="act"><button class="go" data-a="close">Good</button></div>`)},
 signout(){if(window.__signout)window.__signout();else toast('You are playing without an account.')},
+ pwd(){if(!window.__setpw)return toast('You are playing without an account.');show('<h2>New password</h2><p style="margin:10px 0">Type it here, not in a chat. At least six characters, and still a silly one you use nowhere else. You stay signed in on this device.</p><input id="npw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="72" placeholder="New password" style="width:100%" aria-label="New password"><div class="act"><button class="go" data-a="pwd2">Save it</button><button data-a="close">Never mind</button></div>');const e=$('npw');if(e)e.focus()},
+ async pwd2(){const e=$('npw');if(!e||!window.__setpw)return;const p=e.value;if(p.length<6)return toast('At least six characters.');
+  try{await window.__setpw(p);$('dlg').close();toast('Password changed. Write it down.')}catch(x){toast((x&&x.message)||'Could not change it just now.')}},
 bkcopy(){const el=$('bkcode');if(!el)return;el.select();
   (navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).then(()=>toast('Backup copied. Keep it somewhere safe.')).catch(()=>toast('The code is selected — copy it with your keyboard.'))},
  bkload(){const el=$('bkin'),d=good(unpack(el?el.value:''));
@@ -928,7 +931,7 @@ mute(){S.mute=!S.mute;save();const b=$('dlg').querySelector('[data-a=mute]');if(
   draft.look[k]=['skin','hair','coat'].includes(k)?+v:v;marks()},
  fpw(){const e=$('fpw');if(!e||!draft)return;if(hash(e.value.trim().toLowerCase())===1392680511){fairyOk=true;draft.look.sex='y';$('dlg').close();marks();toast('Fairy unlocked.')}else{e.value='';e.focus();toast('That is not the word.')}},cls(k){draft.cls=k;marks()},rnd(){draft.look=rnd();marks()},born};
 document.addEventListener('click',e=>{ears();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split(':');A[a]?.(...r)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin();if(e.key==='Enter'&&e.target.id==='fpw')A.fpw()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin();if(e.key==='Enter'&&e.target.id==='fpw'){e.preventDefault();A.fpw()}if(e.key==='Enter'&&e.target.id==='npw'&&A.pwd2){e.preventDefault();A.pwd2()}});
 document.addEventListener('input',e=>{if(e.target.id==='callsign'&&draft)draft.name=e.target.value;if(e.target.id==='find'){q=e.target.value;list()}});
 document.addEventListener('change',e=>{if(e.target.id==='with'){S.with=e.target.value;commit()}});
 
@@ -1076,6 +1079,7 @@ function play(sb,uid){
   const DB=makeDB(sb,uid),USER={id:async()=>uid,can:async()=>true,canEdit:async()=>true,isOwner:async()=>false};
   window.claude={use:async n=>n==='db'?DB:n==='user'?USER:null};
   window.__signout=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
+  window.__setpw=async p=>{const{error}=await sb.auth.updateUser({password:p});if(error)throw error};
  }
  gate.remove();
  window.__boot({});
