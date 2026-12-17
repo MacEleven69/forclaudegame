@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b20 · 17 Dec 08:45</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b21 · 17 Dec 09:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -250,6 +250,14 @@ const COSM={lights:['String lights','Bulbs along the wire. Warm.',2500],
  juke:['Jukebox','Runs off the rig. Three songs.',22000],
  kennel:['Kennel','A proper house for whoever follows you.',16000],
  statue:['Scrap statue','Welded from everything that did not fit.',60000]};
+/* gear crates roll on their own printed table; the Broker's crates hand out a cosmetic you do not own */
+const CRATE={
+ supply:{n:'Supply crate',d:'Taped shut. Nobody came back for it.',p:400,o:[.46,.34,.20,0,0,0]},
+ sealed:{n:'Sealed case',d:'Factory seal, still intact.',p:1600,o:[0,.50,.34,.16,0,0]},
+ vault:{n:'Vault box',d:'Took two of them to carry it out.',p:6000,o:[0,0,.56,.32,.12,0]},
+ relay:{n:'Relay cache',d:'Came down on a chute. One a day.',p:20000,o:[0,0,0,.58,.38,.04],lim:'day'},
+ wardrobe:{n:'Wardrobe crate',d:'Somebody\u2019s good clothes, folded and kept.',p:60,ash:1,lo:0,hi:3},
+ collect:{n:'Collector\u2019s crate',d:'Nothing in here is replaceable. One a week.',p:250,ash:1,lo:4,hi:5,lim:'week'}};
 const SOUV=[['first gold','Trophy pole','A legendary find, mounted',S=>!!(S.best&&S.best.r===5)],
  ['hundred','Tally board','100 missions survived',S=>S.runs>=100],
  ['raid','Raider helm','Taken off whoever came for the camp',S=>(S.won||0)>0],
@@ -613,6 +621,11 @@ const tp=(label,tip)=>`<span class="tip" tabindex="0" data-tip="${esc(tip)}">${l
 const RARX='Junk ×1, Decent ×1.3, Solid ×1.65, Rare ×2.1, Exotic ×2.7, Legendary ×3.4';
 const TIP={
  success:"Your power measured against what this place needs. If it fails you bring back about a third of the XP and scrap, no gear, and you come home hurt.",
+
+ ash:"The ledger that outlived the people on it. $ASH turns up as cold wallets in the ruins and buys what scrap cannot: clothes, decorations, and the crates they come in. It never buys power, so nobody can idle their way to being stronger than you.",
+ wallet:"A drive or a paper wallet left in the ruins. About 1 run in 40 from the Blackout mall onward, and the deeper the zone the more is on it.",
+ crodds:"Every outcome this crate can give, and how often. Rolled fresh each time, so a bad run of them does not make the next one luckier.",
+ crdup:"A crate never hands you something you already own while there is still something in it you do not.",
  over:"Once your power is 50% past what a place needs — the point where more power stops improving your odds — your crew moves through it faster, up to a quarter off the clock. The XP, scrap and gear a run pays stay the same.",
  picked:"You have outgrown this place, so it pays less XP and scrap. Gear drops are not reduced, and your newest zone always pays in full.",
  cap:"The best rarity that can drop here. Rarity multiplies an item's power: "+RARX+".",
@@ -641,7 +654,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b20 · 17 Dec 08:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b21 · 17 Dec 09:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 const KEY='ashwake.save';
@@ -653,6 +666,13 @@ const hurt=()=>S.hurt>now();
 const power=h=>Math.round((6+h.lv*3+pow(h.eq.w)+pow(h.eq.a)+pow(h.eq.g))*(h.cls==='enf'?1.08:1)*(1+(h.lg||0)*.1)*(1+(h===S?PB('pow'):0)));
 const myPow=()=>Math.round(power(S)*(hurt()?.85:1)),healCost=()=>Math.max(5,Math.round((S.hurt-now())/6e4*(2+S.lv*.6)));
 const chance=(p,n)=>clamp(.08,.97,.75*Math.pow(p/n,1.3)+(S&&S.cls==='ghost'?.06:0));
+const week=()=>Math.floor(now()/6048e5);
+const cosPool=(lo,hi)=>[...Object.keys(HAT).filter(k=>HAT[k][1]>=lo&&HAT[k][1]<=hi&&!S.hats.includes(k)).map(k=>['hat',k]),
+ ...Object.keys(COSM).filter(k=>!(S.cos&&S.cos[k])&&(lo>=4?COSM[k][2]>=10000:COSM[k][2]<10000)).map(k=>['cos',k])];
+const crLeft=k=>{const c=CRATE[k];return !c?1:c.lim==='day'?((S.d.cr|0)?0:1):c.lim==='week'?(S.wk===week()?0:1):1};
+const crCan=k=>{const c=CRATE[k];if(!c||!crLeft(k))return 0;if(c.ash&&!cosPool(c.lo,c.hi).length)return 0;return (c.ash?S.ash|0:S.scrap)>=c.p?1:0};
+const crRoll=o=>{let v=Math.random();for(let i=0;i<6;i++){v-=o[i];if(v<0)return i}return 0};
+const crLoot=q=>q>=5?loot(Math.random,S.lv,0,4,5,1):loot(Math.random,S.lv,0,q,q,0);
 const slots=()=>20+S.sh.stash*6,rate=()=>S.sh.rig?8+S.sh.rig*9:8,capH=()=>4+Math.round(S.sh.stash*1.2);
 const capU=()=>5+(S.sh.shop>>1),veh=k=>!!(S.v&&S.v[k]),legacy=()=>1+(S.lg||0)*.1;
 const PB=k=>{const P=S&&petOf(S.pet);return P?(k==='heal'?(petBonus(P,'heal')?1+petBonus(P,'heal'):0):petBonus(P,k)):0};
@@ -684,7 +704,7 @@ async function push(){if(!cloud||!S)return;if(busy){again=true;return}busy=true;
  busy=false;if(again){again=false;push()}}
 const good=s=>{if(!s||!s.cid||!CLS[s.cls]||!s.look)return null;s=JSON.parse(JSON.stringify(s));s.sh={rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,...s.sh};s.pets=(Array.isArray(s.pets)?s.pets:[]).map(v=>typeof v==='string'?(own(PETS,v)?{i:uid(),k:v,r:2,c:0,n:Math.floor(Math.random()*18)}:null):(v&&own(PETS,v.k)?{i:v.i||uid(),k:v.k,r:num(v.r,5),c:num(v.c,2),n:num(v.n,17)}:null)).filter(Boolean);
  if(typeof s.pet==='string'&&own(PETS,s.pet)){const m=s.pets.find(x=>x.k===s.pet);s.pet=m?m.i:''}
- if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
+ if(!s.pets.some(x=>x.i===s.pet))s.pet='';s.cos=s.cos&&typeof s.cos==='object'?s.cos:{};s.ash=Math.max(0,Math.floor(num(s.ash,1e9))||0);s.wk=Math.floor(num(s.wk,1e9))||0;s.won=s.won||0;s.hats=(Array.isArray(s.hats)?s.hats:[]).filter(k=>own(HAT,k));s.hat=own(HAT,s.hat)&&s.hats.includes(s.hat)?s.hat:'';s.v=s.v||{};s.lg=s.lg||0;s.party=typeof s.party==='string'?s.party:'';s.pq=s.pq&&typeof s.pq==='object'&&!Array.isArray(s.pq)?s.pq:{};s.crew=(Array.isArray(s.crew)?s.crew:[]).map(o=>o&&o.id?Object.assign(clean(o.id,o)||{},{at:Number(o.at)||now()}):null).filter(o=>o&&o.name);s.ce=s.ce&&Number.isInteger(s.ce.i)&&s.ce.i<EXP.length?s.ce:null;s.fr||=[];s.bag||=[];s.eq||={};s.d||={};return s};
 function adopt(c){S=good(c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();draw()}
 const num=(v,m)=>Number.isFinite(v)?clamp(0,m,Math.floor(v)):0;
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
@@ -785,7 +805,8 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
  if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy());
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
- let newPet='',newHat='';
+ let newPet='',newHat='',wal=0;
+ if(ok&&m.z!==DQ&&m.z>=4&&r()<.025){wal=2+Math.floor(r()*(3+m.z*1.4));S.ash=(S.ash|0)+wal}
  for(const g of got){if(!S.best||pow(g)>pow(S.best))S.best={...g};if(S.bag.length<slots())S.bag.push(g);else{lost+=scrapVal(g);S.scrap+=scrapVal(g)}
   if(!newHat&&r()<.05){const v=r();let q=Math.min(i.cap||5,v<.02?5:v<.07?4:v<.16?3:v<.33?2:v<.6?1:0);
    for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k));if(free.length)newHat=pick(r,free)}
@@ -795,7 +816,7 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
  if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
- <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
+ <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
  ${got.map(caseHTML).join('')||'<p class="dim">No gear this time.</p>'}
  ${newPet?`<div class="row" style="border-color:${RAR[newPet.r][1]}">${petIcon(newPet.i)}<div><h3>${isOdd(newPet)?'You are not going to believe this':esc(petName(newPet))+' followed you home'}</h3><p class="dim">${isOdd(newPet)?esc(petName(newPet))+', a ':''}${coatOf(newPet)[0].toLowerCase()} ${PETS[newPet.k][0]} · <b style="color:${RAR[newPet.r][1]}">${RAR[newPet.r][0]}</b>. ${PETS[newPet.k][1]}</p><div class="facts"><span>${petLine(newPet)}</span></div></div><div class="act">${S.pet===newPet.i?'<span class="dim">Out with you now</span>':`<button data-a="pet:${newPet.i}">Take them along</button>`}</div></div>`:''}
  ${newHat?`<div class="row" style="border-color:${RAR[HAT[newHat][1]][1]}">${hatIcon(newHat)}<div><h3>${HAT[newHat][0]}</h3><p class="dim">Something to wear · <b style="color:${RAR[HAT[newHat][1]][1]}">${RAR[HAT[newHat][1]][0]}</b>. Looks only.</p></div><div class="act">${S.hat===newHat?'<span class="dim">On your head</span>':`<button data-a="hat:${newHat}">Put it on</button>`}</div></div>`:''}
@@ -809,8 +830,15 @@ const petLine=P=>{const b=PETS[P.k][3],k=Object.keys(b)[0],v=petBonus(P,k);
 const hatIcon=k=>`<canvas data-hat="${k}" width="18" height="14" style="width:54px;height:42px;flex:none"></canvas>`;
 const petIcon=(k,s=68)=>`<canvas data-pet="${k}" width="34" height="26" style="width:${s}px;height:${Math.round(s*26/34)}px;flex:none"></canvas>`;
 const ic=b=>`<canvas class="icn" data-ic="${b}" width="56" height="40"></canvas>`;
+const crIcon=k=>`<canvas class="icn" data-crate="${k}" width="56" height="40"></canvas>`;
+const CRC={supply:'',sealed:'#5d93c9',vault:'#a76fd4',relay:'#f0b43c',wardrobe:'#ece8d8',collect:'#dc4b32'};
 const pc=(id,s=56)=>`<canvas data-hero="${esc(id)}" width="28" height="28" style="width:${s}px;height:${s}px;flex:none"></canvas>`,pcf=(id,k=2)=>`<canvas data-hero="${esc(id)}" data-full="1" width="72" height="88" style="width:${72*k}px;height:${88*k}px;flex:none;max-width:100%"></canvas>`;
-function art(root){root.querySelectorAll('[data-ic]').forEach(c=>{const x=c.getContext('2d'),sp=HR.icon(c.dataset.ic);x.clearRect(0,0,c.width,c.height);if(sp)x.drawImage(sp,0,0)});
+function art(root){root.querySelectorAll('[data-crate]').forEach(c=>{const x=c.getContext('2d'),u=2,band=CRC[c.dataset.crate]||'',K='#12101a';
+  const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};x.clearRect(0,0,c.width,c.height);
+  P(3,4,22,14,'#8a6430');P(3,4,6,14,'#5a4120');P(3,10,22,1,'#5a4120');P(8,5,1,12,'#b48a44');P(19,5,1,12,'#b48a44');
+  if(band){P(3,12,22,3,band);P(3,12,22,1,K);P(3,14,22,1,K)}
+  P(3,4,22,1,K);P(3,17,22,1,K);P(3,4,1,14,K);P(24,4,1,14,K);P(2,3,1,1,K);P(25,3,1,1,K)});
+ root.querySelectorAll('[data-ic]').forEach(c=>{const x=c.getContext('2d'),sp=HR.icon(c.dataset.ic);x.clearRect(0,0,c.width,c.height);if(sp)x.drawImage(sp,0,0)});
  root.querySelectorAll('[data-pet]').forEach(c=>{const sp=petSprite(petOf(c.dataset.pet),0);if(sp){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(sp,0,0)}});
  root.querySelectorAll('[data-hat]').forEach(c=>{const x=c.getContext('2d'),a=HAT[c.dataset.hat];if(!a)return;x.clearRect(0,0,c.width,c.height);if(HR.hatDraw(x,c.dataset.hat,4,11))return;for(const q of a[2].split(';')){const[p1,p2,w,h2,col]=q.split(',');x.fillStyle=col;x.fillRect(+p1+1,+p2+10,+w,+h2)}});
  root.querySelectorAll('[data-hero]').forEach(c=>{const h=c.dataset.hero==='me'?S:seen[c.dataset.hero];if(!h)return;const x=c.getContext('2d'),sp=hero(h,0,0);x.clearRect(0,0,c.width,c.height);if(c.dataset.full)x.drawImage(sp,0,0);else x.drawImage(sp,20,14,28,28,0,0,28,28)});
@@ -821,6 +849,12 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b21','$ASH and crates',[
+  'A new Market tab. Crates of gear for scrap, with the real odds printed on every one of them \u2014 rolled fresh each time, so a bad run does not make the next one luckier.',
+  '$ASH is a second currency you find rather than earn. Cold wallets turn up on about 1 run in 40 from the Blackout mall onward, and the deeper the zone the more is on them.',
+  'The Broker takes only $ASH and sells only things to look at. $ASH never buys power, so nobody can idle their way into being stronger than you.',
+  'His crates never hand you something you already own while there is still something you have not got.',
+  'The relay cache is one a day and the only crate that can turn up a Legendary. The Collector\u2019s crate is one a week.']],
  ['b20','Patch notes',[
   'This tab. Everything that changes in the game gets written up here, newest first.',
   'A dot on the tab means there is something in here you have not read yet.']],
@@ -903,6 +937,17 @@ shelter(){const p=pool(),B=Object.keys(SH),IC={rig:'wrench',stash:'hoodie',tower
 news(){return`<section><div class="top"><h2>Patch notes</h2><span class="dim">Build ${BUILD}</span></div>`+
  NOTES.map((n,i)=>`<div class="note"><h3>${esc(n[1])} ${i===0?'<b class="up">Newest</b>':''}<span class="dim">${esc(n[0])}</span></h3><ul>${n[2].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('')+
  `</section>`},
+market(){const gear=Object.keys(CRATE).filter(k=>!CRATE[k].ash),cos=Object.keys(CRATE).filter(k=>CRATE[k].ash);
+ const row=k=>{const c=CRATE[k],price=fmt(c.p)+(c.ash?' $ASH':' scrap'),can=crCan(k),out=!crLeft(k),poor=(c.ash?S.ash|0:S.scrap)<c.p;
+  const pool=c.ash?cosPool(c.lo,c.hi):null,empty=c.ash&&!pool.length;
+  const odds=c.ash?'':c.o.map((p,i)=>p?`<span style="color:${RAR[i][1]}">${RAR[i][0]} ${Math.round(p*100)}%</span>`:'').filter(Boolean).join(' · ');
+  return `<div class="row">${crIcon(k)}<div><h3>${c.n}</h3><p class="dim">${c.d}</p><div class="facts"><span><b>${price}</b></span>${c.ash?`<span>${tp(pool.length+' you have not got',TIP.crdup)}</span>`:`<span>${tp('odds',TIP.crodds)} ${odds}</span>`}${out?'<span class="down">Taken already</span>':''}</div></div><div class="act"><button class="${can?'go':''}" data-a="buyc:${k}" ${can?'':'disabled'}>${out?(c.lim==='day'?'Back tomorrow':'Back next week'):empty?'You own it all':poor?'Not enough':'Open it'}</button></div></div>`};
+ return `<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
+ <p class="dim" style="margin-bottom:10px">Gear crates take scrap. Everything in them is made for your level, so none of it lets you skip ahead, and the odds below are the real ones.</p>
+ ${gear.map(row).join('')}</section>
+ <section><div class="top"><h2>The Broker</h2></div>
+ <p class="dim" style="margin-bottom:10px">He only takes ${tp('$ASH',TIP.ash)}, and he only sells things to look at. ${tp('Never a duplicate',TIP.crdup)} while there is still something you have not got. Hats live in the gear tab.</p>
+ ${cos.map(row).join('')}</section>`},
 ranks(){const B=BOARDS.find(b=>b[0]===board)||BOARDS[0];
  const all=[meRow(),...(S.crew||[]),...others.filter(o=>!(S.crew||[]).some(c=>c.id===o.id))];
  all.forEach(o=>{if(o.id!=='me')seen[o.id]=o});
@@ -1010,8 +1055,8 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
-const TABS=[['missions','Missions'],['gear','Gear'],['daily','Daily'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['ranks','Ranks'],['news','Updates']];
-function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span>`:''}
+const TABS=[['missions','Missions'],['gear','Gear'],['daily','Daily'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['market','Market'],['ranks','Ranks'],['news','Updates']];
+function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span><span><span class="dim">${tp('$ASH',TIP.ash)}</span> <b>${fmt(S.ash|0)}</b></span>`:''}
 function status(){const e=$('status');if(!S)return;const m=S.m;
  if(!m&&S.ce)e.innerHTML=`<div><h3>Out with the crew</h3><p class="dim">${now()>=S.ce.end?'Back at the camp gate with a full pack.':esc(EXP[S.ce.i][0])+', back in '+dur(S.ce.end-now())}</p></div><button class="${now()>=S.ce.end?'go':''}" data-a="tab:party">${now()>=S.ce.end?'Claim your share':'See the crew'}</button>`;
  else if(!m)e.innerHTML=`<div><h3>${hurt()?'Resting by the fire':'Waiting by the fire'}</h3><p class="dim">${hurt()?`${tp('Hurt',TIP.hurt)}, 15% weaker. Back to full power in <span id="hl">${dur(S.hurt-now())}</span>`:'Pick a mission to send them out.'}</p></div>${hurt()?`<button data-a="heal" ${S.scrap<healCost()?'disabled':''}>Patch up, ${fmt(healCost())} scrap</button>`:''}`;
@@ -1043,7 +1088,7 @@ function start(d){S=null;draft=d||{name:(window.__name||''),cls:'scav',look:{sex
  <button class="go" data-a="born" style="width:100%;font-size:20px">Step outside</button></div></div>`;marks()}
 function marks(){document.querySelectorAll('#make [data-a]').forEach(b=>{const[a,k,v]=b.dataset.a.split(':');if(a==='lk')b.setAttribute('aria-pressed',String(draft.look[k])===v);if(a==='cls')b.setAttribute('aria-pressed',draft.cls===k)});const c=$('face'),x=c.getContext('2d');x.clearRect(0,0,72,88);x.drawImage(hero(dh(),0,0),0,0)}
 function born(){const n=$('callsign').value.trim();if(!n){$('callsign').focus();toast('Give them a callsign first.');return}
- S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{}};tab='missions';fresh();save();draw();scrollTo(0,0)}
+ S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0};tab='missions';fresh();save();draw();scrollTo(0,0)}
 
 /* ---------- actions ---------- */
 async function pset(c){if(S.party&&S.party!==c)return;const was=S.party;S.pq||={};S.party=c;try{await pushMe(1)}catch(e){S.party=was;throw e}const ks=Object.keys(S.pq);if(ks.length>8)delete S.pq[ks.find(k=>k!==c)];save();pwatch();draw()}
@@ -1060,6 +1105,20 @@ const A={
  weak(){junk(S.bag.filter(i=>pow(i)<=pow(S.eq[IT[i.b][1]])))},
  best(){for(const k of['w','a','g']){const b=S.bag.filter(i=>IT[i.b][1]===k).sort((a,b)=>pow(b)-pow(a))[0];if(b&&pow(b)>pow(S.eq[k]))wear(b)}commit()},
  up(i){const it=find(i);if(!it||it.u>=capU())return;const c=upCost(it);if(S.scrap<c)return;S.scrap-=c;it.u++;S.d.ups++;commit()},
+
+ buyc(k){const c=CRATE[k];if(!c||!crCan(k))return;
+  if(c.ash)S.ash=(S.ash|0)-c.p;else S.scrap-=c.p;
+  if(c.lim==='day')S.d.cr=1;if(c.lim==='week')S.wk=week();
+  if(!c.ash){const it=crLoot(crRoll(c.o)),full=S.bag.length>=slots();
+   if(!S.best||pow(it)>pow(S.best))S.best={...it};
+   if(full)S.scrap+=scrapVal(it);else S.bag.push(it);
+   commit();show(`<h2>${c.n}</h2>${full?'<p style="margin:12px 0" class="dim">Your stash is full, so this was scrapped the moment it came out.</p>':''}${caseHTML(it)}<div class="act"><button class="go" data-a="close">Take it</button>${full?'':'<button data-a="gear">Go to the stash</button>'}</div>`);return}
+  const pool=cosPool(c.lo,c.hi),got=pool[Math.floor(Math.random()*pool.length)];
+  if(got[0]==='hat'){S.hats.push(got[1]);if(!S.hat)S.hat=got[1];commit();
+   show(`<h2>${c.n}</h2><div class="row">${hatIcon(got[1])}<div><h3>${esc(HAT[got[1]][0])}</h3><p class="dim">Yours. Wear it from the gear tab whenever you like.</p></div></div><div class="act"><button class="go" data-a="hatw:${got[1]}">Put it on</button><button data-a="close">Later</button></div>`)}
+  else{S.cos=S.cos||{};S.cos[got[1]]=1;commit();
+   show(`<h2>${c.n}</h2><div class="row"><div><h3>${esc(COSM[got[1]][0])}</h3><p class="dim">${esc(COSM[got[1]][1])} It is up at the camp now.</p></div></div><div class="act"><button class="go" data-a="close">Have a look</button></div>`)}},
+ hatw(k){$('dlg').close();if(S.hats.includes(k))S.hat=k;commit()},
  sup(){if(S.d.sup)return;S.d.sup=1;gift(0,'Supply drop')},crate(){if(S.d.crate||!JOBS.every(j=>S.d[j[0]]>=j[2]))return;S.d.crate=1;gift(3,'Chore crate')},
  buy(k){k=+k;const t=trader()[k];if(S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots())return;S.scrap-=t.cost;S.d.buy.push(k);t.it.i=uid();S.bag.push(t.it);commit();toast(nm(t.it)+' is in your stash.')},
 veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v[4];S.v=S.v||{};S.v[k]=1;commit();
