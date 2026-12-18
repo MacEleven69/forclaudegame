@@ -138,7 +138,7 @@ body.farming #scene{touch-action:none;cursor:pointer}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b49 · 18 Dec 09:20</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b50 · 18 Dec 08:35</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1005,7 +1005,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b49 · 18 Dec 09:20';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b50 · 18 Dec 08:35';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1909,6 +1909,8 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b50','Fishing is easier to find',[
+  'Fishing has its own spot in the Camp strip, called Fishing, whether or not you have built the dock yet. Build the dock right there.']],
  ['b49','Easier to find your way',[
   'Ten tabs became six: Missions, Survivor, Camp, Guild, People and News. Camp holds everything at home (buildings, garden, ash rig, pet pen, the dock, the market and the Ledger). People holds your party, the survivors list and the ranks. On a phone the tabs sit along the bottom.',
   'A dot shows on any tab with something waiting for you, and a Ready bar under the scene lists it all, each with a way straight there.',
@@ -2486,7 +2488,11 @@ function petPage(){const P=petOf(S.pet),EP=S.evoP&&petOf(S.evoP.i);
  <div class="row"><div><h3>How it learns</h3><p class="dim">A point of XP for every minute a mission takes, paid when you bring them home, win or lose. Only whoever is with you earns. Every level adds 2.5% to what they give, up to +47.5% at level ${PETMAX}.</p></div></div></section>`+petRoster()}
 
 const V={
- fish(){return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
+ fish(){if(!(S.sh.dock|0))return`<section><div class="top"><h2>No dock yet</h2></div>
+  <div class="row">${bIcon('h.dock')}<div><h3>Fishing dock</h3><p class="dim">Planks out over the flooded lot behind the wall. Build it and you get a rod nobody wanted; then tap the water at the top to cast, and reel in fish, junk and the odd waterlogged wallet.</p>
+  <div class="facts"><span>Costs <b>${fmt(SH.dock[3])}</b> scrap</span></div></div>
+  <div class="act"><button class="go" data-a="sh:dock" ${S.scrap<shCost('dock')?'disabled':''}>Build it, ${fmt(shCost('dock'))} scrap</button></div></div></section>`;
+  return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
  return`<div class="top"><h2>Where to?</h2>${fr.length?`<label>Backup <select id="with"><option value="">Go alone</option>${fr.map(f=>`<option value="${esc(f)}"${S.with===f?' selected':''}>${esc(seen[f].name)}</option>`).join('')}</select></label>`:''}</div>`+
  REG.map((R,ri)=>{const need=R[3],have=!need||veh(need);
@@ -2510,7 +2516,7 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
 shelter(){if(shSub==='casino'&&CAS.invited())return shStrip()+'<div id="cas"></div>';if(shSub==='casino')shSub='build';if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shStrip()+shPen();if(shSub==='farm')return shStrip()+shFarm();
- const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'&&k!=='pen'&&k!=='farm'),IC=null;
+ const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'&&k!=='pen'&&k!=='farm'&&k!=='dock'),IC=null;
  return shStrip()+`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above${S.m&&now()<S.m.end?', which stands empty while you are out there':''}.</p>`+
  B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${bIcon('h.'+k)}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
  `<section><div class="top"><h2>Projects</h2><span class="dim">A way out of the city.</span></div>`+
@@ -2659,7 +2665,7 @@ const REASONS=[['harassment','Bullying or harassment'],['hate','Hate or slurs'],
 /* six groups on the bar; each page still has its own tab id underneath */
 const GROUPS=[['missions','Missions',['missions']],['me','Survivor',['gear']],['camp','Camp',['shelter','fish','market']],['guild','Guild',['guild']],['people','People',['party','people','ranks']],['news','News',['news']]];
 const grpOf=t=>(GROUPS.find(g=>g[2].includes(t))||GROUPS[0])[0],lastIn={};
-function campStrip(){const cur=tab==='shelter'?'shelter.'+shSub:tab,it=[['shelter.build','Buildings'],['shelter.farm','Garden'],['shelter.rig','Ash rig'],['shelter.pen','Pet pen'],...((S.sh.dock|0)>0?[['fish','Dock']]:[]),['market','Market'],...(CAS.invited()?[['shelter.casino','The Last Ledger']]:[])];
+function campStrip(){const cur=tab==='shelter'?'shelter.'+shSub:tab,it=[['shelter.build','Buildings'],['shelter.farm','Garden'],['shelter.rig','Ash rig'],['shelter.pen','Pet pen'],['fish','Fishing'],['market','Market'],...(CAS.invited()?[['shelter.casino','The Last Ledger']]:[])];
  return`<div class="sub">${it.map(([k,l])=>`<button data-a="camp:${k}" aria-current="${k===cur}">${l}${badge('c:'+k)}</button>`).join('')}</div>`}
 function peopleStrip(){return`<div class="sub">${[['party','Party'],['people','Survivors'],['ranks','Ranks']].map(([k,l])=>`<button data-a="tab:${k}" aria-current="${k===tab}">${l}${badge('p:'+k)}</button>`).join('')}</div>`}
 /* ---------- what is ready: badges, the alert bar, and a welcome-back list ---------- */
@@ -2984,7 +2990,7 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/160)),LW=W/u,LH=H/u;
 function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);frame();if($('ocode')&&v)$('ocode').value=v}
 
 const A={
- grp(k){const g=GROUPS.find(x=>x[0]===k);if(!g)return;let t=lastIn[k];if(!t||!g[2].includes(t)||(t==='fish'&&!(S.sh.dock|0)))t=g[2][0];A.tab(t);scrollTo({top:0})},
+ grp(k){const g=GROUPS.find(x=>x[0]===k);if(!g)return;let t=lastIn[k];if(!t||!g[2].includes(t))t=g[2][0];A.tab(t);scrollTo({top:0})},
  camp(k){const[t,sub]=k.split('.');if(sub)shSub=sub;A.tab(t);scrollTo({top:0,behavior:'smooth'})},
  tab(t){tab=t;lastIn[grpOf(t)]=t;frame();if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
  recall(){show('<h2>Call them back?</h2><p style="margin-top:10px">They drop everything and come home with nothing.</p><div class="act"><button class="go" data-a="recall2">Call back</button><button data-a="close">Let them work</button></div>')},
