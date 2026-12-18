@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b35 · 17 Dec 19:45</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b36 · 17 Dec 20:10</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -741,7 +741,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b35 · 17 Dec 19:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b36 · 17 Dec 20:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1015,6 +1015,10 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b36','Your camp, whenever you want it',[
+  'The Shelter tab now shows your own camp up top instead of handing the screen over to whatever mission is running. Everything you have built is standing in it.',
+  'While somebody is actually out there, the camp is shown empty. They are not in two places at once.',
+  'The mission scene has not gone anywhere. It is on the Missions tab, where it was always meant to be, so switching to Shelter is a way of looking at something else while you wait rather than being locked out of your own base.']],
  ['b35','Armor and gadgets have stats now',[
   'Armor trades plate, weight and cover. Heavy armor is worth more power and costs you mission time; light armor is the other way round. A tire plate is 5 weight, a patched hoodie is 1.',
   'Cover is the defensive one: every pip above three adds 2 points to your success chance and takes 8% off an injury. Gear can move success by at most 4 points either way, so it never replaces power.',
@@ -1431,7 +1435,7 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
 shelter(){if(shSub==='rig')return`<div class="sub">${[['build','Buildings'],['rig','Ash rig']].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`+shRig();
  const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'),IC=null;
- return`<div class="sub">${[['build','Buildings'],['rig','Ash rig']].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div><div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above.</p>`+
+ return`<div class="sub">${[['build','Buildings'],['rig','Ash rig']].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div><div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above${S.m&&now()<S.m.end?', which stands empty while you are out there':''}.</p>`+
  B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${bIcon('h.'+k)}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
  `<section><div class="top"><h2>Projects</h2><span class="dim">A way out of the city.</span></div>`+
  Object.keys(VEH).map(k=>{const v=VEH[k],done=veh(k),ready=S.sh[v[2]]>=v[3],can=ready&&S.scrap>=v[4]&&!done;
@@ -2304,7 +2308,7 @@ function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,
  if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
   pframe();return}
- const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,out=m&&now()<m.end,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
+ const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,away=!!(m&&now()<m.end),atCamp=tab==='shelter'&&shSub!=='rig'&&!!S,out=away&&!atCamp,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
  X.clearRect(0,0,W,H);CX.imageSmoothingEnabled=false;const cam=out?0:SC.cam(C.width,tick);SC.paint(CX,C.width,C.height,z,tick,out?off*2:80+cam*.4,{camp:!out});const h=S||(draft?dh():null);
  if(out){const hx=Math.floor(W*.42);let lun=0,hit=false,ex=0;
   if(F){const p=F.ph,sx=hx+(F.ranged?Math.min(52,W-hx-16):28);
@@ -2317,7 +2321,7 @@ function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,
    else{X.fillStyle='#f4f1e2';X.fillRect(hx+31,g-24,2,3);X.fillRect(hx+33,g-21,2,4);X.fillRect(hx+34,g-17,2,4);X.fillRect(hx+32,g-13,2,3)}
    X.fillStyle='#e2523a';X.fillRect(Math.round(ex)+1,g-9,1,1);X.fillRect(Math.round(ex)+4,g-12,1,1)}
   if(S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,Math.floor(tick/2)%2);if(sp)Q.unshift([sp,hx-14,{pet:1,dy:2*(st==='hop'?(tick%4<2?-3:0):st==='flop'?(tick%6<3?0:-4):st==='hover'?-9:0)}])}}
- else{const f=SC.camp(CX,C.width,C.height,tick,campState())/2;if(h){Q.push([hero(h,Math.floor(tick/8)%2,0),f-46]);if(S&&S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,st==='hover'?Math.floor(tick/2)%2:0);if(sp)Q.unshift([sp,f-64,{pet:1,dy:2*(st==='hop'?(tick%8<2?-2:0):st==='flop'?(tick%6<3?0:-3):st==='hover'?-8+(tick%8<4?0:1):0)}])}}}
+ else{const f=SC.camp(CX,C.width,C.height,tick,campState())/2;if(h&&!away){Q.push([hero(h,Math.floor(tick/8)%2,0),f-46]);if(S&&S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,st==='hover'?Math.floor(tick/2)%2:0);if(sp)Q.unshift([sp,f-64,{pet:1,dy:2*(st==='hop'?(tick%8<2?-2:0):st==='flop'?(tick%6<3?0:-3):st==='hover'?-8+(tick%8<4?0:1):0)}])}}}
  const by=(g+2)*2;
  for(const[sp,lx,o]of Q){if(o&&o.pet){const px=Math.round((lx+5)*2);CX.save();CX.globalAlpha=o.a===undefined?1:o.a;CX.translate(px,by+(o.dy||0));CX.scale(o.flip?-1:1,o.belly?-1:1);CX.drawImage(sp,-17,o.belly?0:-26);CX.restore();continue}
   const cx=Math.round((lx+17)*2);if(o&&o.dead){CX.save();CX.globalAlpha=o.a;CX.translate(cx,by-9);CX.rotate(Math.PI/2);CX.drawImage(sp,-34,-84);CX.restore()}else if(o&&o.flip){CX.save();CX.translate(cx,0);CX.scale(-1,1);CX.drawImage(sp,-34,by-84);CX.restore()}else CX.drawImage(sp,cx-34,by-84)}
