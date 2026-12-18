@@ -127,7 +127,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b46 · 18 Dec 01:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b47 · 18 Dec 07:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -984,7 +984,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b46 · 18 Dec 01:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b47 · 18 Dec 07:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1699,6 +1699,8 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b47','One view for the party',[
+  'The Party tab now takes over the big scene at the top: your crew standing around the fire at camp, or walking the road together during an expedition. The second, smaller scene inside the tab is gone.']],
  ['b46','Safer chat, and the fine print',[
   'Tap the ⋯ next to someone’s name in party chat to report a message or block them. Blocking hides their messages and invites from you, and they are not told.',
   'New survivors are asked their birth month and year, just once, to check they are 13 or older. It is not saved anywhere.',
@@ -2370,8 +2372,7 @@ function pbody(){
   <div class="act">${m.id!==me&&S.bag.length?`<button data-a="pgive:${esc(m.id)}">Send gear</button>`:''}${host&&m.id!==me?`<button data-a="phand:${esc(m.id)}">Make leader</button><button data-a="pkick:${esc(m.id)}">Remove</button>`:''}</div></div>`}).join('')}
  ${n<6?`<div class="mate" style="display:grid;place-items:center;border-style:dashed"><p class="dim">${6-n} open spot${6-n>1?'s':''}<br>Share code <b style="color:var(--ink)">${esc(S.party)}</b></p></div>`:''}</div>
  <section><div class="top"><h2>Party expedition</h2><span class="dim">Runs alongside your own missions</span></div>
- ${X&&expOn()?`<canvas id="pscene" width="240" height="50" role="img" aria-label="The party on the road"></canvas>
-   <div class="row">${ic('walkie')}<div><h3>${esc(E[0])}</h3><p class="dim">${esc(E[2])}</p><div class="facts"><span>Back in <b id="ptl2">${dur(X.end-now())}</b></span><span><b>${Math.round(X.ch*100)}%</b> ${tp('success',TIP.exp)}</span><span><b>${X.who.length}</b> went</span></div>${buffHTML(X.cl||{ghost:X.gh|0})}<div class="bar"><i style="width:${clamp(0,100,(now()-X.start)/(X.end-X.start)*100)}%"></i></div>${went(X)?'':'<p class="dim haul">You joined after they left. You are in for the next one.</p>'}</div><div class="act">${host?'<button data-a="pcall">Call it off</button>':''}</div></div>`
+ ${X&&expOn()?`<div class="row">${ic('walkie')}<div><h3>${esc(E[0])}</h3><p class="dim">${esc(E[2])}</p><div class="facts"><span>Back in <b id="ptl2">${dur(X.end-now())}</b></span><span><b>${Math.round(X.ch*100)}%</b> ${tp('success',TIP.exp)}</span><span><b>${X.who.length}</b> went</span></div>${buffHTML(X.cl||{ghost:X.gh|0})}<div class="bar"><i style="width:${clamp(0,100,(now()-X.start)/(X.end-X.start)*100)}%"></i></div>${went(X)?'':'<p class="dim haul">You joined after they left. You are in for the next one.</p>'}</div><div class="act">${host?'<button data-a="pcall">Call it off</button>':''}</div></div>`
   :host?`<p class="dim" style="margin-bottom:10px">You lead. Pick one and all ${n} of you go — whether they are online or not. Their share waits for them.</p>${buffHTML(PB_)?`<div class="row" style="padding:10px 0"><div><h3>What this party brings</h3>${buffHTML(PB_)}</div></div>`:''}
    ${EXP.map((e,i)=>{const ch=Math.round(clamp(.35,.97,.62+.06*n-.08*i+GB.ch)*100);return`<div class="row">${ic(['xbow','sawn','saw'][i])}<div><h3>${e[0]}</h3><p class="dim">${e[2]}</p><div class="facts"><span><b>${dur(e[1]*6e4*(1-gc))}</b></span><span><b class="${ch>=70?'up':ch<50?'down':''}">${ch}%</b> ${tp('success',TIP.exp)} with ${n}</span><span>about <b>${fmt(expReward(e[1],e[3]*PK).xp)}</b> XP each</span></div></div><div class="act"><button class="go" data-a="plaunch:${i}">Send everyone</button></div></div>`}).join('')}`
   :`<div class="row"><div><h3>Waiting on ${esc(lead?lead.name:'the leader')}</h3><p class="dim">${hostAway()?'The leader has not been seen for over a day. Anyone can pick up the map.':'The leader picks the next expedition. You go automatically, and your share waits for you.'}</p></div><div class="act">${hostAway()?'<button class="go" data-a="plead">Take the lead</button>':''}</div></div>`}
@@ -3217,6 +3218,7 @@ function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,
  if(tab==='shelter'&&shSub==='pen'&&S){X.clearRect(0,0,LO.width,LO.height);penScene(CX,C.width,C.height);pframe();return}
  if(tab==='shelter'&&shSub==='casino'&&S&&CAS.invited()){X.clearRect(0,0,LO.width,LO.height);CAS.scene(CX,C.width,C.height);pframe();return}
  if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
+ if(tab==='party'&&S&&P){X.clearRect(0,0,LO.width,LO.height);partyScene();return}
  if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
   pframe();return}
@@ -3240,6 +3242,15 @@ function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,
  SC.weather(CX,C.width,C.height,z,tick);CX.drawImage(LO,0,0,C.width,C.height);
  pframe()}
 let poff=0;
+/* the Party tab owns the scene at the top: the crew on the road during an expedition, otherwise standing around camp */
+function partyScene(){const W=C.width,H=C.height,by=H-24-84;CX.imageSmoothingEnabled=false;
+ if(expOn()){if(!still.matches)poff+=1.8;const z=PEZ[P.exp.i]??3,ids=(P.exp.who||[]).filter(id=>seen['p:'+id]).slice(0,6);SC.paint(CX,W,H,z,tick,poff,{});
+  const gap=Math.min(84,Math.floor((W-152)/Math.max(1,ids.length))),x0=Math.floor((W+gap*(ids.length-1))/2)-34;
+  ids.forEach((id,k)=>CX.drawImage(hero(seen['p:'+id],(Math.floor(tick/2)+k)%6,1),x0-gap*k,by));SC.weather(CX,W,H,z,tick);return}
+ SC.paint(CX,W,H,0,tick,80,{camp:true});const f=SC.camp(CX,W,H,tick,campState());
+ const ids=PM.map(m=>m.id).filter(id=>seen['p:'+id]).slice(0,6),n=Math.max(1,ids.length),gap=Math.min(78,Math.floor((W-120)/n)),x0=Math.floor(f-gap*(n-1)/2)-34;
+ ids.forEach((id,k)=>{const sp=hero(seen['p:'+id],Math.floor((tick+k*5)/8)%2,0),px=x0+gap*k;if(k%2){CX.save();CX.translate(px+68,0);CX.scale(-1,1);CX.drawImage(sp,0,by);CX.restore()}else CX.drawImage(sp,px,by)});
+ SC.weather(CX,W,H,0,tick)}
 function pframe(){const c=$('pscene');if(!c||!P||!expOn())return;const sc=c.clientWidth>560?2:1.5,W=Math.max(160,Math.ceil(c.clientWidth/sc/2)*2),H=124;if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;c.style.height=Math.round(H*sc)+'px';
  const x=c.getContext('2d'),z=PEZ[P.exp.i]??3,ids=(P.exp.who||[]).filter(id=>seen['p:'+id]).slice(0,6);if(!still.matches)poff+=1.8;x.imageSmoothingEnabled=false;SC.paint(x,W,H,z,tick,poff,{});
  const gap=Math.min(40,Math.floor((W-76)/Math.max(1,ids.length))),x0=Math.floor((W-gap*(ids.length-1))/2)-34;
