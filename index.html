@@ -49,11 +49,15 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b32 · 17 Dec 18:05</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b33 · 17 Dec 18:50</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
 <style>
+
+.sub{display:flex;gap:2px;margin:0 0 16px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.sub button{background:none;box-shadow:none;padding:9px 14px;color:var(--dim);min-height:40px;margin-bottom:-2px}
+.sub button[aria-current="true"]{color:var(--ink);box-shadow:inset 0 -3px var(--red)}
 .note{padding:14px 0;border-top:1px solid var(--line)}.note:first-of-type{border-top:0}.note h3{display:flex;align-items:center;gap:8px;margin-bottom:6px}.note h3 .dim{margin-left:auto;font:400 13px var(--ui)}.note ul{margin:0;padding-left:19px}.note li{color:var(--dim);margin:5px 0;line-height:1.5}
 nav{background:var(--lift);position:sticky;top:0;z-index:3}nav .wrap{display:flex;overflow-x:auto;padding-inline:4px}
 nav button{flex:1 0 auto;background:none;box-shadow:none;color:var(--dim);padding-inline:11px;min-height:50px}nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 -4px var(--red)}
@@ -293,7 +297,7 @@ const SH={rig:['Salvage rig','Makes scrap all the time, even while you are gone'
  beacon:['Signal beacon','Sweeps the band for the good stuff. Better loot everywhere',l=>'+'+(l*.4).toFixed(1)+'% rare odds',200],
  wall:['Barricades','Fewer losses when raiders come, and better odds of driving them off',l=>'+'+(l*9)+' defence',130],
 
- mine:['Ash miner','Eats your scrap and mines $ASH with it. Makes no scrap of its own',l=>'chews through '+fmt(mineRate(l))+' scrap an hour, up to '+fmt(mineRate(l)*mineCapH(l)),900],
+ mine:['Ash rig','Runs on time alone and turns out $ASH. Takes no scrap to run',l=>ashRate(l).toFixed(2)+' $ASH an hour, tray holds '+(ashRate(l)*ashCapH(l)).toFixed(2),900],
  press:['Scrap press','Squeezes more out of everything you bring home',l=>'+'+(l*4)+'% scrap',110],
  dock:['Fishing dock','Planks out over the flooded lot. Comes with a rod nobody wanted',l=>(8+l*2)+' casts, '+(8+l*2)+' an hour, +'+(l*12)+'% a catch',150]};
 const MAXU=25;
@@ -714,7 +718,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b32 · 17 Dec 18:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b33 · 17 Dec 18:50';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -759,7 +763,8 @@ function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefin
 const dLim=()=>S.sh.tower>=5?2:1;
 const daily=()=>{const lv=S.lv,q=Math.max(1,Math.round(Math.pow(lv,1.9)));return{name:OPS[Math.abs(hash(day()))%OPS.length],min:10,need:Math.round(9+lv*11),xp:60+q*9,scrap:40+Math.round(q*2.4),z:Math.abs(hash(day()+'z'))%Z.length}};
 const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upgrade any gear once',1]];
-function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.rod==null)S.rod=S.sh.dock?0:-1;if(S.fbest==null)S.fbest={};
+function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
+ if(S.rod==null)S.rod=S.sh.dock?0:-1;if(S.fbest==null)S.fbest={};
  if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
 const trader=()=>{const r=rng(hash(day()+S.cid));return[0,1,2].map(i=>{const it=loot(r,S.d.tl,.06,i===2?2:1);it.i='t'+i;return{it,cost:Math.round(20+base(it)*(4+it.r*1.5))}})};
 
@@ -972,6 +977,11 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b33','The rig runs on time, not on your scrap',[
+  'The ash rig no longer eats scrap. It makes $ASH on its own, just by being switched on, and you come back and empty the tray. The rate is what it worked out to before: 0.42 an hour at level one, and another 0.18 for every level after.',
+  'It has moved out of the Market and out of the building list into its own page. Shelter now has two tabs across the top, Buildings and Ash rig.',
+  'You can watch it work. The flywheel turns, the pistons go, ash comes off the crucible and the tray fills up in front of you, with a countdown to the next whole $ASH.',
+  'Scrap still matters: it is what you spend to build the rig up. The old price doubling is gone, because there is no longer a price. Your clock was reset once on the way over, so nothing banked under the old rules.']],
  ['b32','The dock on a wide screen',[
   'On a desktop the scene is short and wide, and the angler was being drawn off the top of it with the rod tip somewhere above the page. The whole pier now sizes itself to the space it has.',
   'The caption over the water was scaled to the scene rather than the screen, so on a big monitor it came out enormous. Capped.',
@@ -1267,6 +1277,87 @@ function fishScene(x,W,H){
   G.st==='bite'?'NOW':G.st==='fight'?(still.matches?'Reeling it in':'Hold to reel · let go to give line'):'Tap to cast again';
  if(msg){const fp=clamp(1,4,Math.round(W/340));tiny(x,msg.toUpperCase(),W/2,Math.round(2.5*u*Math.min(1,150/LW)),fp,G.st==='bite'?'#f0b43c':'#cfd3c6')}}
 
+/* ---------- the ash rig: runs on time, not on scrap ---------- */
+const ashRate=l=>l?(60+45*l)/250:0,ashCapH=l=>6+l;   /* $ASH an hour, and hours it can bank */
+function ashPool(){const l=S.sh.mine|0;if(!l)return 0;
+ return Math.min(ashCapH(l),Math.max(0,now()-(S.mineT||now()))/36e5)*ashRate(l)}
+const ashFull=()=>ashCapH(S.sh.mine|0)*ashRate(S.sh.mine|0);
+const ashPerMin=l=>ashRate(l)/60;
+function ashEvery(l){const r=ashRate(l);return r?dur(36e5/r):'—'}
+const hms=ms=>{ms=Math.max(0,Math.round(ms/1000));const h=ms/3600|0,m=ms%3600/60|0,sx=ms%60;
+ return (h?h+'h ':'')+(h||m?m+'m ':'')+sx+'s'};
+function ashNextMs(){const l=S.sh.mine|0,r=ashRate(l),p=ashPool();
+ return !r||p>=ashFull()?0:(1-(p%1))/r*36e5}
+let shSub='build';
+
+function shRig(){const l=S.sh.mine|0;
+ if(!l)return`<section><div class="top"><h2>No rig yet</h2></div>
+  <div class="row">${bIcon('h.mine')}<div><h3>Ash rig</h3><p class="dim">A stack of salvaged boards and a motor that will not die. It runs on nothing but time and turns out $ASH while you are away. It takes no scrap to run.</p>
+  <div class="facts"><span>Level 1 makes <b>${ashRate(1).toFixed(2)} an hour</b></span><span>Costs <b>${fmt(SH.mine[3])}</b> scrap</span></div></div>
+  <div class="act"><button class="go" data-a="sh:mine" ${S.scrap<shCost('mine')?'disabled':''}>Build it, ${fmt(shCost('mine'))} scrap</button></div></div></section>`;
+ const pool=ashPool(),cap=ashFull(),c=shCost('mine'),pct=Math.min(100,pool/cap*100);
+ return`<section><div class="top"><h2>${tp('Ash rig',TIP.mine)}</h2><span class="dim">Level ${l}</span></div>
+ <div class="row">${bIcon('h.mine')}<div>
+  <h3><span id="ashnum">${pool.toFixed(3)}</span> $ASH in the tray</h3>
+  <p class="dim" id="ashsub">${pool>=cap?'The tray is full. Nothing more goes in until you empty it.':'Next whole one in <b id="ashnx">'+hms(ashNextMs())+'</b>. The tray holds '+cap.toFixed(2)+', about '+ashCapH(l)+' hours of it.'}</p>
+  <div class="bar x" style="margin:8px 0 6px"><i id="ashbar" style="width:${pct}%"></i></div>
+  <div class="facts"><span><b>${ashRate(l).toFixed(2)}</b> an hour</span><span><b>${ashPerMin(l).toFixed(3)}</b> a minute</span><span>one every <b>${ashEvery(l)}</b></span></div></div>
+  <div class="act"><button class="go" id="ashget" data-a="mine" ${pool<1?'disabled':''}>${pool<1?'Nothing yet':'Collect '+Math.floor(pool)}</button></div></div>
+ <div class="row"><div><h3>Build it up</h3><p class="dim">Every level adds 0.18 $ASH an hour and another hour of tray.</p>
+  <div class="facts"><span>Now <b>${ashRate(l).toFixed(2)}/h</b>, tray ${cap.toFixed(2)}</span>${l<MAXU?`<span>Next <b class="up">${ashRate(l+1).toFixed(2)}/h</b>, tray ${(ashCapH(l+1)*ashRate(l+1)).toFixed(2)}</span>`:''}</div></div>
+  <div class="act"><button data-a="sh:mine" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Upgrade, '+fmt(c)+' scrap'}</button></div></div>
+ <div class="row"><div><h3>Since you started</h3><p class="dim">${fmt(S.mined|0)} $ASH out of this rig, all told. It costs you nothing to run but the time it sits there.</p></div></div></section>`}
+
+/* the shed, with something actually turning in it */
+function rigScene(x,W,H){
+ const u=Math.max(2,Math.round(Math.min(W/150,H/95))),LW=W/u,LH=H/u,T=still.matches?0:tick*1.4;
+ const l=S.sh.mine|0,on=l>0,pool=on?ashPool():0,cap=on?ashFull():1,fill=Math.min(1,pool/cap);
+ x.imageSmoothingEnabled=false;
+ const F=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a*u),Math.round(b*u),Math.max(1,Math.round(w*u)),Math.max(1,Math.round(h*u)))};
+ const AL=(v,fn)=>{x.globalAlpha=v;fn();x.globalAlpha=1};
+ const fl=Math.round(LH*.84),K=Math.max(1,Math.min(2.6,LH/40));
+ /* the shed */
+ F(0,0,LW,LH,'#15110f');
+ for(let i=0;i<LW;i+=7)F(i,0,6,fl,(i/7|0)%2?'#1b1613':'#1e1815');
+ for(let j=4;j<fl;j+=5)F(0,j,LW,1,'#171310');
+ F(0,fl,LW,LH-fl,'#20201c');F(0,fl,LW,1,'#2c2b24');
+ for(let i=0;i<LW;i+=11)F(i+(i%3),fl+3,8,1,'#191915');
+ /* machine, anchored on the floor and sized to the room */
+ const MW=44,bx=Math.round(LW*.46-MW*K/2),by=fl;
+ const G=(a,b,w,h,c)=>F(bx+a*K,by+b*K,w*K,h*K,c);
+ /* a lamp over the works */
+ const lx=bx+18*K+Math.sin(T/40)*1.5,lh=Math.max(2,by-30*K);
+ F(lx,0,1,lh,'#2b2b26');F(lx-3,lh,7,3,'#4a4a40');F(lx-2,lh+3,5,2,on?'#ffd98a':'#3a3a33');
+ if(on)AL(.06,()=>{for(let r=1;r<8;r++)F(lx-3-r*3,lh+3,7+r*6,3+r*4,'#f0b43c')});
+ G(-5,-4,MW+6,4,'#30302a');G(-5,-5,MW+6,1,'#44443a');
+ G(0,-28,5,24,'#3a3a32');G(MW-7,-28,5,24,'#3a3a32');G(0,-30,MW-2,3,'#44443c');G(0,-30,MW-2,1,'#55554a');
+ /* flywheel */
+ const cx2=bx+11*K,cy2=by-16*K,R=8*K,a2=T/5;
+ for(let d=0;d<360;d+=6){const r2=d*Math.PI/180;F(cx2+Math.cos(r2)*R,cy2+Math.sin(r2)*R,1.6*K,1.6*K,'#555046')}
+ for(let d=0;d<360;d+=6){const r2=d*Math.PI/180;F(cx2+Math.cos(r2)*(R-1.6*K),cy2+Math.sin(r2)*(R-1.6*K),1.2*K,1.2*K,'#2a2721')}
+ for(let k=0;k<4;k++){const r2=a2+k*Math.PI/2;for(let q=0;q<R-1.4*K;q+=.6)F(cx2+Math.cos(r2)*q,cy2+Math.sin(r2)*q,1.1*K,1.1*K,on?'#7a7263':'#3d3a34')}
+ F(cx2-1.2*K,cy2-1.2*K,2.6*K,2.6*K,'#8a8273');
+ /* belt over to the pistons */
+ AL(.85,()=>{for(let q=0;q<=22;q++){const t=q/22;F(cx2+R*.5+t*18*K,cy2-R*.75+Math.sin(t*3+a2)*.5*K,1.1*K,1.1*K,'#2c2922')}});
+ const np=Math.min(3,1+Math.floor(l/4));
+ for(let k=0;k<np;k++){const px2=20+k*8,ph=on?Math.sin(a2*1.6+k*2.1)*3:0;
+  G(px2,-29,4,11+ph,'#4a4a40');G(px2,-18+ph,4,4,'#6b6558');G(px2+1.3,-14+ph,1.4,11-ph,'#3a3a32')}
+ /* crucible */
+ G(7,-7,15,7,'#2a241f');G(8,-8,13,1,on?'#d9492f':'#3a332c');
+ if(on){AL(.5,()=>G(8,-7,13,2,'#8a3a22'));
+  for(let e=0;e<8;e++){const p=((T*.8+e*31)%80)/80;
+   AL((1-p)*.7,()=>F(bx+(9+Math.sin((p*4+e)*1.6)*5)*K,by-(9+p*26)*K,1.2*K,1.2*K,p<.5?'#f0b43c':'#6b6558'))}}
+ /* the tray */
+ const TW2=20*K,tx=Math.min(LW-TW2-3,bx+MW*K+5*K),ty=fl-18*K;
+ F(tx,ty,TW2,18*K,'#241f1b');F(tx+1*K,ty+1*K,TW2-2*K,16*K,'#15120f');
+ const fh=Math.round(16*K*fill);
+ if(fh>0){F(tx+1*K,ty+17*K-fh,TW2-2*K,fh,'#c89a3c');F(tx+1*K,ty+17*K-fh,TW2-2*K,1*K,'#f0d28a')}
+ F(tx-1,ty+18*K,TW2+2,2*K,'#2e2822');
+ const fp=clamp(1,4,Math.round(W/300));
+ tiny(x,(on?pool.toFixed(3):'0.000')+' $ASH',(tx+TW2/2)*u,(ty-7*K)*u,fp,fill>=1?'#f0b43c':'#cfd3c6');
+ if(!on)tiny(x,'NO RIG YET',LW/2*u,Math.round(LH*.1)*u,fp,'#79806f');
+ else if(fill>=1)tiny(x,'TRAY FULL',LW/2*u,Math.round(LH*.1)*u,fp,'#f0b43c')}
+
 const V={
  fish(){return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
@@ -1289,8 +1380,9 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
-shelter(){const p=pool(),B=Object.keys(SH),IC=null;
- return`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above.</p>`+
+shelter(){if(shSub==='rig')return`<div class="sub">${[['build','Buildings'],['rig','Ash rig']].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`+shRig();
+ const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'),IC=null;
+ return`<div class="sub">${[['build','Buildings'],['rig','Ash rig']].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div><div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above.</p>`+
  B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${bIcon('h.'+k)}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
  `<section><div class="top"><h2>Projects</h2><span class="dim">A way out of the city.</span></div>`+
  Object.keys(VEH).map(k=>{const v=VEH[k],done=veh(k),ready=S.sh[v[2]]>=v[3],can=ready&&S.scrap>=v[4]&&!done;
@@ -1316,12 +1408,7 @@ market(){const gear=Object.keys(CRATE).filter(k=>!CRATE[k].ash),cos=Object.keys(
   const odds=c.ash?'':c.o.map((p,i)=>p?`<span style="color:${RAR[i][1]}">${RAR[i][0]} ${Math.round(p*100)}%</span>`:'').filter(Boolean).join(' · ');
   return `<div class="row">${crIcon(k)}<div><h3>${c.n}</h3><p class="dim">${c.d}</p><div class="facts"><span><b>${price}</b></span>${c.ash?`<span>${tp(pool.length+' you have not got',TIP.crdup)}</span>`:`<span>${tp('odds',TIP.crodds)} ${odds}</span>`}${out?'<span class="down">Taken already</span>':''}</div></div><div class="act"><button class="${can?'go':''}" data-a="buyc:${k}" ${can?'':'disabled'}>${out?(c.lim==='day'?'Back tomorrow':'Back next week'):empty?'You own it all':poor?'Not enough':'Open it'}</button></div></div>`};
 
- const l=S.sh.mine|0,hop=minePool(),pr=ashPrice(),can=l&&Math.floor(Math.min(hop,S.scrap)/pr)>=1;
- const ready=Math.min(hop,S.scrap),mk=Math.floor(ready/pr);
- const mine=l?`<section><div class="top"><h2>${tp('Ash miner',TIP.mine)}</h2><span class="dim">Level ${l}</span></div>
-  <div class="row">${ic('geiger')}<div><h3>Ready to turn ${fmt(ready)} of your scrap into ${fmt(mk)} $ASH</h3><p class="dim">It spends your scrap, it does not make any. ${hop>=mineCapH(l)*mineRate(l)?'It has been idle long enough to get through its full '+fmt(mineCapH(l)*mineRate(l))+'.':'It can work through '+fmt(mineRate(l))+' an hour while you are away, up to '+fmt(mineCapH(l)*mineRate(l))+'.'}</p><div class="facts"><span><b>${fmt(pr)}</b> scrap per $ASH</span><span>${tp('doubles',TIP.halve)} in <b>${mineNext()}</b> more</span><span>You hold <b>${fmt(S.scrap)}</b> scrap</span></div></div><div class="act"><button class="${can?'go':''}" data-a="mine" ${can?'':'disabled'}>${can?'Spend '+fmt(mk*pr)+' scrap':S.scrap<pr?'Not enough scrap':'Nothing to grind yet'}</button></div></div></section>`
-  :`<section><div class="top"><h2>${tp('No ash miner yet',TIP.mine)}</h2></div><p class="dim">Build the ash miner in the shelter, 900 scrap, and it will turn your spare scrap into $ASH. It is the one below the salvage rig, and it is the opposite of it: the salvage rig makes scrap, the ash miner spends it.</p></section>`;
- return mine+`<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
+ return `<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
  <p class="dim" style="margin-bottom:10px">Gear crates take scrap. Everything in them is made for your level, so none of it lets you skip ahead, and the odds below are the real ones.</p>
  ${gear.map(row).join('')}</section>
  <section><div class="top"><h2>The Broker</h2></div>
@@ -1458,6 +1545,12 @@ function clock(){if(!S)return;
  if($('hl')){if(!hurt())draw();else $('hl').textContent=dur(S.hurt-now())}
  const r=$('rig');if(r){const p=pool(),s='Collect '+fmt(p)+' scrap';if(r.textContent!==s){r.textContent=s;r.disabled=!p;r.classList.toggle('go',!!p)}}
  if($('reset')){const d=new Date();d.setHours(24,0,0,0);$('reset').textContent=dur(d-now())}
+ if(tab==='shelter'&&shSub==='rig'&&$('ashnum')){const p=ashPool(),cp=ashFull();
+  $('ashnum').textContent=p.toFixed(3);
+  const bb=$('ashbar');if(bb)bb.style.width=Math.min(100,p/cp*100)+'%';
+  const nx=$('ashnx');if(nx)nx.textContent=hms(ashNextMs());
+  const g=$('ashget');if(g){g.textContent=p<1?'Nothing yet':'Collect '+Math.floor(p);g.disabled=p<1}
+  const sb=$('ashsub');if(sb&&p>=cp&&sb.textContent[0]!=='T')sb.textContent='The tray is full. Nothing more goes in until you empty it.'}
  if(tab==='fish'&&$('fcn')){const p=Math.floor(fishPool()),cap=fishCap();
   $('fcn').textContent='Casts '+p+' of '+cap;
   const n=$('fnx');if(n)n.textContent=p<cap?'One more in '+dur(fishNext())+'. The dock holds '+cap+'.':'The dock is full. Go and use them.';
@@ -1726,11 +1819,10 @@ const A={
  up(i){const it=find(i);if(!it||it.u>=capU())return;const c=upCost(it);if(S.scrap<c)return;S.scrap-=c;it.u++;S.d.ups++;commit()},
 
 
- mine(){const l=S.sh.mine|0;if(!l)return;const pr=ashPrice(),hop=minePool(),got=Math.floor(Math.min(hop,S.scrap)/pr);
-  if(got<1)return;const spent=got*pr;
-  S.scrap-=spent;S.ash=(S.ash|0)+got;S.mined=(S.mined|0)+got;
-  S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-mineCapH(l)*36e5)+spent/mineRate(l)*36e5);
-  commit();toast('+'+got+' $ASH for '+fmt(spent)+' scrap.')},
+ mine(){const l=S.sh.mine|0;if(!l)return;const got=Math.floor(ashPool());if(got<1)return;
+  S.ash=(S.ash|0)+got;S.mined=(S.mined|0)+got;
+  S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-ashCapH(l)*36e5)+got/ashRate(l)*36e5);
+  commit();toast('+'+got+' $ASH out of the rig.')},
  fcast(){fishCast()},
  fsell(){const r=FG.res;if(!r||!r.f)return;S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('fish',r.f,r.w,r.q,r.pay,'sell');
   FG.res={lost:1,title:'Sold',sub:r.f[0]+' went for '+fmt(r.pay)+' scrap.'};fishReset();commit();drawFishPanel();
@@ -1739,6 +1831,7 @@ const A={
   FG.res={lost:1,title:'Kept',sub:r.f[0]+', '+r.w+' kg, on the slab.'};fishReset();commit();drawFishPanel();
   if($('dlg').open)$('dlg').close();toast(r.f[0]+' kept, '+r.w+' kg.')},
  fagain(){if($('dlg').open)$('dlg').close();fishCast()},
+ shtab(k){shSub=k;draw();frame()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
 
  async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
@@ -2156,7 +2249,8 @@ function clash(m){if(still.matches)return null;const ph=tick%CY;if(ph<70)return 
  return{ph,reg,kind:reg===3?(r()<.7?2:0):r()<.6?0:1,ranged:!!(S.eq.w&&RANGED[S.eq.w.b])}}
 const husk=reg=>({look:{sex:'m',skin:5+reg,hair:[0,0,5,0][reg],coat:[1,0,7,2][reg],style:['bald','buzz','bald','buzz'][reg],face:'none'},cls:'husk',eq:{}}),whites=new WeakMap();
 const whiteOf=sp=>{let w=whites.get(sp);if(!w){w=cv(sp.width,sp.height);const x=w.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#f4f1e2';x.fillRect(0,0,w.width,w.height);whites.set(sp,w)}return w};
-function frame(){if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
+function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,LO.height);rigScene(CX,C.width,C.height);pframe();return}
+ if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
  if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
   pframe();return}
@@ -2199,6 +2293,8 @@ const ro=new ResizeObserver(size);ro.observe(C);
 let last=0,flast=0;const loop=t=>{
  if(tab==='fish'&&S&&(S.sh.dock|0)>0){const dt=Math.min(.05,(t-flast)/1000||0);flast=t;try{fishStep(dt)}catch(e){console.warn('fish',e)}
   if(t-last>33){last=t;tick++;frame()}}
+ else if(tab==='shelter'&&shSub==='rig'&&S){flast=t;if(t-last>50){last=t;tick++;frame();
+   const n=$('ashnum');if(n){const p=ashPool();n.textContent=p.toFixed(3);const bb=$('ashbar');if(bb)bb.style.width=Math.min(100,p/ashFull()*100)+'%'}}}
  else{flast=t;if(t-last>80&&!still.matches){last=t;tick++;frame()}}
  requestAnimationFrame(loop)};requestAnimationFrame(loop);
 C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0)||$('dlg').open)return;e.preventDefault();
