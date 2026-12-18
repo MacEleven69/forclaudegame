@@ -124,7 +124,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b42 · 17 Dec 23:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b43 · 18 Dec 00:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -496,20 +496,23 @@ function heroR(h,f,walk){
    P(ox+i+dx,oy+j,rel<sh||(!on(i,j+1)&&o.under!==0)?d:col)}}};
  const OUT={none:{c:COAT[L.coat],p:'#3c3c50',b:'#201a1c',sl:1},hoodie:{c:'#7c9434',p:'#6a5a34',b:'#201a1c',sl:1},biker:{c:'#2c2c38',p:'#242430',b:'#141218',sl:1},vest:{c:'#5c50d8',p:'#34304c',b:'#141218',sl:0},haz:{c:'#e0b820',p:'#e0b820',b:'#2c2c38',sl:1},tire:{c:'#34343e',p:'#6a4a2c',b:'#201a1c',sl:0},pads:{c:'#d43c3c',p:'#e8e4d4',b:'#201a1c',sl:0}}[ar||'none'];
  const co=OUT.c,cd=dk(co),pa=OUT.p,pd=dk(pa),bo=OUT.b,trim=arR>=3?RARC[arR]:null;
- const st=walk?[5,3,0,-5,-3,0][f%6]:0,bob=walk?(f%3===1?1:0):(f%2?1:0),Y=bob,sw=walk?[-2,-1,0,2,1,0][f%6]:0;
+ /* a six-frame stride, facing right. Per leg: knee and ankle offsets from the hip, and how far the foot is off the ground.
+   contact, down, mid-stance, push-off, lift, swing through. The far leg runs half a cycle behind. */
+ const GAIT=[[3,6,0],[2,3,0],[0,0,0],[-2,-4,0],[0,-4,3],[3,1,2]];
+ const st=0,bob=walk?[0,1,0,0,1,0][f%6]:(f%2?1:0),Y=bob,sw=walk?[-2,-1,0,2,1,0][f%6]:0;
  /* ---- behind the body ---- */
  if(cls==='scav'){part(16,37+Y,[".#########.","###########","###########","###########","###########","###########","###########","###########","###########","###########","###########","###########","###########",".#########."],'#8a6430');B(17,43+Y,9,1,K);B(19,46+Y,5,4,'#6a4a20');B(19,46+Y,5,1,'#b48c4c');P(21,48+Y,'#e8c060');part(15,33+Y,[".##########.","############","############",".##########."],'#7c9434');B(18,33+Y,1,4,K);B(23,33+Y,1,4,K)}
  if(cls==='sig'){part(17,37+Y,["#########","#########","#########","#########","#########","#########","#########","#########","#########","#########","#########","#########"],'#5a6a6c');B(19,39+Y,5,3,K);P(20,40+Y,'#5cf08c');P(22,40+Y,'#5cf08c');B(19,45+Y,5,1,K);B(19,47+Y,5,1,K);B(18,14+Y,1,23,'#b8bcc8');B(17,12+Y,3,2,'#f04c3c')}
  if(cls==='med'){part(14,47+Y,[".########.","##########","##########","##########","##########","##########","##########",".########."],'#ece8d8');B(18,49+Y,2,5,'#d43c3c');B(17,51+Y,4,1,'#d43c3c')}
  if(ar==='hoodie'||cls==='ghost'){part(25,29+Y,["..########..",".##########.","############","############","############",".##########."],cls==='ghost'?'#34343e':dk(co,.8))}
- if(FY){const wg='#bff0e4',wd='#7fd0c0';part(9,24+Y+(f%2),["....########","..##########",".###########","############","############","############",".###########","..##########","...#########","....########",".....#######"],wg,{dark:wd,sh:.3,under:0});part(12,36+Y,["..########",".#########","##########","##########","##########",".#########","..########","...#######","....######"],wg,{dark:wd,sh:.3,under:0});B(13,28+Y+(f%2),7,1,wd);B(15,31+Y+(f%2),5,1,wd);B(15,39+Y,6,1,wd);P(12,27+Y,'#ffffff');P(14,38+Y,'#ffffff')}
+  if(FY){const wg='#bff0e4',wd='#7fd0c0';part(14,21+Y+(f%2),["....########","..##########",".###########","############","############","############",".###########","..##########","...#########","....########",".....#######"],wg,{dark:wd,sh:.3,under:0});part(16,32+Y,["..########",".#########","##########","##########","##########",".#########","..########","...#######","....######"],wg,{dark:wd,sh:.3,under:0});B(18,25+Y+(f%2),7,1,wd);B(20,28+Y+(f%2),5,1,wd);B(19,35+Y,6,1,wd);P(17,24+Y,'#ffffff');P(18,34+Y,'#ffffff')}
  /* back arm */
  const bare=(FY&&!ar)||!OUT.sl,armC=bare?sk:co,armD=bare?skd:cd;
- part(23+(F?1:0),37+Y,["..##",".###","####","####","####","####","####","####","####","####","####","####","####","####","####","####","####",".###"],armD,{sh:1,dark:bare?skd:dk(armD,.85),dx:j=>-Math.round(sw*j/17)});B(24+(F?1:0)-sw,55+Y,3,3,skd);
+ part(24+(F?1:0),36+Y,["..##",".###","####","####","####","####","####","####","####","####","####","####","####","####","####","####","####","####",".###"],armD,{sh:.75,dark:bare?skd:dk(armD,.85),dx:j=>-Math.round(sw*j/18)});B(25+(F?1:0)-sw,55+Y,3,3,skd);
  /* ---- legs ---- */
  if(FY){/* nothing under the dress but legs */}
  const LEG=["#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####","#####"];if(!FY||ar==='haz'){B(31,54,6,3,pd);B(33,57,1,1,pd)}
- const leg=(ox,off,back)=>{const dx=j=>Math.round(off*j/25),lift=(walk&&((back&&f%6===1)||(!back&&f%6===4)))?1:0,rows=LEG.slice(0,26-lift),C=back?pd:pa,D=back?dk(pd,.8):pd;
+ const leg=(ox,pose,back)=>{const[kx,ax,lift]=pose,dx=j=>j<=12?Math.round(kx*j/12):Math.round(kx+(ax-kx)*(j-12)/Math.max(1,13-lift)),rows=LEG.slice(0,26-lift),C=back?pd:pa,D=back?dk(pd,.8):pd;
   if(FY&&ar!=='haz'){part(ox,54,rows,back?skd:sk,{dx,dark:skd,sh:back?1:.3});const bx=ox+dx(25)-1;B(bx,80-lift,7,4-0,back?skd:sk);B(bx,83-lift,7,1,skd);P(bx+6,81-lift,sk);return}
   part(ox,54,rows,C,{dx,dark:D,sh:back?1:.34});
   if(ar==='vest'){for(let j=12;j<19;j++){B(ox+dx(j),54+j,5,1,back?'#201c30':'#34304c')}B(ox+dx(12),66,5,1,K);B(ox+1+dx(14),68,3,1,'#8c84e8')}
@@ -517,7 +520,7 @@ function heroR(h,f,walk){
   if(ar==='haz'){B(ox+dx(20),74,5,1,K)}
   if(ar==='hoodie'||ar==='tire'){B(ox+dx(9),63,2,4,D);B(ox+dx(9),63,2,1,K)}
   const bx=ox+dx(25)-2,by=80-lift;part(bx,by,["..#####.","########","########","########"],back?dk(bo,.8):bo,{sh:back?1:.3,under:0});B(bx,by+3,8,1,K);if(!back)P(bx+6,by+1,lt(bo,.3));if(ar==='biker'||ar==='vest'){B(bx+2,by-5,5,5,back?dk(bo,.8):bo);B(bx+2,by-5,5,1,K)}if(F&&!ar){B(bx+1,by+2,2,2,K);B(bx+2,by-6,5,6,back?dk(bo,.8):bo);B(bx+2,by-6,5,1,K)}};
- leg(28,walk?-st:-2,1);leg(35,walk?st:2,0);
+ leg(28,walk?GAIT[(f+3)%6]:[-1,-2,0],1);leg(35,walk?GAIT[f%6]:[1,2,0],0);
  /* ---- torso ---- */
  const TR=F?TF:TM,T=(a,b,w,e,col)=>B(26+a,34+Y+b,w,e,col),t=(a,b,col)=>P(26+a,34+Y+b,col);
  const bulky=ar==='haz'||ar==='hoodie'||ar==='biker'||!ar;
@@ -977,7 +980,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b42 · 17 Dec 23:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b43 · 18 Dec 00:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1666,6 +1669,11 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b43','A better walk',[
+  'Survivors walk properly now: knees bend, a foot lifts and swings through, and the body dips on each step, instead of the legs sliding back and forth like scissors.',
+  'The arm on the far side sits in the shoulder instead of hanging off on its own, which was most noticeable on women in armor.',
+  'Fairy wings grow out of the shoulder blades instead of floating behind, and show over a backpack.',
+  'Fishing: when the scene is short, the reel bars get slimmer and the fish on your line always stays above them where you can see it.']],
  ['b42','Fixed: gear in the post',[
   'Gear sent to a friend could be taken more than once, which copied it. A parcel now has to be cleared from the post before it lands in your stash, so it can only ever be taken once, by one person.',
   'If the sender takes something back at the same moment you take it, only one of you gets it. If your stash is full when you take something back, it is scrapped for its value instead of vanishing.']],
@@ -1989,18 +1997,21 @@ function fishScene(x,W,H){
   AL(.8,()=>LN(rtx,rty,bx,by,col,sag));
   if((G.st==='wait'||G.st==='done')&&G.bobY<2){F(bx-2,by-3,4,3,'#d9492f');F(bx-2,by,4,2,'#eceadc');F(bx-2,by+2,4,1,'#1b3840')}}
  for(const r of G.rip)AL(Math.max(0,r.a),()=>{F(bx-r.r,wl+4,r.r*2,1,'#4e7d84');F(bx-r.r*.6,wl+3,r.r*1.2,1,'#2f5a62')});
- if(G.st==='fight'){const fx=bx+Math.sin(T/9)*7,fy=by+4+Math.sin(T/13)*2;
-  try{const sp=fishSprite(G.f,Math.floor(T/6)%2);if(sp)AL(.9,()=>x.drawImage(sp,Math.round((fx-7)*u),Math.round(fy*u),Math.round(14*u),Math.round(7*u)))}
-  catch(e){AL(.85,()=>F(fx-4,fy,8,3,'#27505a'))}
-  if(G.surge>0)AL(.4,()=>F(fx-8,fy-3,17,8,'#447f84'))}
  if(G.flash>0)AL(G.flash*.45,()=>F(0,0,LW,LH,'#dfe7dd'));
- if(G.st==='fight'){const bw2=LW-16,bx2=8,byy=LH-11;
-  F(bx2-2,byy-2,bw2+4,10,'#0a0e0c');F(bx2,byy,bw2,7,'#1e2622');
+ if(G.st==='fight'){
+  /* slimmer bars when the water is shallow, so the fish always has room above them */
+  const tight=LH-wl<40,h1=tight?5:7,h2=tight?3:4,bw2=LW-16,bx2=8,byy=LH-h1-(tight?2:4),py=byy-h2-(tight?2:4),top=py-1;
+  F(bx2-2,byy-1,bw2+4,h1+2,'#0a0e0c');F(bx2,byy,bw2,h1,'#1e2622');
   const lo=bx2+bw2*BLO/100,hi=bx2+bw2*BHI/100;
-  F(lo,byy,hi-lo,7,'#2d4a2c');F(lo,byy,1,7,'#49764a');F(hi-1,byy,1,7,'#49764a');
+  F(lo,byy,hi-lo,h1,'#2d4a2c');F(lo,byy,1,h1,'#49764a');F(hi-1,byy,1,h1,'#49764a');
   const m=bx2+bw2*clamp(0,100,G.ten)/100,out=G.ten>BHI||G.ten<BLO;
-  F(m-2,byy-3,4,13,G.ten>90?'#ff6a44':out?'#e0b23a':'#9ede7a');
-  F(bx2-2,byy-9,bw2+4,6,'#0a0e0c');F(bx2,byy-8,bw2,4,'#1e2622');F(bx2,byy-8,bw2*Math.max(0,G.prog)/100,4,'#f0b43c')}
+  F(m-2,byy-2,4,h1+4,G.ten>90?'#ff6a44':out?'#e0b23a':'#9ede7a');
+  F(bx2-2,py-1,bw2+4,h2+2,'#0a0e0c');F(bx2,py,bw2,h2,'#1e2622');F(bx2,py,bw2*Math.max(0,G.prog)/100,h2,'#f0b43c');
+  /* the fish on the line, drawn last and kept clear of the bars */
+  const fh=7,fx=bx+Math.sin(T/9)*7,fy=Math.max(wl-3,Math.min(by+4+Math.sin(T/13)*2,top-fh-2));
+  if(G.surge>0)AL(.4,()=>F(fx-8,fy-3,17,fh+1,'#447f84'));
+  try{const sp=fishSprite(G.f,Math.floor(T/6)%2);if(sp)AL(.95,()=>x.drawImage(sp,Math.round((fx-7)*u),Math.round(fy*u),Math.round(14*u),Math.round(fh*u)))}
+  catch(e){AL(.85,()=>F(fx-4,fy,8,3,'#27505a'))}}
  const msg=G.st==='idle'?'Tap the water to cast':G.st==='cast'?'':G.st==='wait'?'Watch the bobber':
   G.st==='bite'?'NOW':G.st==='fight'?(still.matches?'Reeling it in':'Hold to reel · let go to give line'):'Tap to cast again';
  if(msg){const fp=clamp(1,4,Math.round(W/340));tiny(x,msg.toUpperCase(),W/2,Math.round(2.5*u*Math.min(1,150/LW)),fp,G.st==='bite'?'#f0b43c':'#cfd3c6')}}
