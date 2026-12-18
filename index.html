@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b31 · 17 Dec 17:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b32 · 17 Dec 18:05</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -714,7 +714,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b31 · 17 Dec 17:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b32 · 17 Dec 18:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -972,6 +972,10 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b32','The dock on a wide screen',[
+  'On a desktop the scene is short and wide, and the angler was being drawn off the top of it with the rod tip somewhere above the page. The whole pier now sizes itself to the space it has.',
+  'The caption over the water was scaled to the scene rather than the screen, so on a big monitor it came out enormous. Capped.',
+  'A wrecked hull, a blinking buoy and some broken pylons out in the far water, so the empty half of a widescreen has something in it. Casts land closer in as well.']],
  ['b31','A proper look at what you caught',[
   'Land something and it comes up in front of you now, with the fish, its name, its weight, how clean the fight was, and whether it beats your best. Sell it or keep it from there.',
   'Losing one says so out loud instead of quietly doing nothing.',
@@ -1147,7 +1151,7 @@ function fishCast(){
  if(fishPool()<1)return toast('Nothing is moving down there.');
  S.fcast-=1;FG.since.c++;save();
  Object.assign(FG,{st:'cast',t:0,bobY:0,ten:45,prog:0,band:0,dur:0,slack:0,surge:0,tele:0,res:null,junk:'',
-  bx:.5+Math.random()*.28,hold:false});
+  bx:.4+Math.random()*.18,hold:false});
  drawFishPanel()}
 function fishHook(){
  FG.react=Math.round(FG.t*1000);
@@ -1205,7 +1209,8 @@ function fishBody(){
 
 /* the pier, drawn into the main scene canvas */
 function fishScene(x,W,H){
- const u=Math.max(2,Math.round(W/150)),LW=W/u,LH=H/u,wl=Math.round(LH*.40),G=FG,T=still.matches?0:tick*1.4;
+ const u=Math.max(2,Math.round(Math.min(W/150,H/95))),LW=W/u,LH=H/u,G=FG,T=still.matches?0:tick*1.4;
+ const wl=Math.round(Math.max(LH*.4,Math.min(LH*.62,36)));
  x.imageSmoothingEnabled=false;
  const F=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a*u),Math.round(b*u),Math.max(1,Math.round(w*u)),Math.max(1,Math.round(h*u)))};
  const AL=(v,fn)=>{x.globalAlpha=v;fn();x.globalAlpha=1},TWd=Math.max(1,Math.round(u/4));
@@ -1218,6 +1223,14 @@ function fishScene(x,W,H){
  for(let r=0;r<LH-wl;r++){const p=r/(LH-wl);F(0,wl+r,LW,1,p<.25?'#132026':p<.55?'#101c22':'#0d171c')}
  for(let i=0;i<22;i++){const y=wl+2+((i*269)%Math.max(1,LH-wl-3))|0,ph=Math.sin(T/26+i)*5;
   AL(.22,()=>F((rn('r'+i)*LW+ph+LW)%LW,y,4+((i*5)%9),1,'#2b4a53'))}
+ (()=>{/* a half-sunk hull, pylons and a buoy, so the far side is not bare water */
+  const hx2=Math.round(LW*.74),hy2=wl+1;
+  F(hx2,hy2-6,30,7,'#1a211f');F(hx2+2,hy2-8,22,2,'#222b27');F(hx2,hy2+1,30,2,'#141b19');
+  F(hx2+5,hy2-9,2,4,'#222b27');F(hx2+18,hy2-16,1,11,'#2a332e');F(hx2+13,hy2-13,6,1,'#2a332e');
+  for(let i=0;i<4;i++)AL(.5,()=>F(hx2+3+i*7,hy2+3,5,1,'#24414a'));
+  const pz=Math.round(LW*.93);for(const[a,b]of[[0,7],[5,4],[9,9]])F(pz+a,wl-b,2,b+3,'#1d2522');
+  const by2=Math.round(LW*.6);F(by2,wl-3,3,4,'#6b3a2c');F(by2,wl-5,3,2,'#8d4a34');
+  AL(Math.floor(T/22)%3?.25:.9,()=>F(by2+1,wl-7,1,2,'#f0b43c'))})();
  const px=Math.round(LW*.17);
  F(0,wl-7,px+10,7,'#3a3024');F(0,wl-8,px+10,2,'#54452f');F(0,wl-2,px+10,2,'#241d16');
  for(let i=3;i<px+10;i+=9){F(i,wl,3,LH-wl,'#241d16');AL(.3,()=>F(i,wl,3,6,'#0a0f11'))}
@@ -1225,8 +1238,10 @@ function fishScene(x,W,H){
  const bend=G.st==='fight'?Math.min(1,G.ten/100):G.st==='bite'?.55:.12,ax=px-9,ay=wl-8;
  try{const sp=hero({look:S.look,cls:S.cls,eq:{},hat:S.hat||''},0,0);
   x.drawImage(sp,Math.round((ax-3)*u),Math.round((ay-26)*u),Math.round(13*u),Math.round(27*u))}catch(e){}
- const hx=ax+11,hy=ay-17,rtx=hx+26-bend*7,rty=hy-20+bend*22;
- LN(hx,hy,rtx,rty,'#6b4f2b',7-bend*9);F(hx-1,hy-1,3,3,'#4a3a22');
+ const hx=ax+11,hy=ay-17,rl=Math.max(7,Math.min(20,hy-3)),
+  rtx=hx+26-bend*7,rty=Math.max(2,hy-rl+bend*rl*1.1),
+  bow=Math.max(0,Math.min(7,(hy-rty)*.35)-bend*9);
+ LN(hx,hy,rtx,rty,'#6b4f2b',bow);F(hx-1,hy-1,3,3,'#4a3a22');
  const bx=LW*(G.bx||.62),by=wl+3+Math.sin(T/18)*.8+G.bobY;
  if(G.st==='cast'){const t=Math.min(1,G.t/.45),qx=rtx+(bx-rtx)*t,qy=rty+(by-rty)*t-Math.sin(t*Math.PI)*16;
   AL(.7,()=>LN(rtx,rty,qx,qy,'#8c998d',0));F(qx-1,qy-1,3,3,'#d9492f')}
@@ -1250,7 +1265,7 @@ function fishScene(x,W,H){
   F(bx2-2,byy-9,bw2+4,6,'#0a0e0c');F(bx2,byy-8,bw2,4,'#1e2622');F(bx2,byy-8,bw2*Math.max(0,G.prog)/100,4,'#f0b43c')}
  const msg=G.st==='idle'?'Tap the water to cast':G.st==='cast'?'':G.st==='wait'?'Watch the bobber':
   G.st==='bite'?'NOW':G.st==='fight'?(still.matches?'Reeling it in':'Hold to reel · let go to give line'):'Tap to cast again';
- if(msg){const fp=Math.max(1,Math.round(u*.6));tiny(x,msg.toUpperCase(),W/2,6*u,fp,G.st==='bite'?'#f0b43c':'#cfd3c6')}}
+ if(msg){const fp=clamp(1,4,Math.round(W/340));tiny(x,msg.toUpperCase(),W/2,Math.round(2.5*u*Math.min(1,150/LW)),fp,G.st==='bite'?'#f0b43c':'#cfd3c6')}}
 
 const V={
  fish(){return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
