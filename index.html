@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b39 · 17 Dec 20:30</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b40 · 17 Dec 20:25</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -902,7 +902,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b39 · 17 Dec 20:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b40 · 17 Dec 20:25';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -932,8 +932,14 @@ const crRoll=o=>{let v=Math.random();for(let i=0;i<6;i++){v-=o[i];if(v<0)return 
 const crLoot=q=>q>=5?loot(Math.random,S.lv,0,4,5,1):loot(Math.random,S.lv,0,q,q,0);
 const slots=()=>20+S.sh.stash*6,rate=()=>S.sh.rig?8+S.sh.rig*9:8,capH=()=>4+Math.round(S.sh.stash*1.2);
 const capU=()=>5+(S.sh.shop>>1),veh=k=>!!(S.v&&S.v[k]),legacy=()=>1+(S.lg||0)*.1;
-const PB=k=>{const P=S&&petOf(S.pet);return P?(k==='heal'?(petBonus(P,'heal')?1+petBonus(P,'heal'):0):petBonus(P,k)):0};
-const defence=()=>{const P=S&&petOf(S.pet);return Math.round(S.sh.wall*9+power(S)*.12+(P?8+P.r*6:0))};
+const petSlots=()=>Math.min(3,1+((S&&S.lg)|0));
+const withMe=()=>S?[S.pet,...(S.pf||[])].filter((i,n,a)=>i&&a.indexOf(i)===n).map(i=>(S.pets||[]).find(p=>p.i===i)).filter(Boolean):[];
+const isWith=i=>!!(S&&i&&(S.pet===i||(S.pf||[]).includes(i)));
+/* every pet with you counts: time multiplies, everything else adds */
+const PB=k=>{const L=withMe();if(!L.length)return 0;
+ if(k==='time'){let t=1,any=0;for(const P of L){const v=petBonus(P,'time');if(v){t*=v;any=1}}return any?t:0}
+ let v=0;for(const P of L)v+=petBonus(P,k);return k==='heal'?(v?1+v:0):v};
+const defence=()=>Math.round(S.sh.wall*9+power(S)*.12+withMe().reduce((a,P)=>a+8+P.r*6,0));
 const pool=()=>Math.floor(Math.min(capH(),(now()-S.rigT)/36e5)*rate());
 const scrapVal=it=>Math.round((3+pow(it)*.8)*(1+S.sh.press*.04)),upCost=it=>Math.round((10+pow(it)*(1.2+it.u*.9))*(S.cls==='mech'?.7:1)*Math.pow(.97,S.sh.shop)*(1-OPL('mech')*.01)),shCost=k=>Math.round(SH[k][3]*Math.pow(1.62,S.sh[k]));
 const legZ=z=>z<8?0:z===8?.004:z<13?.008:z<17?.013:z<20?.02:.03,lbon=()=>S.sh.beacon*.004+(S.cls==='sig'?.03:0)+PB('luck')+OPL('sig')*.004+gearSig(),legOdds=z=>legZ(z)*(1+lbon()*5);
@@ -1075,12 +1081,12 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
  let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*gearInj()/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
  if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)*gearKeep()){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
- const pw=petOf(S.pet),pwas=pw?petLv(pw):0,pst0=pw?petStage(pw):0,pgain=pw?Math.max(1,Math.round((m.end-m.s)/6e4)):0;
- if(pw)pw.xp=(pw.xp|0)+pgain;const pnow=pw?petLv(pw):0,pst1=pw?petStage(pw):0;
- if(pw&&pst1>pst0)S.evoP={i:pw.i,from:pst0,to:pst1};
+ const PW=withMe().map(P=>{const w0=petLv(P),s0=petStage(P),g=Math.max(1,Math.round((m.end-m.s)/6e4));P.xp=(P.xp|0)+g;
+  const w1=petLv(P),s1=petStage(P);if(s1>s0){S.evoQ=S.evoQ||[];S.evoQ.push({i:P.i,from:s0,to:s1})}return{P,g,w0,w1,s0,s1}});
+ if(!S.evoP&&S.evoQ&&S.evoQ.length)S.evoP=S.evoQ.shift();
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
- <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${pw?`<p class="dim" style="margin-top:6px">${esc(petName(pw))} picked up <b>${fmt(pgain)}</b> XP${pnow>pwas?` and is <b class="up">level ${pnow}</b> now`:''}.</p>`:''}${pw&&pst1>pst0?`<p style="margin-top:10px;color:#f0b43c"><b>Something is happening to ${esc(petName(pw))}.</b></p><div class="act" style="margin-top:8px"><button class="go" data-a="evo">Watch</button></div>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
+ <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${PW.map(o=>`<p class="dim" style="margin-top:6px">${esc(petName(o.P))} picked up <b>${fmt(o.g)}</b> XP${o.w1>o.w0?` and is <b class="up">level ${o.w1}</b> now`:''}.</p>`).join('')}${PW.some(o=>o.s1>o.s0)?`<p style="margin-top:10px;color:#f0b43c"><b>Something is happening to ${esc(PW.filter(o=>o.s1>o.s0).map(o=>petName(o.P)).join(' and '))}.</b></p><div class="act" style="margin-top:8px"><button class="go" data-a="evo">Watch</button></div>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
  ${got.map(caseHTML).join('')||'<p class="dim">No gear this time.</p>'}
  ${newPet?`<div class="row" style="border-color:${RAR[newPet.r][1]}">${petIcon(newPet.i)}<div><h3>${isOdd(newPet)?'You are not going to believe this':esc(petName(newPet))+' followed you home'}</h3><p class="dim">${isOdd(newPet)?esc(petName(newPet))+', a ':''}${coatOf(newPet)[0].toLowerCase()} ${PETS[newPet.k][0]} · <b style="color:${RAR[newPet.r][1]}">${RAR[newPet.r][0]}</b>. ${PETS[newPet.k][1]}</p><div class="facts"><span>${petLine(newPet)}</span></div></div><div class="act">${S.pet===newPet.i?'<span class="dim">Out with you now</span>':`<button data-a="pet:${newPet.i}">Take them along</button>`}</div></div>`:''}
  ${newHat?`<div class="row" style="border-color:${RAR[HAT[newHat][1]][1]}">${hatIcon(newHat)}<div><h3>${HAT[newHat][0]}</h3><p class="dim">Something to wear · <b style="color:${RAR[HAT[newHat][1]][1]}">${RAR[HAT[newHat][1]][0]}</b>. Looks only.</p></div><div class="act">${S.hat===newHat?'<span class="dim">On your head</span>':`<button data-a="hat:${newHat}">Put it on</button>`}</div></div>`:''}
@@ -1182,6 +1188,9 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b40','More pets along',[
+  'Every survivor you retire adds a place for one more pet to come with you, up to three. Everyone with you gives their buff, and everyone with you earns XP.',
+  'Gear, then Pet, shows how many places you have. The extras trot along behind the first one.']],
  ['b39','The pet pen',[
   'A new building under Shelter, then Pet pen. Put two animals in and one comes out a few hours later. The two that went in are gone, so it asks first.',
   'Two different kinds make a cross: 36 of them, each with its own name and look, carrying both parents\' buffs at 60%. A cross grows up at levels 8 and 16 like anything else and earns a title for what it is best at.',
@@ -1564,7 +1573,7 @@ function shPen(){const l=S.sh.pen|0,Pn=S.pen;
  ${up}</section>
  <section><div class="top"><h2>Your animals</h2><span class="dim">${S.pets.length} at camp</span></div>
  ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>{const on=penPick.includes(P.i),hy=isHy(P);
-  return`<div class="row">${petIcon(P.i,56)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${petKind(P)} · level ${petLv(P)} · <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b></p><div class="facts"><span>${petLine(P)}</span></div></div>
+  return`<div class="row">${petIcon(P.i,56)}<div><h3>${esc(petName(P))}${isWith(P.i)?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${petKind(P)} · level ${petLv(P)} · <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b></p><div class="facts"><span>${petLine(P)}</span></div></div>
   <div class="act">${hy?'<button disabled>Bred already</button>':`<button class="${on?'go':''}" data-a="penpick:${P.i}" ${!on&&penPick.length>=2?'disabled':''}>${on?'Picked':'Pick'}</button>`}</div></div>`}).join(''):'<p class="dim">No animals at camp. Strays turn up on missions.</p>'}</section>`}
 /* the enclosure, with whoever is in it */
 function penScene(x,W,H){
@@ -1596,7 +1605,7 @@ function penScene(x,W,H){
   if(done){const k=(T/6|0)%2;F(bx+3,fl-12-k,6,6,'#f0b43c');tiny(x,(bx+4)*u,(fl-11-k)*u,Math.max(1,u/2|0),'#15110f','?')}
   else for(let i=0;i<3;i++){const t=(T/18+i/3)%1;if(!still.matches)F(bx+2+i*3,fl-6-t*10,1,1,'rgba(240,180,60,'+(1-t)+')')}
   return}
- const idle=S.pets.filter(p=>p.i!==S.pet).slice(0,4);
+ const idle=S.pets.filter(p=>!isWith(p.i)).slice(0,4);
  idle.forEach((P,n)=>{const span=(px1-px0-30),base=px0+18+span*(n+.5)/Math.max(1,idle.length),w=Math.sin(T/(40+n*7)+n*2);sp(P,base+w*6,Math.cos(T/(40+n*7)+n*2)>=0?1:-1,0)});
  if(!idle.length)tiny(x,(LW/2-14)*u,(fl-12)*u,Math.max(1,u/2|0),'#6a6a60','EMPTY')}
 
@@ -1670,7 +1679,7 @@ function rigScene(x,W,H){
  else if(fill>=1)tiny(x,'TRAY FULL',LW/2*u,Math.round(LH*.1)*u,fp,'#f0b43c')}
 
 let gSub='wear',evoRaf=0;
-function evoPlay(){const E=S.evoP;if(!E)return;const P=petOf(E.i);if(!P){S.evoP=null;save();return}
+function evoPlay(){const E=S.evoP;if(!E)return;const P=petOf(E.i);if(!P){S.evoP=(S.evoQ&&S.evoQ.shift())||null;save();if(S.evoP)evoPlay();return}
  const nm=esc(petName(P)),to=E.to,from=E.from,line=(PEVO[P.k]||['It has grown into both halves of itself.','Whatever it is now, it is very good at being it.'])[to-2]||'';
  show(`<div style="text-align:center"><canvas id="evoc" width="204" height="156" style="width:100%;max-width:408px;aspect-ratio:34/26;image-rendering:pixelated;background:#0b0d0c"></canvas>
   <h2 id="evot" style="margin-top:14px;opacity:.15;transition:opacity .5s">${nm} is changing</h2>
@@ -1694,8 +1703,8 @@ function evoPlay(){const E=S.evoP;if(!E)return;const P=petOf(E.i);if(!P){S.evoP=
   else{fin();return}
   evoRaf=requestAnimationFrame(step)};
  evoRaf=requestAnimationFrame(step)}
-const petRoster=()=>`<section><div class="top"><h2>Who follows you</h2><span class="dim">${new Set(S.pets.filter(x=>!isHy(x)).map(x=>x.k+x.r)).size} of ${BASEK.length*6} coats seen, ${S.pets.length} at camp</span></div>
- ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${petKind(P)} · level ${petLv(P)} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${S.pet===P.i?'':'go'}" data-a="pet:${P.i}">${S.pet===P.i?'Leave at camp':'Take along'}</button>${S.pet===P.i?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>`;
+const petRoster=()=>`<section><div class="top"><h2>Who follows you</h2><span class="dim">${withMe().length} of ${petSlots()} with you${petSlots()<3?' (one more place each time you retire a survivor)':''} · ${new Set(S.pets.filter(x=>!isHy(x)).map(x=>x.k+x.r)).size} of ${BASEK.length*6} coats seen, ${S.pets.length} at camp</span></div>
+ ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${isWith(P.i)?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${petKind(P)} · level ${petLv(P)} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${isWith(P.i)?'':'go'}" data-a="pet:${P.i}">${isWith(P.i)?'Leave at camp':petSlots()>1&&withMe().length>=petSlots()?'Places full':'Take along'}</button>${isWith(P.i)?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>`;
 function petPage(){const P=petOf(S.pet),EP=S.evoP&&petOf(S.evoP.i);
  const evoBar=EP?`<div class="row" style="border-color:#f0b43c"><div><h3 style="color:#f0b43c">Something is happening to ${esc(petName(EP))}</h3><p class="dim">You were not there to see it.</p></div><div class="act"><button class="go" data-a="evo">Watch</button></div></div>`:'';
  if(!P)return `<section><div class="top"><h2>Nobody with you</h2></div><p class="dim">Pick one below and it comes along. Whoever is with you picks up a point of XP for every minute a mission takes.</p></section>`+petRoster();
@@ -1754,7 +1763,7 @@ shelter(){if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shSt
  <section><div class="top"><h2>Souvenirs</h2><span class="dim">Earned, not bought.</span></div>
  ${SOUV.map(o=>{const got=o[3](S);return`<div class="row"><div><h3 class="${got?'':'dim'}">${o[1]}${got?'':' — not yet'}</h3><p class="dim">${o[2]}</p></div></div>`}).join('')}</section>
  <section><div class="top"><h2>${tp('Legacy',TIP.legacy)}</h2><span class="dim">${S.lg?`${S.lg} survivor${S.lg>1?'s':''} retired, +${Math.round((legacy()-1)*100)}% to everything`:'Nobody retired yet'}</span></div>
- <div class="row">${ic('lamp')}<div><h3>Hand it over</h3><p class="dim">Open once you have reached the relay in orbit. You start again with a new one who is permanently stronger, and a stone at camp for every survivor before them.</p><div class="facts"><span>${veh('rocket')?'The relay is in reach':'Build the rocket first'}</span><span>Keeps <b>+10% power and scrap</b>, and your vehicles</span></div></div><div class="act"><button class="${veh('rocket')?'go':''}" data-a="pres" ${veh('rocket')?'':'disabled'}>${veh('rocket')?'Retire them':'Not yet'}</button></div></div></section>`+
+ <div class="row">${ic('lamp')}<div><h3>Hand it over</h3><p class="dim">Open once you have reached the relay in orbit. You start again with a new one who is permanently stronger, and a stone at camp for every survivor before them.</p><div class="facts"><span>${veh('rocket')?'The relay is in reach':'Build the rocket first'}</span><span>Keeps <b>+10% power and scrap</b>, your vehicles, and adds a pet place up to 3</span></div></div><div class="act"><button class="${veh('rocket')?'go':''}" data-a="pres" ${veh('rocket')?'':'disabled'}>${veh('rocket')?'Retire them':'Not yet'}</button></div></div></section>`+
  `<p style="margin-top:34px"><button class="txt" data-a="reset">Start over with a new survivor</button></p>`},
 news(){return`<section><div class="top"><h2>Patch notes</h2><span class="dim">Build ${BUILD}</span></div>`+
  NOTES.map((n,i)=>`<div class="note"><h3>${esc(n[1])} ${i===0?'<b class="up">Newest</b>':''}<span class="dim">${esc(n[0])}</span></h3><ul>${n[2].map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('')+
@@ -2198,7 +2207,7 @@ const A={
   <p class="dim" style="margin-top:8px">What comes out: ${R.what}</p><p class="dim" style="margin-top:6px">Takes ${dur(penMs(S.sh.pen|0))}.</p>
   <div class="act"><button class="go" data-a="pengo">Put them in</button><button data-a="close">Not yet</button></div>`)},
  pengo(){const A=petOf(penPick[0]),B=petOf(penPick[1]);if(!A||!B||S.pen||!S.sh.pen)return;const R=breed(A,B,Math.random);if(R.err)return;
-  S.pets=S.pets.filter(p=>p!==A&&p!==B);if(S.pet===A.i||S.pet===B.i)S.pet=null;
+  S.pets=S.pets.filter(p=>p!==A&&p!==B);S.pf=(S.pf||[]).filter(i=>i!==A.i&&i!==B.i);if(S.pet===A.i||S.pet===B.i)S.pet=S.pf.shift()||null;
   S.pen={a:A,b:B,o:R.P,s:now(),end:now()+penMs(S.sh.pen|0)};penPick=[];$('dlg').close();commit();
   toast(petName(A)+' and '+petName(B)+' are in the pen.')},
  penget(){const Pn=S.pen;if(!Pn||now()<Pn.end)return;const P=Pn.o;S.pets.push(P);S.pen=null;S.bred=(S.bred|0)+1;commit();
@@ -2208,7 +2217,7 @@ const A={
   <div class="act" style="justify-content:center"><button class="go" data-a="pet:${P.i}">Take along</button><button data-a="close">Leave at camp</button></div></div>`)},
  gtab(k){gSub=k;draw()},
  evo(){evoPlay()},
- evodone(){S.evoP=null;save();$('dlg').close();draw()},
+ evodone(){S.evoP=(S.evoQ&&S.evoQ.shift())||null;save();if(S.evoP){evoPlay();return}$('dlg').close();draw()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
 
  async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
@@ -2295,8 +2304,8 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
   show(`<h2>${v[0]} is ready</h2><p style="margin:12px 0">${v[1]}. ${k==='boat'?'The coast is open.':k==='plane'?'Northwall is open.':'The relay is open. Whoever has been talking is up there.'}</p><div class="act"><button class="go" data-a="tab:missions">Go</button><button data-a="close">Later</button></div>`)},
  motion(){calm=!calm;try{localStorage.setItem('ashwake.calm',calm?'1':'0')}catch{}document.documentElement.classList.toggle('calm',calm);draw();frame();toast(calm?'Holding still.':'Animations on.')},
  heal(){if(!hurt())return;const c=healCost();if(S.scrap<c)return toast('Not enough scrap for that.');S.scrap-=c;S.hurt=0;commit();toast('Patched up. Full power.')},
- pres(){if(!veh('rocket'))return;show(`<h2>Retire ${esc(S.name)}?</h2><p style="margin-top:10px">They stay at camp as a stone. You start again at level 1 with nothing: <b>no weapons, no gear, no stash, no scrap</b>, and the shelter back to bare ground. In return every survivor after them is <b>10% stronger</b> and finds <b>10% more scrap</b>, for good, and it stacks each time. Your vehicles, pets and hats stay.</p><div class="act"><button class="go" data-a="pres2">Retire them</button><button data-a="close">Keep going</button></div>`)},
- pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},rigT:now(),mined:0,mineT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now.')},
+ pres(){if(!veh('rocket'))return;show(`<h2>Retire ${esc(S.name)}?</h2><p style="margin-top:10px">They stay at camp as a stone. You start again at level 1 with nothing: <b>no weapons, no gear, no stash, no scrap</b>, and the shelter back to bare ground. In return every survivor after them is <b>10% stronger</b> and finds <b>10% more scrap</b>, for good, and it stacks each time. Your vehicles, pets and hats stay, and ${petSlots()<3?`<b>one more pet can come along with you</b> (${petSlots()+1} in all)`:'all three pet places stay'}.</p><div class="act"><button class="go" data-a="pres2">Retire them</button><button data-a="close">Keep going</button></div>`)},
+ pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},rigT:now(),mined:0,mineT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now'+(lg<=2?', and another pet can come along.':'.'))},
  async pmake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('parties/'+c).get();if(!d.exists)break;c=mkCode()}
    await db.doc('parties/'+c).set({name:S.name+"'s party",host:me,made:now(),n:0,exp:null,log:[]});await pset(c);toast('Party '+c+' is open. Give the code to your friends.')}catch(e){console.warn('party',e);toast('Could not start a party just now.')}},
  async pjoin(){const el=$('pcode'),c=(el?el.value:'').trim().toUpperCase();if(!db||c.length!==4)return toast('Four letters, like the one your friend sent.');
@@ -2378,8 +2387,13 @@ bkcopy(){const el=$('bkcode');if(!el)return;el.select();
   pendingRestore=d},
  bkgo(){$('dlg').close();if(!pendingRestore)return;S=pendingRestore;pendingRestore=null;S.t=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();save();tab='missions';draw();scrollTo(0,0);toast('Restored. Welcome back.')},
  board(k){board=k;draw()},
- pet(k){const P=petOf(k);if(!P)return;if($('dlg').open)$('dlg').close();S.pet=S.pet===k?'':k;commit();toast(S.pet?petName(P)+' is coming along.':petName(P)+' stays at camp.')},
- prel(k){const P=petOf(k);if(!P||S.pet===k)return;S.pets=S.pets.filter(x=>x.i!==k);S.scrap+=60*(P.r+1)*(P.r+1);commit();toast(petName(P)+' wandered off. +'+fmt(60*(P.r+1)*(P.r+1))+' scrap.')},
+ pet(k){const P=petOf(k);if(!P||!S.pets.includes(P))return;if($('dlg').open)$('dlg').close();S.pf=(S.pf||[]).filter(i=>i!==S.pet&&S.pets.some(p=>p.i===i));
+  if(isWith(k)){if(S.pet===k)S.pet=S.pf.shift()||'';else S.pf=S.pf.filter(i=>i!==k);commit();toast(petName(P)+' stays at camp.');return}
+  const n=withMe().length,cap=petSlots();
+  if(n>=cap){if(cap>1){toast('All '+cap+' places are taken. Leave one at camp first.');return}S.pet=k}
+  else if(!S.pet)S.pet=k;else S.pf.push(k);
+  commit();toast(petName(P)+' is coming along.')},
+ prel(k){const P=petOf(k);if(!P||isWith(k))return;S.pets=S.pets.filter(x=>x.i!==k);S.scrap+=60*(P.r+1)*(P.r+1);commit();toast(petName(P)+' wandered off. +'+fmt(60*(P.r+1)*(P.r+1))+' scrap.')},
  buy2(k){const c=COSM[k];if(!c||(S.cos&&S.cos[k])||S.scrap<c[2])return;S.scrap-=c[2];S.cos=S.cos||{};S.cos[k]=1;commit();toast(c[0]+' is up at camp.')},
  rig(){const p=pool();if(!p)return;S.scrap+=p;S.rigT=now();commit()},
  sh(k){const c=shCost(k);if(S.sh[k]>=MAXU||S.scrap<c)return;if(k==='rig'||k==='stash'){S.scrap+=pool();S.rigT=now()}S.scrap-=c;S.sh[k]++;
@@ -2646,8 +2660,8 @@ function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,
   if(hit){if(F.ranged){X.fillStyle='#f7e6a0';X.fillRect(hx+43,g-18,3,3);X.fillRect(hx+46,g-17,2,1);X.globalAlpha=.55;X.fillRect(hx+48,g-17,Math.max(0,Math.round(ex)-hx-46),1);X.globalAlpha=1}
    else{X.fillStyle='#f4f1e2';X.fillRect(hx+31,g-24,2,3);X.fillRect(hx+33,g-21,2,4);X.fillRect(hx+34,g-17,2,4);X.fillRect(hx+32,g-13,2,3)}
    X.fillStyle='#e2523a';X.fillRect(Math.round(ex)+1,g-9,1,1);X.fillRect(Math.round(ex)+4,g-12,1,1)}
-  if(S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,Math.floor(tick/2)%2);if(sp)Q.unshift([sp,hx-14,{pet:1,dy:2*(st==='hop'?(tick%4<2?-3:0):st==='flop'?(tick%6<3?0:-4):st==='hover'?-9:0)}])}}
- else{const f=SC.camp(CX,C.width,C.height,tick,campState())/2;if(h&&!away){Q.push([hero(h,Math.floor(tick/8)%2,0),f-46]);if(S&&S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,st==='hover'?Math.floor(tick/2)%2:0);if(sp)Q.unshift([sp,f-64,{pet:1,dy:2*(st==='hop'?(tick%8<2?-2:0):st==='flop'?(tick%6<3?0:-3):st==='hover'?-8+(tick%8<4?0:1):0)}])}}}
+  if(S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,Math.floor(tick/2)%2);if(sp)Q.unshift([sp,hx-14,{pet:1,dy:2*(st==='hop'?(tick%4<2?-3:0):st==='flop'?(tick%6<3?0:-4):st==='hover'?-9:0)}]);withMe().slice(1).forEach((P2,n)=>{const st2=PETS[P2.k][6],sp2=petSprite(P2,Math.floor((tick+3*n+2)/2)%2);if(sp2)Q.unshift([sp2,hx-30-n*16,{pet:1,dy:2*(st2==='hop'?((tick+n*2)%4<2?-3:0):st2==='flop'?((tick+n)%6<3?0:-4):st2==='hover'?-9:0)}])})}}
+ else{const f=SC.camp(CX,C.width,C.height,tick,campState())/2;if(h&&!away){Q.push([hero(h,Math.floor(tick/8)%2,0),f-46]);if(S&&S.pet){const P=petOf(S.pet),st=P&&PETS[P.k][6],sp=petSprite(P,st==='hover'?Math.floor(tick/2)%2:0);if(sp)Q.unshift([sp,f-64,{pet:1,dy:2*(st==='hop'?(tick%8<2?-2:0):st==='flop'?(tick%6<3?0:-3):st==='hover'?-8+(tick%8<4?0:1):0)}]);withMe().slice(1).forEach((P2,n)=>{const st2=PETS[P2.k][6],sp2=petSprite(P2,st2==='hover'?Math.floor(tick/2)%2:0);if(sp2)Q.unshift([sp2,f-82-n*18,{pet:1,dy:2*(st2==='hop'?((tick+n*3)%8<2?-2:0):st2==='flop'?((tick+n)%6<3?0:-3):st2==='hover'?-8:0)}])})}}}
  const by=(g+2)*2;
  for(const[sp,lx,o]of Q){if(o&&o.pet){const px=Math.round((lx+5)*2);CX.save();CX.globalAlpha=o.a===undefined?1:o.a;CX.translate(px,by+(o.dy||0));CX.scale(o.flip?-1:1,o.belly?-1:1);CX.drawImage(sp,-17,o.belly?0:-26);CX.restore();continue}
   const cx=Math.round((lx+17)*2);if(o&&o.dead){CX.save();CX.globalAlpha=o.a;CX.translate(cx,by-9);CX.rotate(Math.PI/2);CX.drawImage(sp,-34,-84);CX.restore()}else if(o&&o.flip){CX.save();CX.translate(cx,0);CX.scale(-1,1);CX.drawImage(sp,-34,by-84);CX.restore()}else CX.drawImage(sp,cx-34,by-84)}
