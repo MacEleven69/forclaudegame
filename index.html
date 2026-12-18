@@ -94,11 +94,20 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .xmono{font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#0c0e0d;padding:8px;margin-top:4px;color:#c8ccd4}
 dialog .xlab{display:flex;justify-content:space-between;gap:8px;font:600 14px var(--ui);color:var(--dim);margin:12px 0 4px}
 html.calm #cas *{animation:none!important;transition:none!important}
+
+.fyard{background:#0b0d0c;border:2px solid #000;margin-bottom:8px}
+#fcv{display:block;width:100%;height:clamp(250px,44vw,400px);touch-action:none;cursor:pointer;image-rendering:pixelated;background:none}
+.ftip{padding:2px 0 8px;font-size:15px;color:var(--dim);min-height:30px}
+.ftools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fseed{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.15;padding:6px 12px;min-height:44px}.fseed small{font:500 13px var(--ui);color:var(--dim)}
+.fseed.on{background:#4b4330;box-shadow:inset 0 -4px var(--gold,#f0b43c)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0b23a;margin-left:6px;vertical-align:middle}
 </style></head><body>
 <style>
 header{background:#0c0e0d}header .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:10px}
 header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font-variant-numeric:tabular-nums}
 #scene{width:100%;height:clamp(230px,42vh,390px)}
+body.farming #scene{touch-action:none;cursor:pointer}
 #strip{background:#0c0e0d}#strip .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:12px;min-height:76px}#strip .wrap>div{flex:1 1 260px}
 .bar{height:10px;background:#2a302b;margin-top:6px}.bar i{display:block;height:100%;background:var(--red)}.bar.x i{background:var(--sage)}
 </style>
@@ -127,7 +136,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b47 · 18 Dec 07:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b48 · 18 Dec 08:30</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -413,6 +422,7 @@ const SH={rig:['Salvage rig','Makes scrap all the time, even while you are gone'
 
  mine:['Ash rig','Runs on time alone and turns out $ASH. Takes no scrap to run',l=>ashPerMin(l).toFixed(2)+' $ASH a minute, tray holds '+fmt(Math.round(ashRate(l)*ashCapH(l))),900],
  press:['Scrap press','Squeezes more out of everything you bring home',l=>'+'+(l*4)+'% scrap',110],
+ farm:['Garden','Rows of plants behind the shelter. Tap to plant, water and pick',l=>Math.min(4,1+l)+' rows of 6',300],
  pen:['Pet pen','Wire and boards at the back of the lot. Two animals go in, one comes out',l=>'a litter takes '+dur(penMs(l)),2500],
  dock:['Fishing dock','Planks out over the flooded lot. Comes with a rod nobody wanted',l=>(8+l*2)+' casts, '+(8+l*2)+' an hour, +'+(l*12)+'% a catch',150]};
 const MAXU=25;
@@ -984,7 +994,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b47 · 18 Dec 07:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b48 · 18 Dec 08:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1035,7 +1045,7 @@ function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefin
 const dLim=()=>S.sh.tower>=5?2:1;
 const daily=()=>{const lv=S.lv,q=Math.max(1,Math.round(Math.pow(lv,1.9)));return{name:OPS[Math.abs(hash(day()))%OPS.length],min:10,need:Math.round(9+lv*11),xp:60+q*9,scrap:40+Math.round(q*2.4),z:Math.abs(hash(day()+'z'))%Z.length}};
 const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upgrade any gear once',1]];
-function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.sh.pen==null)S.sh.pen=0;if(S.pen===undefined)S.pen=null;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
+function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.sh.farm==null)S.sh.farm=0;if(S.sh.pen==null)S.sh.pen=0;if(S.pen===undefined)S.pen=null;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
  (S.pets||[]).forEach(p=>{if(p.xp==null)p.xp=0});
  if(S.rod==null)S.rod=S.sh.dock?0:-1;if(S.fbest==null)S.fbest={};
  if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
@@ -1137,7 +1147,7 @@ const ovk=i=>{const n=i&&i.need;return n?clamp(.75,1,1-((myPow()+backup())/n-1.5
 const mTime=i=>Math.max(2e4,Math.round(i.ms*ovk(i)*gearT()*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1)));
 const backup=()=>{const f=(S.fr.includes(S.with)||(S.crew||[]).some(c=>c.id===S.with))&&seen[S.with];return f?Math.min(Math.round(f.pow*.15),Math.round(power(S)*.4)):0};
 function go(z){if(S.m||S.ce)return;$('dlg').close();const i=info(z);if(z!==DQ){const R=REG.find(R=>z>=R[1]&&z<R[2]);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
- const b=backup();S.m={z,name:i.name,s:now(),end:now()+mTime(i),seed:Math.random()*2**31|0,ch:chance(myPow()+b,i.need),info:i,w:b?seen[S.with].name:''};save();draw();scrollTo({top:0,behavior:'smooth'})}
+ const b=backup(),ml=S.meal&&FARM.MEAL[S.meal]?S.meal:null,MF=ml?FARM.MEAL[ml]:{};S.meal=null;S.m={z,name:i.name,s:now(),end:now()+Math.round(mTime(i)*(1-(MF.time||0))),seed:Math.random()*2**31|0,ch:Math.min(.99,chance(myPow()+b,i.need)+(MF.ch||0)),info:i,w:b?seen[S.with].name:'',meal:ml};save();draw();scrollTo({top:0,behavior:'smooth'})}
 function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;const r=rng(m.seed+77);
  if(r()>Math.min(.4,.08+hrs*.03))return null;
  const d=defence(),atk=Math.round((18+S.lv*7)*(.8+r()*.5)),won=d>=atk||r()<.25;
@@ -1151,7 +1161,7 @@ function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;
 const raidHTML=R=>`<div class="row" style="border-color:${R.won?'var(--sage)':'var(--red)'}">${ic(R.won?'vest':'tire',44)}<div><h3 style="color:${R.won?'#a7c47e':'#e0806a'}">${R.won?'Raiders came. They left with nothing.':'Raiders came while you were out.'}</h3><p class="dim">${R.won?`Your barricades held at ${R.d} against ${R.atk}.`:`They got past ${R.d} of defence with ${R.atk}. They took <b>${fmt(R.took)}</b> scrap that was still sitting in the rig${S.sh.wall<3?'. Barricades would have kept most of it.':'.'}`}</p>${R.won?`<div class="facts"><span>+<b>${fmt(R.sc)}</b> scrap off the bodies</span>${R.it?`<span>and <b style="color:${RAR[R.it.r][1]}">${esc(nm(R.it))}</b></span>`:''}</div>`:'<p class="dim">Nothing you had earned or carried was touched.</p>'}</div></div>`;
 function story(m){const r=rng(m.seed),n=clamp(3,8,3+Math.floor((m.end-m.s)/36e5*1.5)+1),zl=ZL[m.z===DQ?m.info.pal:m.z]||GEN,a=[...GEN,...zl,...zl,...CL[S.cls]],o=[];if(m.w)o.push(m.w+' met me at the corner. Good.');while(o.length<n){const l=pick(r,a);if(!o.includes(l))o.push(l)}return o}
 function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);const r=rng(m.seed+9),i=m.info,ok=r()<m.ch,S0=S.lv;let xp=Math.round(i.xp*(ok?1:.35)),sc=Math.round(i.scrap*(.8+r()*.5)*(ok?1:.3)*(S.cls==='scav'?1.25:1)),n=ok?Math.floor(i.n+r()):0;
- if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01)*gearHaul());
+ if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01)*gearHaul()*(1+((m.meal&&FARM.MEAL[m.meal]&&FARM.MEAL[m.meal].scrap)||0)));
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
  if(db&&db.rpc&&ok)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
@@ -1605,6 +1615,194 @@ function codeAsk(msg){show(`<h2>Redeem a code</h2><p class="dim" style="margin-t
 let codeBusy=false;
 const CODEWHY={today:'You already claimed that one today. It comes back after midnight, Pacific time.',signin:'Codes need you signed in to your account.',bad:'That code is not one we know.',expired:'That code has run out.',used_up:'Every copy of that code has been claimed.',already:'You have already used that code.',slow:'Too many tries. Wait a minute and try again.'};
 
+/* ================= THE GARDEN: rows of plants behind the shelter =================
+   Each plant is its own tap. Growth runs on real time from timestamps, so it keeps going while the game is closed. */
+const FARM=(()=>{
+ const M=6e4,H=36e5;
+ const CROP={
+  corn:{n:'Ashcorn',grow:1*H,water:[.5],yield:1,val:15,seed:6,mut:.03,col:['#7ea34a','#f0c84a'],f:'Grows fast and drinks once. The everyday crop.'},
+  beet:{n:'Rust beet',grow:2*H,water:[.5],yield:1,val:40,seed:18,mut:.04,col:['#5f8a3a','#c0402f'],f:'Slower, worth more, and goes into stew.'},
+  glow:{n:'Glowcap',grow:4*H,water:[],yield:1,val:55,seed:25,mut:.05,col:['#5a6b5c','#7cf0d0'],f:'Needs no water. Twice as fast in the shade under the tarp, slower in the open.',shade:1},
+  potato:{n:'Rad-potato',grow:8*H,water:[.33,.66],yield:2,val:35,seed:24,mut:.12,col:['#6a7a3a','#c8b070'],f:'Thirsty and slow, but the likeliest to come up glowing.'},
+  lamp:{n:'Lampcorn',grow:2*H,water:[.5],yield:1,val:90,seed:0,mut:.08,col:['#7ea34a','#9ff0e0'],f:'A cross of ashcorn and glowcap.',hy:1},
+  beetato:{n:'Beetato',grow:5*H,water:[.4,.8],yield:2,val:90,seed:0,mut:.1,col:['#6a7a3a','#d0503a'],f:'A cross of beet and potato. Heavy, red and valuable.',hy:1},
+  ghost:{n:'Ghostato',grow:6*H,water:[.5],yield:2,val:70,seed:0,mut:.6,col:['#5a6b5c','#e0fff4'],f:'A cross of glowcap and potato. Nearly always comes up glowing.',hy:1}};
+ const CROSS={'corn+glow':'lamp','beet+potato':'beetato','glow+potato':'ghost'};
+ const crossOf=(a,b)=>CROSS[[a,b].sort().join('+')]||null;
+ /* meals change your next mission; treats go straight into the pet with you */
+ const RECIPE=[
+  {k:'mash',n:'Corn mash',need:{corn:3},gives:'Next mission brings back 10% more scrap',meal:1},
+  {k:'stew',n:'Beet stew',need:{beet:2,corn:1},gives:'Next mission is 10% shorter',meal:1},
+  {k:'hash',n:'Rad hash',need:{potato:3},gives:'Next mission +6% chance to succeed',meal:1},
+  {k:'treat',n:'Glowcap treat',need:{glow:2},gives:'150 XP for the pet with you',xp:150},
+  {k:'lantern',n:'Lantern supper',need:{lamp:2,'*':1},gives:'500 XP for the pet with you, and 10% more scrap next mission',xp:500,meal:1,lab:'2 lampcorn + 1 glowing anything'}];
+ const MEAL={mash:{scrap:.1},stew:{time:.1},hash:{ch:.06},lantern:{scrap:.1}};
+ const COLS=6,rows=()=>Math.min(4,1+(S.sh.farm|0)),cap=()=>10+2*(S.sh.farm|0),REFILL=10*M;
+ const fdur=ms=>{ms=Math.max(0,ms);if(ms<M)return Math.max(1,Math.round(ms/1000))+'s';const h=Math.floor(ms/H),m=Math.round(ms%H/M);return h?(m?`${h}h ${m}m`:`${h}h`):`${m}m`};
+ const F0=()=>({spots:[],seeds:{corn:6,beet:3},bag:{},glowing:{},pantry:{},junk:3,comp:0,water:10,wt:Date.now(),picked:0});
+ const D=()=>{if(!S.farm)S.farm=F0();const f=S.farm;f.spots=f.spots||[];f.seeds=f.seeds||{};f.bag=f.bag||{};f.glowing=f.glowing||{};f.pantry=f.pantry||{};return f};
+ const nSpots=()=>rows()*COLS,shade=i=>i%COLS===0;
+ const growMs=(c,i)=>{const C=CROP[c];let g=C.grow;if(C.shade)g*=shade(i)?.5:1.5;return g};
+ const PRIME=c=>Math.max(10*M,CROP[c].grow*.25),OVER=c=>CROP[c].grow*1.5;
+ /* bring a plant up to now: it grows until it is ripe or stops for water */
+ function adv(pl,i,t){if(!pl||pl.p>=1){return}let g=t-(pl.pt||t);pl.pt=t;
+  while(g>0&&pl.p<1){const w=CROP[pl.c].water[pl.need];if(w!=null&&pl.p>=w)break;const to=(w!=null?w:1)-pl.p,need=to*growMs(pl.c,i);
+   if(g>=need){pl.p=w!=null?w:1;g-=need;if(pl.p>=1){pl.p=1;pl.ripeAt=t-g;break}}else{pl.p+=g/growMs(pl.c,i);g=0}}}
+ function tick(){if(!S||!S.sh||!(S.sh.farm|0))return;const f=D(),t=Date.now();for(let i=0;i<nSpots();i++)adv(f.spots[i],i,t);
+  if(f.water>=cap()){f.wt=t}else{const n=Math.floor((t-(f.wt||t))/REFILL);if(n>0){f.water=Math.min(cap(),f.water+n);f.wt+=n*REFILL;if(f.water>=cap())f.wt=t}}}
+ function state(pl){if(!pl)return'empty';if(pl.p<1){const w=CROP[pl.c].water[pl.need];return w!=null&&pl.p>=w?'thirsty':'growing'}
+  const a=Date.now()-pl.ripeAt;return a<PRIME(pl.c)?'prime':a<PRIME(pl.c)+OVER(pl.c)?'over':'wither'}
+ const ripe=st=>st==='prime'||st==='over'||st==='wither';
+ /* what needs you, for alerts */
+ function ready(){if(!S||!(S.sh.farm|0))return null;tick();const f=D(),n={pick:0,water:0};for(let i=0;i<nSpots();i++){const st=state(f.spots[i]);if(ripe(st))n.pick++;if(st==='thirsty')n.water++}return n}
+
+ /* ---- one plant at a time; a sweep is tallied into one message ---- */
+ let sel='corn',tool='plant',fsub='ground',tally=null,el=null,press=null,hover=-1;
+ const T=()=>tally||(tally={plant:0,pc:sel,water:0,pick:0,prime:0,got:{},glow:0,cross:[],comp:0,dry:0,noseed:0});
+ function flush(){if(!tally)return;const t=tally;tally=null;const p=[];
+  if(t.plant)p.push(`Planted ${t.plant} ${CROP[t.pc].n}`);if(t.water)p.push(`watered ${t.water}`);
+  if(t.pick)p.push(`picked ${Object.entries(t.got).map(([c,n])=>`${n} ${CROP[c].n}`).join(', ')}${t.prime?` (${t.prime} prime)`:''}`);
+  if(t.comp)p.push(`composted ${t.comp}`);let m=p.join(', ');if(m)m=m[0].toUpperCase()+m.slice(1)+'.';
+  if(t.glow)m+=` ${t.glow} came up glowing!`;if(t.cross.length)m+=` Found a ${t.cross.map(c=>CROP[c].n).join(' and a ')} seed!`;
+  if(t.dry)m+=' The rain barrel ran dry.';if(t.noseed)m+=` Out of ${CROP[sel].n} seeds.`;if(m)toast(m);save()}
+ function plant(i){const f=D();if(f.spots[i])return;if(!(f.seeds[sel]>0)){T().noseed=1;return}
+  f.seeds[sel]--;f.spots[i]={c:sel,p:0,need:0,pt:Date.now(),ripeAt:0,comp:0};T().plant++;T().pc=sel;pop(i,'#8a6a3a','')}
+ function water(i){const f=D(),pl=f.spots[i];if(state(pl)!=='thirsty')return;if(f.water<1){T().dry=1;return}
+  if(f.water>=cap())f.wt=Date.now();f.water--;pl.need++;pl.pt=Date.now();T().water++;pop(i,'#5aa0c8','')}
+ function compost(i){const f=D(),pl=f.spots[i];if(!pl||pl.p>=1||pl.comp||f.comp<10)return;
+  f.comp-=10;pl.comp=1;const w=CROP[pl.c].water[pl.need],cut=(1-pl.p)*.3;pl.p=Math.min(w!=null?w:1,pl.p+cut);if(pl.p>=1)pl.ripeAt=Date.now();T().comp++;pop(i,'#6a5a3a','')}
+ function pick(i){const f=D(),pl=f.spots[i],st=state(pl);if(!ripe(st))return;const C=CROP[pl.c],t=T();
+  let n=C.yield+(pl.comp?1:0);if(st==='prime'&&Math.random()<.6)n++;if(st==='wither')n=Math.random()<.5?Math.max(0,n-1):0;
+  const mut=st!=='wither'&&n>0&&Math.random()<C.mut+(st==='over'?.25:0);if(mut){f.glowing[pl.c]=(f.glowing[pl.c]|0)+1;n--;t.glow++}
+  f.bag[pl.c]=(f.bag[pl.c]|0)+n;t.got[pl.c]=(t.got[pl.c]|0)+n+(mut?1:0);t.pick++;if(st==='prime')t.prime++;f.picked=(f.picked|0)+1;
+  if(!C.hy||Math.random()<.5)f.seeds[pl.c]=(f.seeds[pl.c]|0)+(st==='prime'?2:st==='wither'?0:1);
+  const r=Math.floor(i/COLS),c=i%COLS;
+  for(const j of[[r,c-1],[r,c+1],[r-1,c],[r+1,c]].filter(([a,b])=>a>=0&&b>=0&&b<COLS&&a*COLS+b<nSpots()).map(([a,b])=>a*COLS+b)){
+   const o=f.spots[j];if(!o||o.c===pl.c)continue;const x=crossOf(pl.c,o.c);if(x&&Math.random()<(st==='prime'?.12:.05)){f.seeds[x]=(f.seeds[x]|0)+1;t.cross.push(x);break}}
+  f.spots[i]=null;pop(i,mut?'#9ff0e0':C.col[1],(n+(mut?1:0))?`+${n+(mut?1:0)}`:'')}
+ function actOn(i,mode){const pl=D().spots[i],st=state(pl);
+  if(tool==='compost'){compost(i);return'compost'}
+  if(!mode)mode=st==='empty'?'plant':st==='thirsty'?'water':ripe(st)?'pick':'look';
+  if(mode==='plant'&&st==='empty')plant(i);else if(mode==='water'&&st==='thirsty')water(i);else if(mode==='pick'&&ripe(st))pick(i);
+  else if(mode==='look')toast(`${CROP[pl.c].n}, ${Math.floor(pl.p*100)}% grown. ${left(pl,i)}`);
+  return mode}
+ function left(pl,i){const w=CROP[pl.c].water[pl.need],to=(w!=null?w:1)-pl.p,ms=to*growMs(pl.c,i);return w!=null?`Wants water in ${fdur(ms)}.`:`Ripe in ${fdur(ms)}.`}
+
+ /* ---- kitchen, market, shed ---- */
+ const canCook=r=>Object.entries(r.need).every(([k,n])=>k==='*'?Object.values(D().glowing).reduce((a,b)=>a+b,0)>=n:(D().bag[k]|0)>=n);
+ function cook(k){const f=D(),r=RECIPE.find(x=>x.k===k);if(!r||!canCook(r))return;
+  for(const[c,n]of Object.entries(r.need)){if(c==='*'){let m=n;for(const g in f.glowing)while(m&&f.glowing[g]){f.glowing[g]--;m--}}else f.bag[c]-=n}
+  f.pantry[k]=(f.pantry[k]|0)+1;toast(`Cooked ${r.n}.`);save();render()}
+ function eat(k){const f=D(),r=RECIPE.find(x=>x.k===k);if(!r||!(f.pantry[k]>0))return;
+  if(r.xp){const P=petOf(S.pet);if(!P)return toast('Take a pet along first. Treats go to the pet with you.');
+   const s0=petStage(P),l0=petLv(P);P.xp=(P.xp|0)+r.xp;if(petStage(P)>s0){S.evoQ=S.evoQ||[];S.evoQ.push({i:P.i,from:s0,to:petStage(P)});if(!S.evoP)S.evoP=S.evoQ.shift()}
+   toast(`${petName(P)} wolfed it down: +${r.xp} XP${petLv(P)>l0?`, level ${petLv(P)} now`:''}.`)}
+  if(r.meal&&MEAL[k]){if(S.meal&&S.meal!==k&&!r.xp)return toast('You already ate. That meal is waiting for your next mission.');if(!S.meal||r.xp)S.meal=k;if(!r.xp)toast(`Ate the ${r.n}. ${r.gives}.`)}
+  f.pantry[k]--;commit();if(S.evoP&&petOf(S.evoP.i))setTimeout(()=>{if(!$('dlg').open)A.evo()},400)}
+ function sell(){const f=D();let t=0;for(const[c,n]of Object.entries(f.bag))t+=n*CROP[c].val;for(const[c,n]of Object.entries(f.glowing))t+=n*CROP[c].val*6;
+  if(!t)return toast('Nothing to sell.');f.bag={};f.glowing={};S.scrap+=t;S.d.scr=(S.d.scr|0)+t;toast(`Sold your produce for ${fmt(t)} scrap.`);commit()}
+ function buy(c,n){const f=D(),cost=CROP[c].seed*n;if(S.scrap<cost)return toast('Not enough scrap.');S.scrap-=cost;f.seeds[c]=(f.seeds[c]|0)+n;commit()}
+ function heap(){const f=D();if(f.junk<1)return toast('No junk. Rubbish you fish up lands here.');f.junk--;f.comp+=20;toast('Tipped some junk on the heap: +20 compost.');save();render()}
+ function shovel(){const f=D();if(S.scrap<30)return toast('Not enough scrap.');S.scrap-=30;f.comp+=20;toast('Shovelled 30 scrap of bits on the heap: +20 compost.');commit()}
+ /* fishing rubbish feeds the heap */
+ const rubbish=()=>{if(S&&(S.sh.farm|0)>0){D().junk++;return true}return false};
+
+ /* ---- the page ---- */
+ const q=s=>el&&el.querySelector(s),qa=s=>el?[...el.querySelectorAll(s)]:[];
+ function mount(root){el=root;tick();
+  el.innerHTML=`<div id="ftip" class="ftip"></div><div class="ftools" id="ftools"></div><div class="sub fsub" id="fsubs"></div><div id="fbody"></div>`;
+  render()}
+ function render(){if(!el||!el.isConnected)return;const f=D();
+  const keys=Object.keys(CROP).filter(c=>!CROP[c].hy||f.seeds[c]>0);
+  q('#ftools').innerHTML=keys.map(c=>`<button class="fseed ${tool==='plant'&&sel===c?'on':''}" data-fs="${c}">${CROP[c].n}<small>${f.seeds[c]|0} · ${fdur(CROP[c].grow)}</small></button>`).join('')
+   +`<button class="fseed ${tool==='compost'?'on':''}" data-ft="compost">Compost<small>${f.comp} · 10 a plant</small></button>`;
+  qa('[data-fs]').forEach(b=>b.onclick=()=>{sel=b.dataset.fs;tool='plant';render()});q('[data-ft]').onclick=()=>{tool=tool==='compost'?'plant':'compost';render()};
+  const rd=ready()||{pick:0,water:0};
+  q('#fsubs').innerHTML=[['ground',`Ground${rd.pick+rd.water?` <i class="dot"></i>`:''}`],['kitchen','Kitchen'],['market','Market'],['shed','Shed']].map(t=>`<button data-fsub="${t[0]}" aria-current="${t[0]===fsub}">${t[1]}</button>`).join('');
+  qa('[data-fsub]').forEach(b=>b.onclick=()=>{fsub=b.dataset.fsub;render()});
+  q('#fbody').innerHTML=({ground,kitchen,market,shed})[fsub]();
+  qa('[data-fcook]').forEach(b=>b.onclick=()=>cook(b.dataset.fcook));qa('[data-feat]').forEach(b=>b.onclick=()=>eat(b.dataset.feat));
+  qa('[data-fbuy]').forEach(b=>b.onclick=()=>buy(b.dataset.fbuy,+b.dataset.n));const sb=q('#fsell');if(sb)sb.onclick=sell;
+  const hb=q('#fheap');if(hb)hb.onclick=heap;const sv=q('#fshovel');if(sv)sv.onclick=shovel}
+ function ground(){const f=D(),G={};
+  for(let i=0;i<nSpots();i++){const pl=f.spots[i];if(!pl)continue;const st=state(pl),k=pl.c+'|'+st;G[k]=G[k]||{c:pl.c,st,n:0,min:1e15};G[k].n++;
+   const w=CROP[pl.c].water[pl.need];G[k].min=Math.min(G[k].min,((w!=null?w:1)-pl.p)*growMs(pl.c,i))}
+  const L={growing:['growing',''],thirsty:['thirsty','down'],prime:['ripe: pick now','up'],over:['overripe','gold'],wither:['withered','down']},empty=f.spots.slice(0,nSpots()).filter(x=>!x).length+Math.max(0,nSpots()-f.spots.length);
+  const rows_=Object.values(G).sort((a,b)=>a.st.localeCompare(b.st)).map(g=>`<div class="row"><div><h3>${g.n} × ${CROP[g.c].n} <span class="${L[g.st][1]}">${L[g.st][0]}</span></h3><p class="dim">${g.st==='growing'?`next one needs you in ${fdur(g.min)}`:g.st==='thirsty'?'tap or drag across them to water':g.st==='prime'?'60% chance of an extra one each':g.st==='over'?'less extra, more likely to glow':'half of these give nothing'}</p></div></div>`).join('');
+  return`<section>${rows_}<div class="row"><div><h3>${empty} empty spot${empty===1?'':'s'}</h3><p class="dim">${empty?`Tap or drag across them to plant ${CROP[sel].n}.`:'Every spot is planted.'} Rain barrel: <b>${f.water}</b> of ${cap()}.</p></div></div>
+   ${S.meal?`<div class="row"><div><h3>Eaten and ready</h3><p class="dim">${RECIPE.find(r=>r.k===S.meal).n}: ${RECIPE.find(r=>r.k===S.meal).gives.toLowerCase()}.</p></div></div>`:''}</section>`}
+ function kitchen(){const f=D(),pan=Object.entries(f.pantry).filter(([,n])=>n);
+  return`<section>${pan.length?`<div class="row"><div><h3>Pantry</h3><p class="dim">Meals last for your next mission, one at a time. Treats go to the pet with you.</p></div></div>`+pan.map(([k,n])=>{const r=RECIPE.find(x=>x.k===k);return`<div class="row"><div><h3>${n} × ${r.n}</h3><p class="dim">${r.gives}</p></div><div class="act"><button class="go" data-feat="${k}" ${r.meal&&!r.xp&&S.meal?'disabled':''}>${r.xp?'Feed':'Eat'}</button></div></div>`}).join(''):''}
+  ${RECIPE.map(r=>`<div class="row"><div><h3>${r.n}</h3><p class="dim">${r.lab||Object.entries(r.need).map(([k,n])=>`${n} ${CROP[k].n.toLowerCase()}`).join(' + ')} · ${r.gives}</p></div><div class="act"><button data-fcook="${r.k}" ${canCook(r)?'class="go"':'disabled'}>Cook</button></div></div>`).join('')}</section>`}
+ function market(){const f=D(),bag=[...Object.entries(f.bag).filter(([,n])=>n).map(([c,n])=>`${n} ${CROP[c].n}`),...Object.entries(f.glowing).filter(([,n])=>n).map(([c,n])=>`<b class="gold">${n} glowing ${CROP[c].n}</b>`)];
+  let v=0;for(const[c,n]of Object.entries(f.bag))v+=n*CROP[c].val;for(const[c,n]of Object.entries(f.glowing))v+=n*CROP[c].val*6;
+  return`<section><div class="row"><div><h3>Your produce</h3><p class="dim">${bag.length?bag.join(', '):'Nothing picked yet.'} Glowing ones sell for six times as much.</p></div><div class="act"><button class="go" id="fsell" ${v?'':'disabled'}>Sell for ${fmt(v)} scrap</button></div></div>
+  ${Object.keys(CROP).filter(c=>!CROP[c].hy).map(c=>`<div class="row"><div><h3>${CROP[c].n} seeds</h3><p class="dim">${CROP[c].f} ${CROP[c].yield} per plant, ${CROP[c].val} scrap each. You have ${f.seeds[c]|0}.</p></div><div class="act"><button data-fbuy="${c}" data-n="6" ${S.scrap<CROP[c].seed*6?'disabled':''}>6 for ${CROP[c].seed*6} scrap</button></div></div>`).join('')}
+  ${Object.keys(CROP).filter(c=>CROP[c].hy).map(c=>`<div class="row"><div><h3>${CROP[c].n} <span class="gold">cross</span></h3><p class="dim">${CROP[c].f} Only from planting two crops side by side. You have ${f.seeds[c]|0}.</p></div></div>`).join('')}</section>`}
+ function shed(){const f=D(),l=S.sh.farm|0,c=shCost('farm');
+  return`<section><div class="row">${bIcon('h.farm')}<div><h3>Garden, level ${l}</h3><p class="dim">${rows()} rows of ${COLS}. Rain barrel holds ${cap()}.${l<3?` Next level adds a row.`:' Each level adds two to the rain barrel.'}</p></div><div class="act"><button data-a="sh:farm" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Upgrade, '+fmt(c)+' scrap'}</button></div></div>
+  <div class="row"><div><h3>Rain barrel</h3><p class="dim">${f.water} of ${cap()} waterings. It refills one every ${fdur(REFILL)} by itself.</p></div></div>
+  <div class="row"><div><h3>Compost heap</h3><p class="dim">${f.comp} compost. ${f.junk} junk waiting; rubbish you pull up fishing lands here. 10 compost cuts a plant's wait by 30% and adds one at harvest.</p></div><div class="act"><button id="fheap" ${f.junk<1?'disabled':''}>Add junk</button><button id="fshovel" ${S.scrap<30?'disabled':''}>Shovel 30 scrap</button></div></div></section>`}
+
+ /* ---- the garden canvas ---- */
+ let cv=null,x=null,U=4,LW=150,LH=88,R=[],heapR=null,barrelR=null;const pops=[];
+ function pop(i,c,txt){pops.push({i,c,txt,t:performance.now()})}
+ const FF=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a)*U,Math.round(b)*U,Math.max(1,Math.round(w))*U,Math.max(1,Math.round(h))*U)};
+ function size(){
+  U=Math.max(2,Math.floor(Math.min(cv.width/150,cv.height/92)));LW=Math.floor(cv.width/U);LH=Math.floor(cv.height/U)}
+ function layout(){const rr=rows(),top=Math.round(LH*.36),bot=LH-10,step=(bot-top)/rr;R=[];
+  for(let r=0;r<rr;r++){const sc=.78+.22*(r/Math.max(1,rr-1)),cw=Math.min(20,Math.floor(LW*.66/COLS))*sc,w=cw*COLS,x0=(LW-w)/2-LW*.02,y=Math.round(top+step*(r+1)-2);
+   for(let c=0;c<COLS;c++)R.push({x:Math.round(x0+c*cw),y,w:Math.round(cw)-1,row:r,sc,i:r*COLS+c})}
+  barrelR={x:Math.round(LW*.88),y:top+4,w:11,h:16};heapR={x:2,y:bot-12,w:14,h:10}}
+ function drawPlant(pl,r,t){const C=CROP[pl.c],st=state(pl),cx=r.x+Math.round(r.w/2),gy=r.y-1,k=r.sc,calm=still.matches;
+  const leaf=st==='wither'?'#6a5a3a':st==='thirsty'?'#9a9a50':C.col[0],p=pl.p,sway=calm||p<.4?0:Math.round(Math.sin(t/650+r.i));
+  if(p<.12){FF(cx-1,gy-1,3,1,'#5a4a32');FF(cx,gy-2,1,1,leaf);return}
+  const h=Math.round((st==='wither'?4:3+p*10)*k);FF(cx+sway,gy-h,1,h,leaf);
+  if(p>.3){FF(cx-2+sway,gy-Math.round(h*.6),2,1,leaf);FF(cx+1+sway,gy-Math.round(h*.45),2,1,leaf)}
+  if(p>.6){FF(cx-3+sway,gy-Math.round(h*.35),3,1,leaf);FF(cx+1+sway,gy-Math.round(h*.25),3,1,leaf)}
+  if(ripe(st)&&st!=='wither'){const fc=C.col[1];
+   if(pl.c==='corn'||pl.c==='lamp'){FF(cx-1+sway,gy-h-2,3,4,fc);FF(cx-1+sway,gy-h+2,1,1,C.col[0])}
+   else if(pl.c==='glow'){FF(cx-2+sway,gy-h-2,5,2,fc);FF(cx+sway,gy-h,1,2,'#c8d0c8')}
+   else{FF(cx-3,gy-2,3,2,fc);FF(cx+1,gy-2,3,2,fc)}
+   if(st==='prime'&&!calm){x.globalAlpha=.3+.2*Math.sin(t/200+r.i);FF(cx-3,gy-h-4,7,5,'#fff0a0');x.globalAlpha=1}
+   if(st==='over'){FF(cx+2,gy-1,1,1,fc);FF(cx-3,gy-1,1,1,fc)}}
+  if(st==='thirsty'){const b=calm?0:Math.round(Math.sin(t/260+r.i));FF(cx,gy-h-5+b,1,1,'#5aa0c8');FF(cx-1,gy-h-4+b,3,2,'#5aa0c8')}
+  if(pl.comp)FF(cx-2,gy,5,1,'#2a2014')}
+ function draw(t){cv=C;x=CX;size();layout();x.imageSmoothingEnabled=false;const f=D();
+  const g=x.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'#2a1a1c');g.addColorStop(.5,'#3a2a22');g.addColorStop(1,'#1a1614');x.fillStyle=g;x.fillRect(0,0,cv.width,cv.height);
+  x.fillStyle='#5a2a1f';x.beginPath();x.arc(LW*.82*U,10*U,7*U,0,7);x.fill();const top=Math.round(LH*.36);
+  for(let i=0;i<LW;i+=11){const h=10+((i*37)%19);FF(i,top-14-h,10,h,'#1c1f1d');if(i%3===0)FF(i+3,top-10-h+4,2,2,'#3a3020')}
+  FF(0,top-16,LW,14,'#2b2e2b');for(let y=top-16;y<top-2;y+=7)FF(0,y,LW,1,'#232623');for(let i=0;i<LW;i+=8)FF(i,top-16+((i/8)%2?0:7),1,7,'#232623');
+  FF(0,top-2,LW,LH,'#2f2a1f');for(let i=0;i<LW*2;i+=5)FF((i*13)%LW,top+((i*7)%(LH-top)),2,1,'#3a3426');
+  const sh=R.filter(r=>r.i%COLS===0);if(sh.length){const a=sh[0],z=sh[sh.length-1],l=Math.min(a.x,z.x)-2,w=Math.max(a.w,z.w)+4,ty=a.y-20;
+   FF(l,ty,1,z.y-ty+2,'#5a4a32');FF(l+w,ty,1,z.y-ty+2,'#5a4a32');FF(l-1,ty-2,w+3,3,'#4a6070');for(let k=0;k<w+3;k+=3)FF(l-1+k,ty+1,2,1,'#3a4a58');x.globalAlpha=.18;FF(l+1,ty+1,w-1,z.y-ty+3,'#0a1014');x.globalAlpha=1}
+  const hr=heapR;FF(hr.x,hr.y+3,hr.w,hr.h-3,'#3a2e1e');FF(hr.x+2,hr.y,hr.w-4,4,'#4a3a24');for(let k=0;k<Math.min(6,Math.floor(f.comp/20));k++)FF(hr.x+2+k*2,hr.y+1+(k%2),2,1,'#6a5a3a');
+  const br=barrelR;FF(br.x,br.y,br.w,br.h,'#3a5a6a');FF(br.x,br.y+3,br.w,1,'#2a3a44');FF(br.x,br.y+br.h-4,br.w,1,'#2a3a44');FF(br.x+1,br.y,br.w-2,1,'#5a7a8a');
+  const wl=Math.round((br.h-2)*f.water/cap());FF(br.x+br.w-2,br.y+br.h-1-wl,1,wl,'#5aa0c8');
+  x.fillStyle='#d8d4c4';x.font=`700 ${Math.max(11,U*3)}px Barlow,system-ui`;x.textAlign='center';x.fillText(`${f.water}/${cap()}`,(br.x+br.w/2)*U,(br.y-2)*U);
+  for(let r=0;r<rows();r++){const rr=R.filter(q2=>q2.row===r),a=rr[0],z=rr[rr.length-1],w=z.x+z.w-a.x;
+   FF(a.x-3,a.y-2,w+6,6,'#241a10');FF(a.x-2,a.y-2,w+4,4,'#4a3a24');FF(a.x-2,a.y-2,w+4,1,'#5e4a2e');for(const q2 of rr)FF(q2.x+Math.round(q2.w/2)-2,a.y-1,5,2,'#33261a')}
+  for(const r of R){const pl=f.spots[r.i];if(hover===r.i){x.globalAlpha=.22;FF(r.x,r.y-14,r.w,16,'#f1e7b8');x.globalAlpha=1}if(pl)drawPlant(pl,r,t)}
+  for(let k=pops.length-1;k>=0;k--){const b=pops[k],a=(t-b.t)/650;if(a>1){pops.splice(k,1);continue}const r=R[b.i];if(!r)continue;
+   const cx=r.x+r.w/2,cy=r.y-6;x.globalAlpha=1-a;for(let j=0;j<5;j++)FF(cx+Math.cos(j*1.3)*a*7,cy-Math.sin(j*1.9)*a*7-a*4,1,1,b.c);
+   if(b.txt){x.fillStyle='#fff0a0';x.font=`700 ${Math.max(12,U*4)}px Barlow,system-ui`;x.fillText(b.txt,cx*U,(cy-6-a*8)*U)}x.globalAlpha=1}
+  const pl=hover>=0?f.spots[hover]:null;let tip;
+  if(hover>=0){if(tool==='compost')tip=pl&&pl.p<1&&!pl.comp?'Tap or drag to compost: 30% off the rest of the wait, one more at harvest.':'Compost only goes on something still growing.';
+   else if(!pl)tip=`Plant ${CROP[sel].n} (${f.seeds[sel]|0} seeds). Ripe in ${fdur(growMs(sel,hover))}. Hold and drag to plant a row.`;
+   else{const st=state(pl);tip=st==='thirsty'?'Thirsty. Tap to water, or drag across the row.':st==='prime'?'Prime! Pick it now for a chance at an extra one.':st==='over'?'Overripe. Still worth picking, and more likely to glow.':st==='wither'?'Withered. Pick it to clear the spot.':`${CROP[pl.c].n}. ${left(pl,hover)}`}}
+  else{const rd=ready()||{pick:0,water:0};tip=rd.pick?`${rd.pick} ready to pick. Drag across them.`:rd.water?`${rd.water} thirsty. Drag across them to water.`:'Pick a seed below, then tap or drag across empty spots.'}
+  const te=el&&el.isConnected&&q('#ftip');if(te&&te.textContent!==tip)te.textContent=tip}
+ const at=e=>{const b=cv.getBoundingClientRect(),d=cv.width/b.width;return{x:(e.clientX-b.left)*d/U,y:(e.clientY-b.top)*d/U}};
+ const spotAt=p=>{let best=-1,bd=1e9;for(const r of R){if(p.x<r.x-1||p.x>r.x+r.w+1||p.y<r.y-16||p.y>r.y+4)continue;const d=Math.abs(p.x-(r.x+r.w/2))+Math.abs(p.y-(r.y-5))*.5;if(d<bd){bd=d;best=r.i}}return best};
+ function pd(e){if(!cv)return;const p=at(e);tick();
+  if(heapR&&p.x>=heapR.x&&p.x<=heapR.x+heapR.w&&p.y>=heapR.y-2&&p.y<=heapR.y+heapR.h){heap();return}
+  const i=spotAt(p);if(i<0)return;cv.setPointerCapture(e.pointerId);press={mode:actOn(i,null),done:new Set([i])};if(press.mode==='look')press=null}
+ function pm(e){if(!cv)return;const i=spotAt(at(e));hover=i;if(press&&i>=0&&!press.done.has(i)){press.done.add(i);actOn(i,press.mode)}}
+ function pu(){if(press){press=null;flush();render();try{stats()}catch(e){}}}
+ let lastR=0,sig='';
+ function raf(t){tick();draw(t);if(!el||!el.isConnected)return;if(!press&&t-lastR>500){lastR=t;const f=D(),s2=JSON.stringify([f.water,f.comp,f.junk,f.seeds,f.bag,f.glowing,f.pantry,S.scrap,S.meal,S.sh.farm,ready()]);if(s2!==sig){sig=s2;render()}}}
+ return{mount,raf,draw,pd,pm,pu,leave:()=>{hover=-1},tick,ready,rubbish,MEAL,RECIPE,CROP,_:{D,state,actOn,flush,R:()=>R,U:()=>U,nSpots,cook,eat,adv}}})();
+
 /* ---------- views ---------- */
 const petLine=P=>Object.keys(PETS[P.k][3]).map(k=>buffTxt(k,petBonus(P,k))).join(' · ');
 const buffTxt=(k,v)=>{
@@ -1649,6 +1847,7 @@ const BLDART=(P,k,K='#12101a')=>{
   if(k==='h.wall'){P(2,11,10,6,'#6a6252');P(2,11,10,1,'#8a8070');P(3,13,8,1,'#55503f');P(3,15,8,1,'#55503f');
    P(13,7,10,10,TIN);P(13,7,10,1,ST);for(let i=0;i<4;i++)P(15+i*2,8,1,9,SD);
    P(11,5,2,12,WD);P(10,3,4,2,WD);P(10,3,4,1,K);P(24,9,2,8,WD);P(23,7,4,2,WD)}
+  if(k==='h.farm'){for(let r=0;r<2;r++){P(4,14+r*8,22,3,'#4a3a24');for(let c=0;c<5;c++){P(6+c*4,8+r*8,1,6,'#7ea34a');P(5+c*4,10+r*8,3,1,'#7ea34a');P(6+c*4,7+r*8,1,2,r?'#c0402f':'#f0c84a')}}}
   if(k==='h.pen'){for(let i=3;i<=24;i+=5){P(i,6,2,11,'#5a4a32');P(i,6,2,1,'#7a6646')}for(let j=0;j<3;j++)P(3,8+j*3,23,1,'#6d736f');P(9,14,10,3,'#b8a05a');P(10,13,8,1,'#d8c07a')}
   if(k==='h.mine'){P(4,3,20,14,'#2a2f33');P(4,3,20,1,ST);P(4,16,20,1,K);P(4,3,2,14,'#1b1f22');
    for(let j=0;j<4;j++){P(7,5+j*3,14,2,'#3a4149');P(7,5+j*3,14,1,'#4a525a');P(8,5+j*3,1,1,(j%2)?'#5cf08c':GOLD);P(10,5+j*3,1,1,'#5cf08c')}
@@ -1665,7 +1864,7 @@ const BLDART=(P,k,K='#12101a')=>{
    P(8,10,3,5,'#a3a9b2');P(8,10,3,1,K);P(17,10,3,5,'#a3a9b2');P(17,10,3,1,K);P(10,15,8,2,'#4a4f55');P(10,15,8,1,K);
    P(12,17,4,3,GOLD);P(13,17,2,3,'#f7e6a0');P(5,12,2,5,ST);P(21,12,2,5,ST)}
   if(k==='sig'){P(9,15,10,2,'#4a4336');P(9,15,10,1,K);P(13,2,2,13,'#8a9098');P(11,13,6,1,'#6a7078');P(12,9,4,1,'#6a7078');P(12,5,4,1,'#6a7078');P(10,4,2,2,'#d9492f');P(16,4,2,2,'#d9492f');P(13,1,2,1,'#f0b43c')}};
-function art(root){{const cz=root.querySelector&&root.querySelector('#cas');if(cz)CAS.mount(cz)}root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
+function art(root){{const cz=root.querySelector&&root.querySelector('#cas');if(cz)CAS.mount(cz);const fz=root.querySelector&&root.querySelector('#farm');if(fz)FARM.mount(fz)}root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
   x.clearRect(0,0,c.width,c.height);const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};
   P(1,17,26,2,'#2a2f29');P(1,17,26,1,'#39413a');BLDART(P,c.dataset.bld)});
  root.querySelectorAll('[data-crate]').forEach(c=>{const x=c.getContext('2d'),u=2,band=CRC[c.dataset.crate]||'',K='#12101a';
@@ -1699,6 +1898,10 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b48','The garden',[
+  'Dig a garden under Shelter, then Garden. Tap an empty spot to plant, a thirsty one to water, a ripe one to pick, or hold and drag across a row to do them all. It keeps growing while you are away.',
+  'Pick a plant while it glows for a chance at an extra one. Leave it overripe and it is more likely to come up glowing, which sells for six times as much. Plant two different crops side by side and you might find a cross seed.',
+  'Cook in the Kitchen tab: meals make your next mission faster, safer or richer, and glowcap treats give the pet with you XP. Rubbish you fish up now ends up on the compost heap.']],
  ['b47','One view for the party',[
   'The Party tab now takes over the big scene at the top: your crew standing around the fire at camp, or walking the road together during an expedition. The second, smaller scene inside the tab is gone.']],
  ['b46','Safer chat, and the fine print',[
@@ -1945,7 +2148,7 @@ function fishCast(){
 function fishHook(){
  FG.react=Math.round(FG.t*1000);
  if(Math.random()<.22){FG.junk=pick(Math.random,FJUNK);const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)));
-  FG.res={junk:1,pay,txt:FG.junk};S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;flog('junk',null,0,0,pay,'sell');commit();
+  FG.res={junk:1,pay,txt:FG.junk,heap:FARM.rubbish()};S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;flog('junk',null,0,0,pay,'sell');commit();
   FG.st='done';FG.t=0;drawFishPanel();fishShow();return}
  const f=fishRoll();FG.f=f;FG.w=+(f[2]+Math.random()*(f[3]-f[2])).toFixed(1);
  Object.assign(FG,{st:'fight',t:0,ten:45,prog:0,band:0,dur:0,sAt:.7,hold:false});
@@ -1963,7 +2166,7 @@ function fishEnd(title,sub,quiet){FG.st='done';FG.t=0;if(!FG.res)FG.res={lost:1,
 
 function fishCatchHTML(){
  const r=FG.res;if(!r)return'';
- if(r.junk)return`<h2>Rubbish</h2><p style="margin-top:12px">You pulled up ${esc(r.txt)}. It went straight to the press for <b>${fmt(r.pay)}</b> scrap.</p>
+ if(r.junk)return`<h2>Rubbish</h2><p style="margin-top:12px">You pulled up ${esc(r.txt)}. It went straight to the press for <b>${fmt(r.pay)}</b> scrap${r.heap?', and what was left went on the compost heap':''}.</p>
   <div class="act"><button class="go" data-a="fagain">Cast again</button><button data-a="close">Done</button></div>`;
  const f=r.f;
  return`<h2>${esc(r.grade)}</h2>
@@ -2071,7 +2274,7 @@ const hms=ms=>{ms=Math.max(0,Math.round(ms/1000));const h=ms/3600|0,m=ms%3600/60
 function ashNextMs(){const l=S.sh.mine|0,r=ashRate(l),p=ashPool();
  return !r||p>=ashFull()?0:(1-(p%1))/r*36e5}
 let shSub='build',penPick=[],penRd=0;
-const shStrip=()=>`<div class="sub">${[['build','Buildings'],['rig','Ash rig'],['pen','Pet pen'],...(CAS.invited()?[['casino','The Last Ledger']]:[])].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`;
+const shStrip=()=>`<div class="sub">${[['build','Buildings'],['farm','Garden'],['rig','Ash rig'],['pen','Pet pen'],...(CAS.invited()?[['casino','The Last Ledger']]:[])].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`;
 const penMs=l=>Math.round(Math.max(1.5,6*Math.pow(.92,Math.max(0,l-1)))*36e5);
 /* what two animals make. Rolls nothing unless rnd is given, so the preview and the real thing agree */
 function breed(A,B,rnd){
@@ -2089,6 +2292,11 @@ function breed(A,B,rnd){
   tmp={k:key,r:r0,xp:0},what=`A <b>${H.name}</b>, at least <b style="color:${RAR[r0][1]}">${RAR[r0][0]}</b>. ${petLine(tmp)}`;
  if(!rnd)return{what};
  return{what,P:{i:uid(),k:key,r:Math.min(5,r0+(rnd()<.1?1:0)),c:0,n:Math.floor(rnd()*PNAME.length),xp:0,cv:coatOf(FP).slice()}}}
+function shFarm(){if(!(S.sh.farm|0))return`<section><div class="top"><h2>No garden yet</h2></div>
+ <div class="row">${bIcon('h.farm')}<div><h3>Garden</h3><p class="dim">Dig rows behind the shelter and grow food. Tap to plant, water and pick, or drag across a whole row. Cook what you grow into meals that help your next mission and treats that level your pet. It keeps growing while you are away.</p>
+ <div class="facts"><span>Starts with <b>2 rows of 6</b></span><span>Costs <b>${fmt(SH.farm[3])}</b> scrap</span></div></div>
+ <div class="act"><button class="go" data-a="sh:farm" ${S.scrap<shCost('farm')?'disabled':''}>Dig it, ${fmt(shCost('farm'))} scrap</button></div></div></section>`;
+ return'<div id="farm"></div>'}
 function shPen(){const l=S.sh.pen|0,Pn=S.pen;
  if(!l)return`<section><div class="top"><h2>No pen yet</h2></div>
   <div class="row">${bIcon('h.pen')}<div><h3>Pet pen</h3><p class="dim">Wire and boards across the back of the lot. Put two animals in and one comes out. Two different kinds make a cross that carries a bit of both. Two of the same kind and rarity make one a rarity better.</p>
@@ -2286,8 +2494,8 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
-shelter(){if(shSub==='casino'&&CAS.invited())return shStrip()+'<div id="cas"></div>';if(shSub==='casino')shSub='build';if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shStrip()+shPen();
- const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'&&k!=='pen'),IC=null;
+shelter(){if(shSub==='casino'&&CAS.invited())return shStrip()+'<div id="cas"></div>';if(shSub==='casino')shSub='build';if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shStrip()+shPen();if(shSub==='farm')return shStrip()+shFarm();
+ const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'&&k!=='pen'&&k!=='farm'),IC=null;
  return shStrip()+`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above${S.m&&now()<S.m.end?', which stands empty while you are out there':''}.</p>`+
  B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${bIcon('h.'+k)}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
  `<section><div class="top"><h2>Projects</h2><span class="dim">A way out of the city.</span></div>`+
@@ -2465,7 +2673,7 @@ function clock(){if(!S)return;if((S.sh.mine|0)>0&&!CAS.invited()&&!$('dlg').open
   const b=$('fcb');if(b)b.disabled=p<1||(FG.st!=='idle'&&FG.st!=='done')}
  if(S.d.day!==day()){fresh();save();draw()}}
 function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
-function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.filter(t=>t[0]!=='fish'||(S.sh.dock|0)>0).map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}${t[0]==='news'&&newNote()?' <b class="up">\u2022</b>':''}</button>`).join('');
+function draw(){if(!S)return;draft=null;fresh();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.filter(t=>t[0]!=='fish'||(S.sh.dock|0)>0).map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}${t[0]==='news'&&newNote()?' <b class="up">\u2022</b>':''}</button>`).join('');
  const M=$('main');M.innerHTML=V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
@@ -2971,6 +3179,7 @@ bkcopy(){const el=$('bkcode');if(!el)return;el.select();
  sh(k){const c=shCost(k);if(S.sh[k]>=MAXU||S.scrap<c)return;if(k==='rig'||k==='stash'){S.scrap+=pool();S.rigT=now()}S.scrap-=c;S.sh[k]++;
   if(k==='dock'&&S.sh.dock===1){S.rod=0;S.fcast=fishCap();S.fcT=now();toast('The dock is up, and there is a bent aerial leaning on it. Fishing is open.')}
   if(k==='pen'&&S.sh.pen===1)toast('The pen is up. Two animals in, one out.');
+  if(k==='farm'&&S.sh.farm===1){FARM.tick();toast('The garden is dug. Six ashcorn and three beet seeds to start.')}
   if(k==='mine'&&S.sh.mine===1){S.mineT=now();toast('The rig is turning. It fills on its own from here.')}
   commit()},
  fr(id){if(S.fr.includes(id))S.fr=S.fr.filter(f=>f!==id);else S.fr.push(id);save();$('dlg').close();draw();toast(S.fr.includes(id)?'Friend added. Bring them as backup on missions.':'Friend removed.')},
@@ -3216,13 +3425,14 @@ const husk=reg=>({look:{sex:'m',skin:5+reg,hair:[0,0,5,0][reg],coat:[1,0,7,2][re
 const whiteOf=sp=>{let w=whites.get(sp);if(!w){w=cv(sp.width,sp.height);const x=w.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#f4f1e2';x.fillRect(0,0,w.width,w.height);whites.set(sp,w)}return w};
 function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,LO.height);rigScene(CX,C.width,C.height);pframe();return}
  if(tab==='shelter'&&shSub==='pen'&&S){X.clearRect(0,0,LO.width,LO.height);penScene(CX,C.width,C.height);pframe();return}
+ if(tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0){X.clearRect(0,0,LO.width,LO.height);FARM.draw(performance.now());return}
  if(tab==='shelter'&&shSub==='casino'&&S&&CAS.invited()){X.clearRect(0,0,LO.width,LO.height);CAS.scene(CX,C.width,C.height);pframe();return}
  if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
  if(tab==='party'&&S&&P){X.clearRect(0,0,LO.width,LO.height);partyScene();return}
  if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
   pframe();return}
- const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,away=!!(m&&now()<m.end),atCamp=tab==='shelter'&&shSub==='build'&&!!S,out=away&&!atCamp,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
+ const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,away=!!(m&&now()<m.end),atCamp=tab==='shelter'&&(shSub==='build'||shSub==='farm')&&!!S,out=away&&!atCamp,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
  X.clearRect(0,0,W,H);CX.imageSmoothingEnabled=false;const cam=out?0:SC.cam(C.width,tick);SC.paint(CX,C.width,C.height,z,tick,out?off*2:80+cam*.4,{camp:!out});const h=S||(draft?dh():null);
  if(out){const hx=Math.floor(W*.42);let lun=0,hit=false,ex=0;
   if(F){const p=F.ph,sx=hx+(F.ranged?Math.min(52,W-hx-16):28);
@@ -3269,6 +3479,7 @@ setInterval(()=>{if(tipFor&&!tipFor.isConnected)tipHide()},500);
 const ro=new ResizeObserver(size);ro.observe(C);
 let last=0,flast=0;const loop=t=>{
  if(tab==='shelter'&&shSub==='casino'&&S){try{CAS.raf(t)}catch(e){console.warn('ledger',e)}}else CAS.away();
+ if(tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0){try{FARM.raf(t)}catch(e){console.warn('garden',e)}}
  if(tab==='fish'&&S&&(S.sh.dock|0)>0){const dt=Math.min(.05,(t-flast)/1000||0);flast=t;try{fishStep(dt)}catch(e){console.warn('fish',e)}
   if(t-last>33){last=t;tick++;frame()}}
  else if(tab==='shelter'&&(shSub==='rig'||shSub==='pen'||shSub==='casino')&&S){flast=t;if(t-last>50){last=t;tick++;frame();
@@ -3281,6 +3492,9 @@ C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0)||$('dlg
  else if(G.st==='bite')fishHook();
  else if(G.st==='fight')G.hold=true});
 C.addEventListener('contextmenu',e=>{if(tab==='fish')e.preventDefault()});
+const inFarm=()=>tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0&&!$('dlg').open;
+C.addEventListener('pointerdown',e=>{if(inFarm()){e.preventDefault();FARM.pd(e)}});C.addEventListener('pointermove',e=>{if(inFarm())FARM.pm(e)});
+C.addEventListener('pointerup',e=>{if(inFarm())FARM.pu(e)});C.addEventListener('pointercancel',e=>{if(inFarm())FARM.pu(e)});C.addEventListener('pointerleave',()=>FARM.leave());
 addEventListener('pointerup',()=>{FG.hold=false});addEventListener('pointercancel',()=>{FG.hold=false});
 setInterval(()=>{clock();if(still.matches)frame()},1000);
 
