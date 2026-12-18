@@ -1589,7 +1589,10 @@ function codeGive(rw){const got=[];if(!rw||typeof rw!=='object')return got;
   if(S.bag.length>=slots()){S.scrap+=scrapVal(it);got.push(nm(it)+' (your stash was full, so it was scrapped for '+fmt(scrapVal(it))+')')}
   else{S.bag.push(it);got.push('<b style="color:'+RAR[r][1]+'">'+esc(nm(it))+'</b>')}}
  if(rw.hat&&own(HAT,rw.hat)){if(!S.hats.includes(rw.hat)){S.hats.push(rw.hat);got.push('the <b>'+HAT[rw.hat][0]+'</b>')}else{S.scrap+=100;got.push('100 scrap (you already had the '+HAT[rw.hat][0]+')')}}
- if(rw.pet&&own(PETS,rw.pet.k)){const P={i:uid(),k:rw.pet.k,r:n(rw.pet.r,5),c:0,n:Math.floor(Math.random()*PNAME.length),xp:0};S.pets.push(P);got.push('<b>'+esc(petName(P))+'</b> the '+esc(petKind(P)))}
+ /* a pet: a named kind, or leave the kind out for a random one; r can be one rarity or a list to pick from */
+ if(rw.pet&&typeof rw.pet==='object'){const rs=[].concat(rw.pet.r==null?2:rw.pet.r).map(v=>n(v,5)),r=rs[Math.floor(Math.random()*rs.length)];
+  const P=own(PETS,rw.pet.k)?{i:uid(),k:rw.pet.k,r,c:0,n:Math.floor(Math.random()*PNAME.length)}:mkPet(Math.random,r);P.xp=0;S.pets.push(P);
+  got.push('<b>'+esc(petName(P))+'</b> the <b style="color:'+RAR[P.r][1]+'">'+RAR[P.r][0]+'</b> '+esc(petKind(P)))}
  return got}
 function codeAsk(msg){show(`<h2>Redeem a code</h2><p class="dim" style="margin-top:6px">Codes come from the people who run Ashwake. Each one works once per survivor.</p>
  <div style="display:flex;gap:6px;margin-top:12px"><input id="codein" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ASH-XXXX-XXXX" style="flex:1;min-width:0;text-transform:uppercase"><button class="go" data-a="codego">Redeem</button></div>
