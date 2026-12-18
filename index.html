@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b30 · 17 Dec 17:05</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b31 · 17 Dec 17:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -714,7 +714,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b30 · 17 Dec 17:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b31 · 17 Dec 17:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -972,6 +972,10 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b31','A proper look at what you caught',[
+  'Land something and it comes up in front of you now, with the fish, its name, its weight, how clean the fight was, and whether it beats your best. Sell it or keep it from there.',
+  'Losing one says so out loud instead of quietly doing nothing.',
+  'The small pixel font had an N that looked like an M, so names over in the guild camp read wrong. Fixed.']],
  ['b30','Gone fishing',[
   'Build the fishing dock at the shelter, 150 scrap, and a bent aerial comes leaning against it. A Fishing tab turns up once it is standing.',
   'Tap the water to cast, watch the bobber, and tap the moment it goes under. Then hold to reel and let go to give line, keeping the marker inside the green band. Reel too hard and it snaps; go slack and it shakes the hook.',
@@ -1149,7 +1153,7 @@ function fishHook(){
  FG.react=Math.round(FG.t*1000);
  if(Math.random()<.22){FG.junk=pick(Math.random,FJUNK);const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)));
   FG.res={junk:1,pay,txt:FG.junk};S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;flog('junk',null,0,0,pay,'sell');commit();
-  return fishEnd('Junk','You pulled up '+FG.junk+'. Worth '+fmt(pay)+' scrap.','')}
+  FG.st='done';FG.t=0;drawFishPanel();fishShow();return}
  const f=fishRoll();FG.f=f;FG.w=+(f[2]+Math.random()*(f[3]-f[2])).toFixed(1);
  Object.assign(FG,{st:'fight',t:0,ten:45,prog:0,band:0,dur:0,sAt:.7,hold:false});
  try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}
@@ -1157,17 +1161,31 @@ function fishHook(){
 function fishLose(title,sub){FG.since.sp+=0;fishEnd(title,sub,'')}
 function fishLand(){
  const f=FG.f,q=FG.band/Math.max(.2,FG.dur),pay=fishPay(f,FG.w,q);
- S.fbest=S.fbest||{};if(!(S.fbest[f[0]]>=FG.w))S.fbest[f[0]]=FG.w;
- FG.res={f,w:FG.w,q,pay,grade:q>=.85?'Perfect':q>=.5?'Landed':'Scrappy'};
- FG.st='done';FG.t=0;commit();drawFishPanel()}
-function fishEnd(title,sub){FG.st='done';FG.t=0;if(!FG.res)FG.res={lost:1,title,sub};drawFishPanel()}
+ S.fbest=S.fbest||{};const best=!(S.fbest[f[0]]>=FG.w);if(best)S.fbest[f[0]]=FG.w;
+ FG.res={f,w:FG.w,q,pay,best,grade:q>=.85?'Perfect':q>=.5?'Landed':'Scrappy'};
+ FG.st='done';FG.t=0;commit();drawFishPanel();fishShow();
+ try{navigator.vibrate&&navigator.vibrate(q>=.85?[30,40,30]:45)}catch(e){}}
+function fishEnd(title,sub,quiet){FG.st='done';FG.t=0;if(!FG.res)FG.res={lost:1,title,sub};
+ drawFishPanel();if(!quiet&&FG.res.lost)toast(title+' — '+sub)}
 
+function fishCatchHTML(){
+ const r=FG.res;if(!r)return'';
+ if(r.junk)return`<h2>Rubbish</h2><p style="margin-top:12px">You pulled up ${esc(r.txt)}. It went straight to the press for <b>${fmt(r.pay)}</b> scrap.</p>
+  <div class="act"><button class="go" data-a="fagain">Cast again</button><button data-a="close">Done</button></div>`;
+ const f=r.f;
+ return`<h2>${esc(r.grade)}</h2>
+  <div class="row" style="margin-top:14px"><canvas class="fsp" width="96" height="52" style="width:96px;height:52px;background:none"></canvas><div>
+   <h3 style="color:${RAR[f[1]][1]}">${esc(f[0])}</h3>
+   <p class="dim">${RAR[f[1]][0]} · ${r.w} kg${r.best?' · <b style="color:var(--gold,#f0b43c)">your best yet</b>':''}</p>
+   <div class="facts"><span><b>${Math.round(r.q*100)}%</b> in the band</span><span>${r.q>=.85?'Clean work':r.q>=.5?'It fought':'It nearly had you'}</span></div></div></div>
+  <div class="act"><button class="go" data-a="fsell">Sell for ${fmt(r.pay)}</button><button data-a="fkeep">Keep it</button></div>`}
+function fishShow(){show(fishCatchHTML());try{fishArt($('dlg'))}catch(e){}}
 function fishRowHTML(){
  const r=FG.res;if(!r)return'';
  if(r.lost)return`<div class="row"><div><h3>${esc(r.title)}</h3><p class="dim">${esc(r.sub)}</p></div></div>`;
- if(r.junk)return`<div class="row"><div><h3>Junk</h3><p class="dim">You pulled up ${esc(r.txt)}. Straight to the press for ${fmt(r.pay)} scrap.</p></div></div>`;
+ if(r.junk)return`<div class="row"><div><h3>Rubbish</h3><p class="dim">You pulled up ${esc(r.txt)}. Straight to the press for ${fmt(r.pay)} scrap.</p></div></div>`;
  const f=r.f,best=(S.fbest||{})[f[0]];
- return`<div class="row" id="fcatch"><canvas class="fsp" width="72" height="40" data-fish="${f[1]}"></canvas><div>
+ return`<div class="row" id="fcatch"><canvas class="fsp" width="72" height="40" data-fish="${f[1]}" style="background:none"></canvas><div>
   <h3 style="color:${RAR[f[1]][1]}">${esc(f[0])}</h3>
   <p class="dim">${RAR[f[1]][0]} · ${r.w} kg${best&&best>r.w?'':' · your best'}</p>
   <div class="facts"><span>${r.grade} <b>${Math.round(r.q*100)}%</b> in the band</span><span>Worth <b>${fmt(r.pay)}</b> scrap</span></div></div>
@@ -1521,7 +1539,7 @@ function obody(){if(!S)return'';
  <p class="dim haul" style="margin-top:10px">Leaving does not give anything back.</p>
  <div class="act" style="margin-top:10px"><button data-a="oleave">Leave the outpost</button></div></section>`}
 const FKEY="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'-_";
-const FGLY=[11245,27566,14627,27502,31143,31140,14699,23533,29847,4714,23469,18727,24557,24573,11114,27556,11123,27565,14478,29842,23403,23402,23549,23213,23186,29351,31599,11415,25255,29391,23497,31118,14762,29330,10922,10958,2,9216,448,7];
+const FGLY=[11245,27566,14627,27502,31143,31140,14699,23533,29847,4714,23469,18727,24557,24573,11114,27556,11123,27565,14478,29842,23403,23402,23549,27499,23186,29351,31599,11415,25255,29391,23497,31118,14762,29330,10922,10958,2,9216,448,7];
 /* drawn in canvas pixels, not scene units, so a name stays small beside a survivor */
 function tiny(x,t,cx,cy,p,col){const w=(t.length*4-1)*p;let ox=Math.round(cx-w/2);
  x.fillStyle='#10140f';x.fillRect(ox-2,cy-2,w+4,5*p+4);x.fillStyle=col;
@@ -1700,9 +1718,12 @@ const A={
   commit();toast('+'+got+' $ASH for '+fmt(spent)+' scrap.')},
  fcast(){fishCast()},
  fsell(){const r=FG.res;if(!r||!r.f)return;S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('fish',r.f,r.w,r.q,r.pay,'sell');
-  FG.res={lost:1,title:'Sold',sub:esc(r.f[0])+' went for '+fmt(r.pay)+' scrap.'};fishReset();commit();drawFishPanel()},
+  FG.res={lost:1,title:'Sold',sub:r.f[0]+' went for '+fmt(r.pay)+' scrap.'};fishReset();commit();drawFishPanel();
+  if($('dlg').open)$('dlg').close();toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
  fkeep(){const r=FG.res;if(!r||!r.f)return;flog('fish',r.f,r.w,r.q,0,'keep');
-  FG.res={lost:1,title:'Kept',sub:esc(r.f[0])+', '+r.w+' kg. On the slab for now.'};fishReset();commit();drawFishPanel()},
+  FG.res={lost:1,title:'Kept',sub:r.f[0]+', '+r.w+' kg, on the slab.'};fishReset();commit();drawFishPanel();
+  if($('dlg').open)$('dlg').close();toast(r.f[0]+' kept, '+r.w+' kg.')},
+ fagain(){if($('dlg').open)$('dlg').close();fishCast()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
 
  async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
@@ -2165,7 +2186,7 @@ let last=0,flast=0;const loop=t=>{
   if(t-last>33){last=t;tick++;frame()}}
  else{flast=t;if(t-last>80&&!still.matches){last=t;tick++;frame()}}
  requestAnimationFrame(loop)};requestAnimationFrame(loop);
-C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0))return;e.preventDefault();
+C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0)||$('dlg').open)return;e.preventDefault();
  const G=FG;if(G.st==='idle'||G.st==='done')fishCast();
  else if(G.st==='wait'){G.since.sp++;fishEnd('Spooked','You struck at nothing and it went.','')}
  else if(G.st==='bite')fishHook();
