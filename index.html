@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b37 · 17 Dec 20:45</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b38 · 17 Dec 21:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -259,7 +259,22 @@ const PMUL=[.5,.75,1,1.4,1.9,2.6];
 /* pets level off mission time: a point a minute, and every level adds 2.5% to what they give */
 const PETMAX=20,petNeed=L=>L<=1?0:Math.round(150*Math.pow(L-1,1.95));
 const petLv=P=>{if(!P)return 1;const x=P.xp|0;let l=1;while(l<PETMAX&&x>=petNeed(l+1))l++;return l};
-const petMul=P=>Math.min(1.5,1+.025*(petLv(P)-1));
+const petStage=P=>{const l=petLv(P);return l>=16?3:l>=8?2:1};
+const petMul=P=>Math.min(1.5,1+.025*(petLv(P)-1))*(1+.15*(petStage(P)-1));
+/* what each kind is called at stages two and three, and what you are told when it gets there */
+const PSTAGE={dog:['Yard Dog','Warden'],crow:['Carrion Crow','Tallyman'],cat:['Shortcut','Ninth Life'],
+ goat:['Billy','Tin Ram'],tort:['Shellback','Old Man of the Lot'],fox:['Skulk','Night Market'],
+ chick:['Pullet','Cockerel'],fish:['Lungfish','Walker'],nub:['Courier','Last Errand']};
+const PEVO={dog:['Filled out. Guards the gate now, and growls at the wind.','Nothing gets past the wire any more. Nothing tries.'],
+ crow:['Ragged and sharp-eyed. It has started keeping a tally.','It counts everything. It has never once been wrong.'],
+ cat:['Knows a way through every wall in the city.','It has been somewhere it should not have come back from.'],
+ goat:['Bigger, louder, and certain about fences.','Half the scrap in camp has been bent by this animal.'],
+ tort:['The shell has grown spines. It has grown opinions.','Older than the camp. Possibly older than the city.'],
+ fox:['Quieter now. You only notice it is gone when it is back.','It comes home with things nobody can account for.'],
+ chick:['Not a chick any more. Still somehow thriving.','It crows at dawn. There is no dawn. It crows anyway.'],
+ fish:['It has started breathing air on purpose.','It has legs now. Nobody is going to talk about it.'],
+ nub:['It has found a new route, and a bag to carry.','Still running the last errand. It has a parcel now.']};
+const petKind=(P,st)=>{st=st||petStage(P);return st>1&&PSTAGE[P.k]?PSTAGE[P.k][st-2]:PETS[P.k][0].replace(/^./,c=>c.toUpperCase())};
 const PETS={
  dog:['dog','Drags things home. Not always yours.','+10% scrap from everything',{scrap:.1},'2,3,6,4,w;1,2,3,3,w;0,3,1,1,k;7,2,1,3,w;2,7,1,2,w;6,7,1,2,w;3,1,1,1,w;1,4,1,1,k','w'],
  crow:['crow','Counts what you missed.','+5% better odds on every roll',{luck:.05},'3,2,4,4,k;2,3,2,2,k;7,3,2,1,y;3,6,1,2,m;5,6,1,2,m;4,1,2,2,k;6,2,1,1,p','k'],
@@ -501,15 +516,15 @@ const BG={
  fish:{ls:99,face:[13,3,2],patch:[7,4,3],g:["......aaaa........","aa..aaaaaaaaa.....","aaaaaaaaaaaaaaa...","aaaaaaaaaaaaaEaa..",".aaaaaaaaaaaaaaaa.","aaaaaaaccccaaaar..","aaaaaaaaaaaaaaa...","aa..aaaaaaaaa.....","......aaa........."]},
  nub:{ls:99,face:[8,5,2],patch:[13,5,2],g:["nnnnnnn.....nnnnnnn.","...k...........k....","...k...........k....","..aaaaaaaaaaaaaaaa..",".aaaaaaaaaaaaaaaaaa.",".aaaaakkkkkkaaaaaaa.",".aaaaakggkkkaaaaaaa.","..aaaaaaaaaaaaaaaa..","....aa........aa....","....k..........k...."]}};
 const bcache={};
-function beast(kind,ca,cb,pat,f,o={}){const key=[kind,ca,cb,pat,f%2,o.eye||'',o.rim||'',o.glow||''].join('|');if(bcache[key])return bcache[key];const A=BG[kind];if(!A)return null;
+function beast(kind,ca,cb,pat,f,o={}){const key=[kind,ca,cb,pat,f%2,o.eye||'',o.rim||'',o.glow||''].join('|');if(bcache[key])return bcache[key];const A=BG[kind],bk=kind.split('__')[0];if(!A)return null;
  const c=document.createElement('canvas');c.width=34;c.height=26;const x=c.getContext('2d'),rows=A.g,H=rows.length,W=rows[0].length,ox=Math.floor((34-W)/2),oy=25-H,sh=dk(ca,.7);
  const FIX={k:K,w:'#ffffff',r:'#e0607a',y:'#e8a020',h:'#d8cdb0',n:'#585868',e:'#8a9a5c',c:cb,E:o.eye||K,g:o.glow||'#5cf08c'};
  const at=(i,j)=>j>=0&&j<H&&i>=0&&i<W?rows[j][i]:'.';
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){let ch=rows[j][i];if(ch==='.')continue;let dx=0;
   if(j>=A.ls&&f%2){dx=ch==='b'?-1:ch==='a'||ch==='k'?1:0;if(ch==='k'){const up=at(i,A.ls);dx=up==='b'||at(i,j-1)==='b'||at(i,j-2)==='b'?-1:1}}
-  if(kind==='nub'&&j===0&&f%2&&(i===0||i===6||i===12||i===18))continue;
+  if(bk==='nub'&&j===0&&f%2&&(i===0||i===6||i===12||i===18))continue;
   let col;
-  if(ch==='a'){const below=at(i,j+1);col=(below==='.'&&j<A.ls)||(kind==='fish'&&j>5)?sh:ca;
+  if(ch==='a'){const below=at(i,j+1);col=(below==='.'&&j<A.ls)||(bk==='fish'&&j>5)?sh:ca;
    const inC=(q)=>q&&(i-q[0])*(i-q[0])+(j-q[1])*(j-q[1])<=q[2]*q[2];
    if(pat==='stripes'&&j<A.ls&&(i+(j>>1))%5===0)col=cb;else if(pat==='spots'&&j<A.ls&&((i*5+j*3)%13)<2)col=cb;else if(pat==='patch'&&inC(A.patch))col=cb;else if(pat==='blaze'&&inC(A.face))col=cb;
    else if(pat==='socks'&&j>=H-3)col=cb;else if(pat==='scars'&&j<A.ls&&((i-j===3&&i>5&&i<10)||(i-j===8&&i>10&&i<15)))col=cb}
@@ -567,6 +582,73 @@ function icon(id){if(icons[id])return icons[id];const c=document.createElement('
  else{const arm=['hoodie','biker','vest','haz','tire','pads'].includes(id),h={look:{sex:'m',skin:SKIN.length+4,hair:0,coat:5,style:'bald',face:'none'},cls:'dummy',eq:arm?{a:{b:id,r:0}}:{g:{b:id,r:0}},hat:''},sp=heroR(h,0,0);
   const src=arm?(id==='haz'?[14,16]:[14,26]):id==='drone'?[0,2]:id==='mask'||id==='lamp'?[16,12]:[12,30];x.drawImage(sp,src[0],src[1],40,40,8,0,40,40)}
  return icons[id]=c}
+/* ---- evolution: stage 2 and 3 grids, generated from each kind's own grid ---- */
+const EV={
+ rows:g=>g.map(r=>r.split('')),str:g=>g.map(r=>r.join('')),
+ pad(g,t,l,r,b){b=b||0;const w=g[0].length+l+r,o=[];
+  for(let i=0;i<t;i++)o.push(Array(w).fill('.'));
+  for(const row of g)o.push([...Array(l).fill('.'),...row,...Array(r).fill('.')]);
+  for(let i=0;i<b;i++)o.push(Array(w).fill('.'));return o},
+ put(g,x,y,c){if(y>=0&&y<g.length&&x>=0&&x<g[0].length)g[y][x]=c},
+ at:(g,x,y)=>(y<0||y>=g.length||x<0||x>=g[0].length)?'.':g[y][x]};
+function evoGrid(kind,stage){
+ const src=BG[kind];let g=EV.rows(src.g),dx=0,dy=0;
+ const top=x=>{for(let y=0;y<g.length;y++)if(EV.at(g,x,y)!=='.')return y;return g.length};
+ const P=(x,y,c)=>EV.put(g,x,y,c),A=(x,y)=>EV.at(g,x,y);
+ const fx0=src.face[0],fy0=src.face[1];
+ if(kind==='crow'){
+  /* carrion crow: a ragged crest and a long tail · tallyman: a raised wing */
+  g=EV.pad(g,2,3,0);dx=3;dy=2;let fx=fx0+dx;
+  for(const x of[fx-1,fx,fx+1]){const t=top(x);P(x,t-1,'c')}P(fx,top(fx)-1,'c');
+  for(let y=0;y<g.length;y++)if(A(3,y)==='a'){P(2,y,'a');P(1,y,'a');P(0,y,'c')}
+  if(stage>=3){g=EV.pad(g,3,0,0);dy+=3;
+   for(const x of[fx-1,fx,fx+1])P(x,top(x)-1,'c');
+   for(let x=6;x<=10;x++){const t=top(x);P(x,t-1,'c');if(x>6&&x<10)P(x,t-2,'c');if(x===8)P(x,t-3,'c')}
+   P(fx+1,fy0+dy,'y')}}
+ else if(kind==='chick'){
+  /* pullet: a little comb and tail · cockerel: a big comb, wattle and plume */
+  g=EV.pad(g,2,2,0);dx=2;dy=2;const fx=fx0+dx,fy=fy0+dy;
+  for(const x of[fx-1,fx,fx+1])P(x,top(x)-1,'r');P(fx,top(fx)-1,'r');
+  for(let y=0;y<g.length;y++)if(A(2,y)==='a'){P(1,y,'c');P(0,y,'c')}
+  if(stage>=3){g=EV.pad(g,2,1,0);dy+=2;dx+=1;const fx3=fx+1,fy3=fy+2;
+   for(const x of[fx3-2,fx3-1,fx3,fx3+1])P(x,top(x)-1,'r');
+   P(fx3+3,fy3+2,'r');P(fx3+3,fy3+3,'r');
+   for(let y=Math.max(0,fy3-1);y<fy3+5;y++){P(0,y,'c');P(1,y,y%2?'k':'c')}}}
+ else if(kind==='fish'){
+  /* lungfish: a tall dorsal fin and whiskers · walker: it has grown legs */
+  g=EV.pad(g,2,0,2);dy=2;const fx=fx0,fy=fy0+dy;
+  for(let x=6;x<=10;x++){const t=top(x);P(x,t-1,'c');if(x>6&&x<10)P(x,t-2,'c')}
+  P(fx+4,fy+1,'k');P(fx+5,fy+2,'k');P(fx+4,fy+3,'k');
+  if(stage>=3){g=EV.pad(g,0,0,0,3);
+   const by=9+dy-2;           /* last full body row */
+   for(const lx of[4,5,11,12]){P(lx,by+1,'b');P(lx,by+2,'b')}
+   for(const lx of[3,4,11,12])P(lx,by+3,'k');
+   return{ls:by+1,face:[fx,fy,src.face[2]],patch:[src.patch[0],src.patch[1]+dy,src.patch[2]],g:EV.str(g)}}}
+ else if(kind==='nub'){
+  /* courier: wider rotors, a sensor dish, running lights · last errand: a parcel on a line */
+  g=EV.pad(g,0,1,1);dx=1;
+  P(0,0,'n');P(g[0].length-2,0,'n');
+  for(let y=6;y<=8;y++)for(let x=16;x<=18;x++)P(x,y,y===6?'k':'c');P(17,7,'y');
+  for(const x of[10,11,12])P(x,2,'n');P(11,1,'k');
+  P(2,5,'r');P(g[0].length-3,5,'g');
+  if(stage>=3){g=EV.pad(g,0,0,0,5);
+   P(11,8,'k');P(11,9,'k');P(11,10,'k');
+   for(let x=9;x<=13;x++){P(x,11,'k');P(x,14,'k')}
+   for(let y=12;y<=13;y++){P(9,y,'k');P(13,y,'k');for(let x=10;x<=12;x++)P(x,y,'c')}
+   P(11,12,'w')}}
+ else{
+  /* four legs: a ridge and heavier feet, then a mane and tusks */
+  g=EV.pad(g,2,1,1);dx=1;dy=2;
+  for(let x=3;x<fx0+dx-4;x+=2)P(x,top(x)-1,'c');
+  for(let y=g.length-3;y<g.length;y++)for(let x=0;x<g[0].length;x++)if(A(x,y)==='b')P(x,y,'k');
+  if(stage>=3){g=EV.pad(g,3,1,1);dx+=1;dy+=3;const fx=fx0+dx,fy=fy0+dy;
+   for(let x=Math.max(2,fx-9);x<fx-2;x++){const t=top(x);P(x,t-1,'c');P(x,t-2,'c')}
+   P(fx+2,fy+2,'h');P(fx+3,fy+1,'h');P(fx+3,fy,'h');
+   for(let x=2;x<6;x++)P(x,top(x)-1,'c')}}
+ return{ls:src.ls===99?99:src.ls+dy,face:[fx0+dx,fy0+dy,src.face[2]],
+        patch:[src.patch[0]+dx,src.patch[1]+dy,src.patch[2]],g:EV.str(g)}}
+for(const k of Object.keys(BG))if(k.indexOf('_')<0)for(const st of[2,3])BG[k+'__'+st]=evoGrid(k,st);
+
 return{heroR,beast,hatDraw,icon,HG,SKIN,HAIR,COAT}})();
 /* Ashwake outpost truck. Drawn in two layers so riders sit inside it: back(), then the
    people, then front(). Units are the scene's own; 58 wide, 26 tall, wheels on the ground. */
@@ -596,7 +678,7 @@ function front(F,co,f){const cd=dk(co),hi=lt(co);
 const SEAT=[[37,19],[43,19],[3,20],[10,20],[17,20],[24,20]];
 return{back,front,SEAT,W:58,H:25,SW:13,SH:16};
 })();
-const hero=(h,f,walk)=>HR.heroR(h,f,walk),petSprite=(P,f)=>{if(!P||!PETS[P.k])return null;const V=coatOf(P);return HR.beast(P.k,V[1],V[2],V[3],f||0,{rim:(P.r||0)>=4?RAR[Math.min(5,P.r)][1]:''})};
+const hero=(h,f,walk)=>HR.heroR(h,f,walk),petSprite=(P,f,st)=>{if(!P||!PETS[P.k])return null;const V=coatOf(P);st=st||petStage(P);return HR.beast(P.k+(st>1?'__'+st:''),V[1],V[2],V[3],f||0,{rim:(P.r||0)>=4?RAR[Math.min(5,P.r)][1]:''})};
 const LW=480,lay={};
 function layers(z,H){const k=z+'_'+H;if(lay[k])return lay[k];const P=Z[z][7],r=rng(77+z*31),out=[];
  for(let n=0;n<2;n++){const c=cv(LW,H),x=c.getContext('2d'),g=H-14;let i=0;
@@ -746,7 +828,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b37 · 17 Dec 20:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b38 · 17 Dec 21:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -919,11 +1001,12 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
  let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*gearInj()/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
  if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)*gearKeep()){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
- const pw=petOf(S.pet),pwas=pw?petLv(pw):0,pgain=pw?Math.max(1,Math.round((m.end-m.s)/6e4)):0;
- if(pw)pw.xp=(pw.xp|0)+pgain;const pnow=pw?petLv(pw):0;
+ const pw=petOf(S.pet),pwas=pw?petLv(pw):0,pst0=pw?petStage(pw):0,pgain=pw?Math.max(1,Math.round((m.end-m.s)/6e4)):0;
+ if(pw)pw.xp=(pw.xp|0)+pgain;const pnow=pw?petLv(pw):0,pst1=pw?petStage(pw):0;
+ if(pw&&pst1>pst0)S.evoP={i:pw.i,from:pst0,to:pst1};
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
- <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${pw?`<p class="dim" style="margin-top:6px">${esc(petName(pw))} picked up <b>${fmt(pgain)}</b> XP${pnow>pwas?` and is <b class="up">level ${pnow}</b> now`:''}.</p>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
+ <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${pw?`<p class="dim" style="margin-top:6px">${esc(petName(pw))} picked up <b>${fmt(pgain)}</b> XP${pnow>pwas?` and is <b class="up">level ${pnow}</b> now`:''}.</p>`:''}${pw&&pst1>pst0?`<p style="margin-top:10px;color:#f0b43c"><b>Something is happening to ${esc(petName(pw))}.</b></p><div class="act" style="margin-top:8px"><button class="go" data-a="evo">Watch</button></div>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
  ${got.map(caseHTML).join('')||'<p class="dim">No gear this time.</p>'}
  ${newPet?`<div class="row" style="border-color:${RAR[newPet.r][1]}">${petIcon(newPet.i)}<div><h3>${isOdd(newPet)?'You are not going to believe this':esc(petName(newPet))+' followed you home'}</h3><p class="dim">${isOdd(newPet)?esc(petName(newPet))+', a ':''}${coatOf(newPet)[0].toLowerCase()} ${PETS[newPet.k][0]} · <b style="color:${RAR[newPet.r][1]}">${RAR[newPet.r][0]}</b>. ${PETS[newPet.k][1]}</p><div class="facts"><span>${petLine(newPet)}</span></div></div><div class="act">${S.pet===newPet.i?'<span class="dim">Out with you now</span>':`<button data-a="pet:${newPet.i}">Take them along</button>`}</div></div>`:''}
  ${newHat?`<div class="row" style="border-color:${RAR[HAT[newHat][1]][1]}">${hatIcon(newHat)}<div><h3>${HAT[newHat][0]}</h3><p class="dim">Something to wear · <b style="color:${RAR[HAT[newHat][1]][1]}">${RAR[HAT[newHat][1]][0]}</b>. Looks only.</p></div><div class="act">${S.hat===newHat?'<span class="dim">On your head</span>':`<button data-a="hat:${newHat}">Put it on</button>`}</div></div>`:''}
@@ -1023,9 +1106,13 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b38','Pets grow up',[
+  'At level 8 a pet changes into its second form, and at level 16 into its third. Each form has its own look, its own name, and adds another 15% to what the pet gives you.',
+  'A Dog becomes a Yard Dog and then a Warden. A Crow becomes a Carrion Crow and then a Tallyman. The Fish grows legs. Look in Gear, then Pet, to see what yours turns into next.',
+  'When it happens you get to watch. If you missed it, the Pet tab keeps a Watch button waiting until you do. Hold the scene still skips the flashing.']],
  ['b37','Pets level up',[
   'Whoever is with you picks up a point of XP for every minute a mission takes, paid when you bring them home, win or lose. The haul screen tells you what they earned.',
-  'Every level adds 2.5% to what a pet gives you, on top of its rarity, up to +47.5% at level 20. A level-1 animal is exactly as good as it was yesterday, so nothing you own got worse.',
+  'Every level adds 2.5% to what a pet gives you, on top of its rarity, up to +47.5% at level 20. It changes form at levels 8 and 16, and each form adds another 15%. A level-1 animal is exactly as good as it was yesterday, so nothing you own got worse.',
   'Gear has two tabs now, Wearing and Pet. The Pet page shows whoever is with you at size, their level, XP, how far to the next one, and what their bonus currently works out to. Everyone at camp is listed underneath.',
   'Levels run 150 XP for the second, about 11,000 by level 10, and 47,000 at the cap.']],
  ['b36','Your camp, whenever you want it',[
@@ -1424,21 +1511,48 @@ function rigScene(x,W,H){
  if(!on)tiny(x,'NO RIG YET',LW/2*u,Math.round(LH*.1)*u,fp,'#79806f');
  else if(fill>=1)tiny(x,'TRAY FULL',LW/2*u,Math.round(LH*.1)*u,fp,'#f0b43c')}
 
-let gSub='wear';
+let gSub='wear',evoRaf=0;
+function evoPlay(){const E=S.evoP;if(!E)return;const P=petOf(E.i);if(!P){S.evoP=null;save();return}
+ const nm=esc(petName(P)),to=E.to,from=E.from,line=(PEVO[P.k]||[])[to-2]||'';
+ show(`<div style="text-align:center"><canvas id="evoc" width="204" height="156" style="width:100%;max-width:408px;aspect-ratio:34/26;image-rendering:pixelated;background:#0b0d0c"></canvas>
+  <h2 id="evot" style="margin-top:14px;opacity:.15;transition:opacity .5s">${nm} is changing</h2>
+  <p id="evol" class="dim" style="margin-top:8px;min-height:3em;opacity:0;transition:opacity .6s">${esc(line)}</p>
+  <div class="act" style="justify-content:center"><button class="go" id="evob" data-a="evodone" disabled>…</button></div></div>`);
+ const c=$('evoc'),x=c.getContext('2d'),a=petSprite(P,0,from),b=petSprite(P,0,to),wa=a&&whiteOf(a),wb=b&&whiteOf(b);
+ const fin=()=>{x.clearRect(0,0,204,156);x.fillStyle='#0b0d0c';x.fillRect(0,0,204,156);if(b)x.drawImage(b,0,0,34,26,0,0,204,156);
+  const t=$('evot');if(t){t.textContent=nm+' is a '+petKind(P,to)+' now';t.style.opacity=1}
+  const l=$('evol');if(l)l.style.opacity=1;const bt=$('evob');if(bt){bt.disabled=false;bt.textContent='Good'}};
+ cancelAnimationFrame(evoRaf);
+ if(still.matches||!a||!b){fin();return}
+ const t0=performance.now();
+ const step=now2=>{if(!c.isConnected)return;const t=(now2-t0)/1000;x.imageSmoothingEnabled=false;
+  x.fillStyle='#0b0d0c';x.fillRect(0,0,204,156);
+  const draw=(sp,sc,al)=>{const w=204*sc,h=156*sc;x.globalAlpha=al;x.drawImage(sp,0,0,34,26,(204-w)/2,156-h,w,h);x.globalAlpha=1};
+  if(t<.8)draw(a,1,1);
+  else if(t<3.2){const k=Math.floor((t-.8)/.8),p=((t-.8)%.8)/.8,pulse=Math.sin(p*Math.PI);
+   x.fillStyle=`rgba(240,180,60,${.08+.12*pulse})`;x.fillRect(0,0,204,156);
+   draw(k%2?wb:wa,1+.04*k+.03*pulse,.6+.4*pulse)}
+  else if(t<3.6){x.fillStyle=`rgba(255,250,235,${1-(t-3.2)/.4})`;x.fillRect(0,0,204,156);draw(wb,1.12,1-(t-3.2)/.4)}
+  else{fin();return}
+  evoRaf=requestAnimationFrame(step)};
+ evoRaf=requestAnimationFrame(step)}
 const petRoster=()=>`<section><div class="top"><h2>Who follows you</h2><span class="dim">${new Set(S.pets.map(x=>x.k+x.r)).size} of ${Object.keys(PETS).length*6} coats seen, ${S.pets.length} at camp</span></div>
- ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${PETS[P.k][0]} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${S.pet===P.i?'':'go'}" data-a="pet:${P.i}">${S.pet===P.i?'Leave at camp':'Take along'}</button>${S.pet===P.i?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>`;
-function petPage(){const P=petOf(S.pet);
+ ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${petKind(P)} · level ${petLv(P)} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${S.pet===P.i?'':'go'}" data-a="pet:${P.i}">${S.pet===P.i?'Leave at camp':'Take along'}</button>${S.pet===P.i?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>`;
+function petPage(){const P=petOf(S.pet),EP=S.evoP&&petOf(S.evoP.i);
+ const evoBar=EP?`<div class="row" style="border-color:#f0b43c"><div><h3 style="color:#f0b43c">Something is happening to ${esc(petName(EP))}</h3><p class="dim">You were not there to see it.</p></div><div class="act"><button class="go" data-a="evo">Watch</button></div></div>`:'';
  if(!P)return `<section><div class="top"><h2>Nobody with you</h2></div><p class="dim">Pick one below and it comes along. Whoever is with you picks up a point of XP for every minute a mission takes.</p></section>`+petRoster();
  const lv=petLv(P),xp=P.xp|0,cur=petNeed(lv),nx=lv<PETMAX?petNeed(lv+1):null;
  const pct=nx?clamp(0,100,(xp-cur)/Math.max(1,nx-cur)*100):100;
  return `<section><div class="top"><h2>${esc(petName(P))}</h2><span class="dim">Level ${lv}${lv>=PETMAX?', as far as it goes':''}</span></div>
  <div class="row">${petIcon(P.i,132)}<div>
-  <h3 style="color:${RAR[P.r][1]}">${coatOf(P)[0]} ${PETS[P.k][0]}</h3>
-  <p class="dim">${PETS[P.k][1]}</p>
+  <h3 style="color:${RAR[P.r][1]}">${coatOf(P)[0]} ${petKind(P)}</h3>
+  <p class="dim">${petStage(P)>1?esc((PEVO[P.k]||[])[petStage(P)-2]||PETS[P.k][1]):PETS[P.k][1]}</p>
   <div class="bar x" style="margin:10px 0 6px" title="${fmt(xp)} XP"><i style="width:${pct}%"></i></div>
-  <div class="facts"><span><b>${fmt(xp)}</b> XP</span>${nx?`<span><b>${fmt(nx-xp)}</b> to level ${lv+1}</span>`:'<span>Nothing left to learn</span>'}</div></div></div>
+  <div class="facts"><span><b>${fmt(xp)}</b> XP</span>${nx?`<span><b>${fmt(nx-xp)}</b> to level ${lv+1}</span>`:'<span>Nothing left to learn</span>'}</div></div></div>${evoBar}
  <div class="row"><div><h3>What it gives you</h3><p class="dim">${petLine(P)}</p>
-  <div class="facts"><span>Rarity <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b></span><span>Level bonus <b class="up">+${Math.round((petMul(P)-1)*100)}%</b></span></div></div></div>
+  <div class="facts"><span>Rarity <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b></span><span>Level and stage <b class="up">+${Math.round((petMul(P)-1)*100)}%</b></span></div></div></div>
+ <div class="row"><div><h3>Stage ${petStage(P)} of 3</h3><p class="dim">${petStage(P)<3?`At level ${petStage(P)===1?8:16} it becomes a ${petKind(P,petStage(P)+1)}, and gives another 15%.`:'As grown as it is going to get.'}</p>
+  <div class="facts">${[1,2,3].map(n=>`<span style="${n===petStage(P)?'':'opacity:.45'}">${n===petStage(P)?'<b>':''}${petKind(P,n)}${n===petStage(P)?'</b>':''}</span>`).join('')}</div></div></div>
  <div class="row"><div><h3>How it learns</h3><p class="dim">A point of XP for every minute a mission takes, paid when you bring them home, win or lose. Only whoever is with you earns. Every level adds 2.5% to what they give, up to +47.5% at level ${PETMAX}.</p></div></div></section>`+petRoster()}
 
 const V={
@@ -1918,6 +2032,8 @@ const A={
  fagain(){if($('dlg').open)$('dlg').close();fishCast()},
  shtab(k){shSub=k;draw();frame()},
  gtab(k){gSub=k;draw()},
+ evo(){evoPlay()},
+ evodone(){S.evoP=null;save();$('dlg').close();draw()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
 
  async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
