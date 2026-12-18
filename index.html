@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b34 · 17 Dec 19:05</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b35 · 17 Dec 19:45</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -169,7 +169,23 @@ const IT={
  drone:['Scout drone','g',0,0,'4,4,4,4,d;0,2,4,1,m;8,2,4,1,m;2,3,1,2,k;9,3,1,2,k;5,5,2,2,r'],
  flask:['Dented thermos','g',0,0,'3,3,6,8,r;4,0,4,3,m;3,5,6,1,p']};
 const WS={crowbar:[3,3,3],baton:[2,5,2],wrench:[4,3,2],cleaver:[4,4,1],bat:[5,2,2],sign:[3,2,4],axe:[5,3,1],machete:[3,4,2],pan:[3,5,1],pistol:[2,3,4],sawn:[5,1,3],nailgun:[1,5,3],rifle:[3,1,5],xbow:[4,1,4],saw:[5,2,2]};
-const wsOf=it=>it&&Object.hasOwn(WS,it.b)?WS[it.b]:null,wsD=it=>{const w=wsOf(it);return w?.88+.04*w[0]:1},wsS=it=>{const w=wsOf(it);return w?1-.02*(w[1]-3):1},wsR=it=>{const w=wsOf(it);return w?1-.12*(w[2]-3):1};
+/* armour: plate, weight, cover · gadget: signal, haul, care */
+const AS={hoodie:[1,1,2],haz:[2,2,4],biker:[3,3,3],pads:[4,3,3],vest:[4,4,5],tire:[5,5,4]};
+const GS={geiger:[5,2,1],walkie:[4,3,1],drone:[3,5,1],lamp:[2,4,2],flask:[2,3,4],mask:[1,2,5]};
+const stOf=it=>!it?null:Object.hasOwn(WS,it.b)?['w',WS[it.b]]:Object.hasOwn(AS,it.b)?['a',AS[it.b]]:Object.hasOwn(GS,it.b)?['g',GS[it.b]]:null;
+/* upgrading grows what the piece is good at, and wears the penalty down a quarter as fast, never past half */
+const dev=(v,u,hi)=>{const d=v-3;return d*(((hi?d>0:d<0))?1+(u|0)*.04:Math.max(.5,1-(u|0)*.01))};
+const sv=(it,k,i,hi)=>{const s=stOf(it);return s&&s[0]===k?dev(s[1][i],it.u,hi):0};
+const wsOf=it=>{const s=stOf(it);return s&&s[0]==='w'?s[1]:null};
+const stPow=it=>1+.04*(sv(it,'w',0,true)+sv(it,'a',0,true));
+const wsS=it=>1-.02*sv(it,'w',1,true),wsR=it=>1-.12*sv(it,'w',2,true);
+const aWt=it=>1+.035*sv(it,'a',1,false);
+const gearT=()=>clamp(.9,1.1,wsS(S.eq.w)*aWt(S.eq.a));
+const gearCh=()=>clamp(-.04,.04,.02*sv(S.eq.a,'a',2,true));
+const gearInj=()=>wsR(S.eq.w)*(1-.08*sv(S.eq.a,'a',2,true))*(1-.08*sv(S.eq.g,'g',2,true));
+const gearKeep=()=>Math.max(.3,(1-.06*sv(S.eq.a,'a',2,true))*(1-.06*sv(S.eq.g,'g',2,true)));
+const gearHaul=()=>1+.04*sv(S.eq.g,'g',1,true);
+const gearSig=()=>.003*sv(S.eq.g,'g',0,true);
 const LEG={pan:'Last Breakfast',sign:'Full Stop',bat:'Seventh Inning',axe:'Break Glass',saw:'Quiet Neighbor',pistol:'Plan B',rifle:'Long Goodbye',haz:'Glow Season',vest:'Nobody Moves',pads:'Friday Night',mask:'Last Clean Air',drone:'Little Vulture',walkie:'Is Anyone There',machete:'Garden Work',xbow:'Hush'};
 const COL={m:'#a5aeaa',d:'#5d6664',w:'#805a3b',r:'#b8432f',k:'#2c3030',y:'#c2a03e',g:'#6d8358',b:'#4d687c',s:'#564638',p:'#d0cbb6',o:'#c86b2d',f:'#f7e6a0'};
 const SLOT={w:'Weapon',a:'Armor',g:'Gadget'};
@@ -701,6 +717,13 @@ const TIP={
  rar:"Rarity multiplies an item's power: "+RARX+".",
  diff:"Compared with what you are wearing in that slot.",
  dmg:"Damage changes this weapon's power: 4% more for each pip above three, 4% less for each pip below.",
+ plate:"Plate changes this armor's power: 4% more for each pip above three, 4% less for each pip below.",
+ weight:"Weight is what it costs you to wear. Every pip above three adds 3.5% to your mission time, every pip below takes it off. Gear can never move a mission by more than 10% either way.",
+ cover:"Cover is how well it keeps you in one piece. Every pip above three adds 2 points to your success chance and takes 8% off an injury, and every pip below does the reverse. Gear can move success by at most 4 points.",
+ sig:"Signal sweeps the band for the good stuff. Every pip above three adds 0.3% to your rare odds everywhere.",
+ haul:"Haul is how much you can carry home. Every pip above three brings back 4% more scrap.",
+ care:"Care is patching yourself up and holding onto your kit. Every pip above three takes 8% off an injury and makes you less likely to drop something out there.",
+ upgr:"Upgrading grows what a piece is good at by 4% a level, and wears its penalty down a quarter as fast. A penalty never falls below half of what it started at.",
  spd:"Speed changes how long missions take: 2% quicker for each pip above three, 2% slower for each pip below.",
  rng:"Range changes how long injuries last: 12% shorter for each pip above three, 12% longer for each pip below.",
  upg:"Each upgrade adds 10% of the item's power and costs more than the last. The limit starts at +5 and rises with the workshop, up to +17.",
@@ -718,7 +741,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b34 · 17 Dec 19:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b35 · 17 Dec 19:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -732,13 +755,13 @@ const runCap=()=>OPL('truck')?6:4;
 const runHours=i=>GRUN[i][1]*(OPL('truck')&&OFuel>=Math.ceil(GRUN[i][1]*(1-OPL('truck')*.04))?(1-OPL('truck')*.04):1);
 const KEY='ashwake.save';
 const uid=()=>Math.random().toString(36).slice(2,10);
-const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it))*wsD(it))):0;
+const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it))*stPow(it))):0;
 const nm=it=>(PRE[it.p||0][0]?PRE[it.p||0][0]+' ':'')+(it.r===5&&LEG[it.b]?LEG[it.b]:IT[it.b][0])+(SUF[it.s||0][0]?' '+SUF[it.s||0][0]:'')+(it.u?' +'+it.u:'');
 const need=l=>Math.round(45*Math.pow(l,1.72));
 const hurt=()=>S.hurt>now();
 const power=h=>Math.round((6+h.lv*3+pow(h.eq.w)+pow(h.eq.a)+pow(h.eq.g))*(h.cls==='enf'?1.08:1)*(1+(h.lg||0)*.1)*(1+(h===S?PB('pow'):0)));
 const myPow=()=>Math.round(power(S)*(hurt()?.85:1)),healCost=()=>Math.max(5,Math.round((S.hurt-now())/6e4*(2+S.lv*.6)));
-const chance=(p,n)=>clamp(.08,.97,.75*Math.pow(p/n,1.3)+(S&&S.cls==='ghost'?.06:0));
+const chance=(p,n)=>clamp(.08,.97,.75*Math.pow(p/n,1.3)+(S&&S.cls==='ghost'?.06:0)+(S&&S.eq?gearCh():0));
 const week=()=>Math.floor(now()/6048e5);
 const cosPool=(lo,hi)=>[...Object.keys(HAT).filter(k=>HAT[k][1]>=lo&&HAT[k][1]<=hi&&!S.hats.includes(k)).map(k=>['hat',k]),
  ...Object.keys(COSM).filter(k=>!(S.cos&&S.cos[k])&&(lo>=4?COSM[k][2]>=10000:COSM[k][2]<10000)).map(k=>['cos',k])];
@@ -752,7 +775,7 @@ const PB=k=>{const P=S&&petOf(S.pet);return P?(k==='heal'?(petBonus(P,'heal')?1+
 const defence=()=>{const P=S&&petOf(S.pet);return Math.round(S.sh.wall*9+power(S)*.12+(P?8+P.r*6:0))};
 const pool=()=>Math.floor(Math.min(capH(),(now()-S.rigT)/36e5)*rate());
 const scrapVal=it=>Math.round((3+pow(it)*.8)*(1+S.sh.press*.04)),upCost=it=>Math.round((10+pow(it)*(1.2+it.u*.9))*(S.cls==='mech'?.7:1)*Math.pow(.97,S.sh.shop)*(1-OPL('mech')*.01)),shCost=k=>Math.round(SH[k][3]*Math.pow(1.62,S.sh[k]));
-const legZ=z=>z<8?0:z===8?.004:z<13?.008:z<17?.013:z<20?.02:.03,lbon=()=>S.sh.beacon*.004+(S.cls==='sig'?.03:0)+PB('luck')+OPL('sig')*.004,legOdds=z=>legZ(z)*(1+lbon()*5);
+const legZ=z=>z<8?0:z===8?.004:z<13?.008:z<17?.013:z<20?.02:.03,lbon=()=>S.sh.beacon*.004+(S.cls==='sig'?.03:0)+PB('luck')+OPL('sig')*.004+gearSig(),legOdds=z=>legZ(z)*(1+lbon()*5);
 function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefined)leg=legOdds(topZ());
  let q=v<.03?4:v<.09?3:v<.24?2:v<.56?1:0;q=Math.min(cap+(S.cls==='sig'?1:0),4,Math.max(q,Math.min(min,cap,4)));
  if(cap>=5&&leg>0&&r()<leg)q=5;
@@ -860,7 +883,7 @@ const topZ=()=>{let t=0;for(let i=0;i<Z.length;i++){const R=REG.find(R=>i>=R[1]&
 const stale=z=>{if(!S||z===topZ())return 1;const q=Z[z][1]<10;return clamp(q?.2:.45,1,1-(S.lv-Z[z][2]-3)*(q?.14:.1))};
 function info(z){if(z===DQ){const d=daily();return{name:d.name,ms:d.min*6e4,need:d.need,xp:d.xp,scrap:d.scrap,n:1,lv:S.lv,pal:d.z,leg:legOdds(topZ()),cap:Math.min(5,2+Math.floor(S.lv/22)),luck:.01+S.lv*.0008}}const a=Z[z],st=stale(z);return{leg:legOdds(z),name:a[0],ms:a[1]*6e4,need:a[3],st,xp:Math.round(a[4]*st),scrap:Math.round(a[5]*st),n:a[6],lv:a[2],pal:z,cap:a[9],luck:a[10]}}
 const ovk=i=>{const n=i&&i.need;return n?clamp(.75,1,1-((myPow()+backup())/n-1.5)*.25):1};
-const mTime=i=>Math.max(2e4,Math.round(i.ms*ovk(i)*wsS(S.eq.w)*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1)));
+const mTime=i=>Math.max(2e4,Math.round(i.ms*ovk(i)*gearT()*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1)));
 const backup=()=>{const f=(S.fr.includes(S.with)||(S.crew||[]).some(c=>c.id===S.with))&&seen[S.with];return f?Math.min(Math.round(f.pow*.15),Math.round(power(S)*.4)):0};
 function go(z){if(S.m||S.ce)return;$('dlg').close();const i=info(z);if(z!==DQ){const R=REG.find(R=>z>=R[1]&&z<R[2]);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
  const b=backup();S.m={z,name:i.name,s:now(),end:now()+mTime(i),seed:Math.random()*2**31|0,ch:chance(myPow()+b,i.need),info:i,w:b?seen[S.with].name:''};save();draw();scrollTo({top:0,behavior:'smooth'})}
@@ -877,7 +900,7 @@ function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;
 const raidHTML=R=>`<div class="row" style="border-color:${R.won?'var(--sage)':'var(--red)'}">${ic(R.won?'vest':'tire',44)}<div><h3 style="color:${R.won?'#a7c47e':'#e0806a'}">${R.won?'Raiders came. They left with nothing.':'Raiders came while you were out.'}</h3><p class="dim">${R.won?`Your barricades held at ${R.d} against ${R.atk}.`:`They got past ${R.d} of defence with ${R.atk}. They took <b>${fmt(R.took)}</b> scrap that was still sitting in the rig${S.sh.wall<3?'. Barricades would have kept most of it.':'.'}`}</p>${R.won?`<div class="facts"><span>+<b>${fmt(R.sc)}</b> scrap off the bodies</span>${R.it?`<span>and <b style="color:${RAR[R.it.r][1]}">${esc(nm(R.it))}</b></span>`:''}</div>`:'<p class="dim">Nothing you had earned or carried was touched.</p>'}</div></div>`;
 function story(m){const r=rng(m.seed),n=clamp(3,8,3+Math.floor((m.end-m.s)/36e5*1.5)+1),zl=ZL[m.z===DQ?m.info.pal:m.z]||GEN,a=[...GEN,...zl,...zl,...CL[S.cls]],o=[];if(m.w)o.push(m.w+' met me at the corner. Good.');while(o.length<n){const l=pick(r,a);if(!o.includes(l))o.push(l)}return o}
 function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);const r=rng(m.seed+9),i=m.info,ok=r()<m.ch,S0=S.lv;let xp=Math.round(i.xp*(ok?1:.35)),sc=Math.round(i.scrap*(.8+r()*.5)*(ok?1:.3)*(S.cls==='scav'?1.25:1)),n=ok?Math.floor(i.n+r()):0;
- if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01));
+ if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01)*gearHaul());
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
  if(db&&db.rpc&&ok)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
@@ -888,8 +911,8 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
    for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k));if(free.length)newHat=pick(r,free)}
    if(newHat){S.hats.push(newHat);if(!S.hat)S.hat=newHat}}
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
- let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*wsR(S.eq.w)/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
- if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
+ let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*gearInj()/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
+ if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)*gearKeep()){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
  <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
@@ -972,11 +995,33 @@ function art(root){root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.get
  root.querySelectorAll('[data-hero]').forEach(c=>{const h=c.dataset.hero==='me'?S:seen[c.dataset.hero];if(!h)return;const x=c.getContext('2d'),sp=hero(h,0,0);x.clearRect(0,0,c.width,c.height);if(c.dataset.full)x.drawImage(sp,0,0);else x.drawImage(sp,20,14,28,28,0,0,28,28)});
  root.querySelectorAll('[data-z]').forEach(c=>{const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(thumb(+c.dataset.z),0,0,c.width,c.height)})}
 const pips=n=>[1,2,3,4,5].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('');
-function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3?'+':'−'}${Math.abs(w[0]-3)*4}% power`:'',w[1]!==3?`missions ${Math.abs(w[1]-3)*2}% ${w[1]>3?'quicker':'slower'}`:'',w[2]!==3?`injuries ${Math.abs(w[2]-3)*12}% ${w[2]>3?'shorter':'longer'}`:''].filter(Boolean).join(' · ');
- return`<div class="ws"><span>${tp('Damage',TIP.dmg)}${pips(w[0])}</span><span>${tp('Speed',TIP.spd)}${pips(w[1])}</span><span>${tp('Range',TIP.rng)}${pips(w[2])}</span>${fx?`<b>${fx}</b>`:'<b>no trade-offs</b>'}</div>`}
+const PIPN={w:[['Damage','dmg'],['Speed','spd'],['Range','rng']],
+ a:[['Plate','plate'],['Weight','weight'],['Cover','cover']],
+ g:[['Signal','sig'],['Haul','haul'],['Care','care']]};
+const pcN=v=>Math.max(1,Math.round(Math.abs(v)));
+function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it.u|0,fx=[];
+ const d0=dev(v[0],u,true),d1=dev(v[1],u,k!=='a'),d2=dev(v[2],u,true);
+ if(k==='w'){if(d0)fx.push(`${d0>0?'+':'−'}${pcN(d0*4)}% power`);
+  if(d1)fx.push(`missions ${pcN(d1*2)}% ${d1>0?'quicker':'slower'}`);
+  if(d2)fx.push(`injuries ${pcN(d2*12)}% ${d2>0?'shorter':'longer'}`)}
+ else if(k==='a'){if(d0)fx.push(`${d0>0?'+':'−'}${pcN(d0*4)}% power`);
+  if(d1)fx.push(`missions ${pcN(d1*3.5)}% ${d1>0?'slower':'quicker'}`);
+  if(d2)fx.push(`${d2>0?'+':'−'}${pcN(d2*2)} success${d2>0?', injuries '+pcN(d2*8)+'% shorter':''}`)}
+ else{if(d0)fx.push(`${d0>0?'+':'−'}${(Math.abs(d0)*.3).toFixed(1)}% rare odds`);
+  if(d1)fx.push(`${d1>0?'+':'−'}${pcN(d1*4)}% scrap`);
+  if(d2)fx.push(`injuries ${pcN(d2*8)}% ${d2>0?'shorter':'longer'}${d2>0?', holds onto gear':''}`)}
+ const N=PIPN[k];
+ return`<div class="ws">${N.map((n,i)=>`<span>${tp(n[0],TIP[n[1]])}${pips(v[i])}</span>`).join('')}${fx.length?`<b>${fx.join(' · ')}</b>`:'<b>no trade-offs</b>'}</div>`}
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b35','Armor and gadgets have stats now',[
+  'Armor trades plate, weight and cover. Heavy armor is worth more power and costs you mission time; light armor is the other way round. A tire plate is 5 weight, a patched hoodie is 1.',
+  'Cover is the defensive one: every pip above three adds 2 points to your success chance and takes 8% off an injury. Gear can move success by at most 4 points either way, so it never replaces power.',
+  'Gadgets trade signal, haul and care: rare odds, scrap brought home, and how fast you patch up and how likely you are to hold onto your kit out there. They still count toward your power as before.',
+  'Gear can never move a mission by more than 10% in either direction, however you stack it.',
+  'Upgrading now grows what a piece is good at by 4% a level and wears its penalty down a quarter as fast. The penalty never falls below half, so a heavy plate always costs you something.',
+  'Every piece you already own picked all of this up, since the stats come from what the thing is.']],
  ['b34','The rig, turned up',[
   'The rig now makes 0.20 $ASH a minute at level one, and another 0.10 a minute for every level after. The tray fills fast enough that you can stand there and watch the number run.',
   'Building the rig now starts its clock, so putting it up late no longer hands you a full tray for the weeks before it existed.',
@@ -1372,7 +1417,7 @@ missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c
    return`<div class="row"><canvas data-z="${k}" width="135" height="99" style="width:90px;height:66px;image-rendering:auto;${lock?'opacity:.35':''}"></canvas><div><h3>${z[0]}</h3><p class="dim">${z[8]}</p><div class="facts"><span><b>${dur(mTime(i))}</b></span><span><b class="${c>=70?'up':c<45?'down':''}">${c}%</b> ${tp('success',TIP.success)}</span><span><b>${fmt(i.xp)}</b> XP</span><span>about <b>${fmt(i.scrap)}</b> scrap</span>${i.st<1?`<span class="down">${tp('Picked over, −'+Math.round((1-i.st)*100)+'%',TIP.picked)}</span>`:''}${ov<1?`<span class="up">${tp('Overpowered, −'+Math.round((1-ov)*100)+'% time',TIP.over)}</span>`:''}<span>${tp('up to',TIP.cap)} <b style="color:${RAR[i.cap][1]}">${RAR[i.cap][0]}</b>${i.cap>=5&&i.leg?` <span class="dim">${tp('1 in '+Math.round(1/i.leg),TIP.leg1)}</span>`:''}</span>${k>=9&&S.cls!=='med'?`<span class="dim">${tp('May lose gear',TIP.risk)}</span>`:''}</div></div><div class="act"><button class="${S.m||lock?'':'go'}" data-a="go:${k}" ${S.m||lock?'disabled':''}>${lock?'Level '+i.lv:'Send out'}</button></div></div>`}).join('')
    :`<div class="row"><canvas data-z="${R[1]}" width="135" height="99" style="width:90px;height:66px;image-rendering:auto;opacity:.3"></canvas><div><p class="dim">${Z.slice(R[1],R[2]).length} places out here, starting at level ${Z[R[1]][2]}.</p></div></div>`)+`</section>`}).join('')},
 gear(){const eq=['w','a','g'],weak=S.bag.filter(i=>pow(i)<=pow(S.eq[IT[i.b][1]])),up=it=>it.u<capU()?`<button data-a="up:${it.i}" ${S.scrap<upCost(it)?'disabled':''}>Upgrade, ${upCost(it)} scrap</button>`:'<span class="dim">Fully upgraded</span>';
- return`<section><div class="top"><h2>Wearing</h2><span class="dim">Power comes from item level first, then rarity. Weapons also trade damage, speed and range. ${tp('How upgrades work',TIP.upg)}</span></div>${eq.map(k=>S.eq[k]?itemRow(S.eq[k],up(S.eq[k])):`<div class="row"><canvas width="16" height="16" style="width:48px;height:48px"></canvas><p class="dim">No ${SLOT[k].toLowerCase()} yet</p></div>`).join('')}</section>
+ return`<section><div class="top"><h2>Wearing</h2><span class="dim">Power comes from item level first, then rarity. Every piece also trades: weapons on damage, speed and range, armor on plate, weight and cover, gadgets on signal, haul and care. ${tp('How upgrades work',TIP.upg)}</span></div>${eq.map(k=>S.eq[k]?itemRow(S.eq[k],up(S.eq[k])):`<div class="row"><canvas width="16" height="16" style="width:48px;height:48px"></canvas><p class="dim">No ${SLOT[k].toLowerCase()} yet</p></div>`).join('')}</section>
  <section><div class="top"><h2>Who follows you</h2><span class="dim">${new Set(S.pets.map(x=>x.k+x.r)).size} of ${Object.keys(PETS).length*6} coats seen, ${S.pets.length} at camp</span></div>
  ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${PETS[P.k][0]} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${S.pet===P.i?'':'go'}" data-a="pet:${P.i}">${S.pet===P.i?'Leave at camp':'Take along'}</button>${S.pet===P.i?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>
  <section><div class="top"><h2>${tp('Drip',TIP.drip)}</h2><span class="dim">${S.hats.length} of ${Object.keys(HAT).length} found. None of it does anything.</span></div>
