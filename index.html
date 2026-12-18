@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b29 · 17 Dec 16:10</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b30 · 17 Dec 17:05</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -294,7 +294,8 @@ const SH={rig:['Salvage rig','Makes scrap all the time, even while you are gone'
  wall:['Barricades','Fewer losses when raiders come, and better odds of driving them off',l=>'+'+(l*9)+' defence',130],
 
  mine:['Ash miner','Eats your scrap and mines $ASH with it. Makes no scrap of its own',l=>'chews through '+fmt(mineRate(l))+' scrap an hour, up to '+fmt(mineRate(l)*mineCapH(l)),900],
- press:['Scrap press','Squeezes more out of everything you bring home',l=>'+'+(l*4)+'% scrap',110]};
+ press:['Scrap press','Squeezes more out of everything you bring home',l=>'+'+(l*4)+'% scrap',110],
+ dock:['Fishing dock','Planks out over the flooded lot. Comes with a rod nobody wanted',l=>(8+l*2)+' casts, '+(8+l*2)+' an hour, +'+(l*12)+'% a catch',150]};
 const MAXU=25;
 const HAT={
  cone:['Traffic cone',0,'5,-4,3,2,#d2591f;4,-2,5,2,#d2591f;4,0,5,1,#e8e2d6'],
@@ -713,7 +714,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b29 · 17 Dec 16:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b30 · 17 Dec 17:05';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -758,7 +759,8 @@ function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefin
 const dLim=()=>S.sh.tower>=5?2:1;
 const daily=()=>{const lv=S.lv,q=Math.max(1,Math.round(Math.pow(lv,1.9)));return{name:OPS[Math.abs(hash(day()))%OPS.length],min:10,need:Math.round(9+lv*11),xp:60+q*9,scrap:40+Math.round(q*2.4),z:Math.abs(hash(day()+'z'))%Z.length}};
 const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upgrade any gear once',1]];
-function fresh(){if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
+function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.rod==null)S.rod=S.sh.dock?0:-1;if(S.fbest==null)S.fbest={};
+ if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
 const trader=()=>{const r=rng(hash(day()+S.cid));return[0,1,2].map(i=>{const it=loot(r,S.d.tl,.06,i===2?2:1);it.i='t'+i;return{it,cost:Math.round(20+base(it)*(4+it.r*1.5))}})};
 
 /* ---------- saving ---------- */
@@ -970,6 +972,11 @@ function wsHTML(it){const w=wsOf(it);if(!w)return'';const fx=[w[0]!==3?`${w[0]>3
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b30','Gone fishing',[
+  'Build the fishing dock at the shelter, 150 scrap, and a bent aerial comes leaning against it. A Fishing tab turns up once it is standing.',
+  'Tap the water to cast, watch the bobber, and tap the moment it goes under. Then hold to reel and let go to give line, keeping the marker inside the green band. Reel too hard and it snaps; go slack and it shakes the hook.',
+  'Ten species in the flooded lot, from gutter roach up to something with teeth, every one with its own weight. Sell it on the spot or keep it. Expect junk about one cast in five.',
+  'Ten casts banked, ten an hour, both rising as you build the dock up. Fish while a mission is out; it costs you nothing but your thumb.']],
  ['b29','The hideout, at night',[
   'The camp is a real yard now, with depth to it. Everyone stands at one of three distances, nearest largest, and the dark settles over the ones furthest back.',
   'Nobody just stands there any more. People pace the yard, carry crates, sit on them, hammer at the buildings, keep watch from a box, warm their hands at the fire and stand about talking in pairs.',
@@ -1053,7 +1060,182 @@ const NOTES=[
   'A hidden skin for those who know the word.']]];
 const lastNote=()=>{try{return localStorage.getItem('ashwake.notes')||''}catch{return''}};
 const newNote=()=>NOTES.length&&lastNote()!==NOTES[0][0];
+/* ---------- fishing: the dock ---------- */
+/* name, blurb, luck, line strength in kg, lure (bite wait multiplier) */
+const ROD=[['Bent aerial','A car aerial and fifty feet of fence wire',0,8,1],
+ ['Fibreglass pole','Somebody looked after this one',.02,18,.92],
+ ['Surfcaster','Long, heavy, meant for open water',.05,35,.85],
+ ['Carbon blank','Light as a bone and twice as stiff',.09,60,.78],
+ ['Deep rig','Built to pull up things that would rather stay down',.14,110,.7],
+ ['The grandfather','Older than the ash, and it knows what it is doing',.2,9e9,.6]];
+const rodT=()=>clamp(0,ROD.length-1,(S&&S.rod>=0?S.rod:0)|0),hasRod=()=>!!S&&S.rod>=0;
+const FJUNK=['a boot','half a trolley','a bike frame','a bald tyre','a road cone','a sodden rucksack','a number plate','somebody\'s kettle','a folding chair','a bag of wet paper'];
+/* name, rarity, min kg, max kg, share of the table, pull, seconds of reeling, surge every, surge size, slip */
+const FSH=[
+ ['Gutter roach',0,.2,1.1,30,28,2,2.3,9,0],
+ ['Rust perch',0,.3,1.4,26,30,2.2,2.1,10,0],
+ ['Bloat bream',1,.8,3.2,20,34,2.5,1.9,13,0],
+ ['Pale carp',1,1.5,5,15,37,2.8,1.8,14,.8],
+ ['Wire eel',2,.9,4,12,33,2.9,.95,18,1.5],
+ ['Drain pike',2,2,7,9,43,3.3,1.6,21,2.4],
+ ['Two-tail trout',3,3,9,5,46,3.6,1.5,23,3],
+ ['Ghost catfish',3,4,14,4,48,3.9,1.7,24,3.4],
+ ['Lot sturgeon',4,9,30,2,54,4.4,1.4,27,4.5],
+ ['Something with teeth',5,25,70,.7,62,5.4,1.1,31,6]];
+const FCOAT=[['#6c7a6a','#49543f','scars'],['#4a7390','#2f4a5e','scars'],['#5e8a52','#3c5a36','scars'],['#7a5c9a','#4e3a63','scars'],['#a8503a','#6d3425','scars'],['#d2a33c','#8a6a24','scars']];
+const STRIKE=800,WAITMIN=1.4,WAITMAX=5.5,NIBCH=.6,BLO=32,BHI=76,SLACKR=42;
+
+const fishCap=()=>8+(S.sh.dock|0)*2,fishRate=()=>8+(S.sh.dock|0)*2;
+function fishPool(){const t=now();if(S.fcT==null){S.fcT=t;S.fcast=fishCap()}
+ S.fcast=Math.min(fishCap(),(S.fcast||0)+Math.max(0,t-S.fcT)/36e5*fishRate());S.fcT=t;return S.fcast}
+const fishNext=()=>{const p=fishPool();return p>=fishCap()?0:Math.ceil((Math.floor(p)+1-p)/fishRate()*36e5)};
+function fishRoll(){const lk=ROD[rodT()][2]+lbon()*.5;
+ let tot=0;const w=FSH.map(f=>{const v=f[4]*(1+lk*f[1]*6);tot+=v;return v});
+ let r=Math.random()*tot;for(let i=0;i<FSH.length;i++){if((r-=w[i])<=0)return FSH[i]}return FSH[0]}
+function fishPay(f,w,q){const lv=S.sh.dock|0,g=q>=.85?1.25:q>=.5?1:.8;
+ return Math.max(1,Math.round((2.5+w*1.2)*RAR[f[1]][2]*(1+lv*.12)*g*(1+S.sh.press*.04)))}
+const fishSprite=(f,fr)=>{const c=FCOAT[f[1]];return HR.beast('fish',c[0],c[1],c[2],fr||0,f[1]>=4?{rim:RAR[f[1]][1]}:{})};
+
+let FG={st:'idle',t:0,wait:0,nib:[],f:null,w:0,ten:45,prog:0,band:0,dur:0,sAt:0,surge:0,tele:0,slack:0,
+        hold:false,bx:0,bobY:0,flash:0,react:0,res:null,junk:'',rip:[],since:{c:0,sp:0,ms:0}};
+function fishReset(){Object.assign(FG,{st:'idle',t:0,bobY:0,hold:false,surge:0,tele:0,slack:0,flash:0})}
+
+/* one row per catch, with what happened since the last one so the hook rate survives */
+function flog(kind,f,w,q,pay,act){
+ if(!S.flog)S.flog=[];
+ S.flog.push({v:BUILD,sp:'dock',rod:rodT(),lv:S.lv,dl:S.sh.dock|0,k:kind==='junk'?'junk':f[0],r:kind==='junk'?-1:f[1],
+  w:+w.toFixed(2),q:Math.round(q*100),ms:FG.react|0,fs:+FG.dur.toFixed(1),pay,act,
+  c:FG.since.c,sp2:FG.since.sp,ms2:FG.since.ms,at:now()});
+ if(S.flog.length>60)S.flog.splice(0,S.flog.length-60);
+ FG.since={c:0,sp:0,ms:0}}
+
+function fishStep(dt){
+ if(!S||tab!=='fish'||!S.sh.dock)return;
+ const G=FG;G.t+=dt;if(G.flash>0)G.flash=Math.max(0,G.flash-dt*5);
+ for(const r of G.rip){r.r+=dt*16;r.a-=dt*1.4}
+ if(G.rip.length)G.rip=G.rip.filter(r=>r.a>0);
+ if(G.st==='cast'&&G.t>=.5){G.st='wait';G.t=0;
+  G.wait=(WAITMIN+Math.random()*(WAITMAX-WAITMIN))*ROD[rodT()][4];G.nib=[];
+  if(Math.random()<NIBCH)for(let i=0,k=1+(Math.random()<.4?1:0);i<k;i++)G.nib.push(.4+Math.random()*Math.max(.3,G.wait-.7));
+  G.rip.push({x:G.bx,y:0,r:1,a:.8})}
+ else if(G.st==='wait'){G.bobY=Math.max(0,G.bobY-dt*9);
+  for(let i=G.nib.length-1;i>=0;i--)if(G.t>=G.nib[i]){G.nib.splice(i,1);G.bobY=1.6;G.rip.push({x:G.bx,y:0,r:1,a:.5})}
+  if(G.t>=G.wait){G.st='bite';G.t=0;G.bobY=4;G.flash=.5;G.rip.push({x:G.bx,y:0,r:1,a:1});
+   try{navigator.vibrate&&navigator.vibrate(26)}catch(e){}
+   if(still.matches)setTimeout(()=>{if(FG.st==='bite')fishHook()},260)}}
+ else if(G.st==='bite'){G.bobY=4;if(G.t*1000>=STRIKE){FG.since.ms++;fishEnd('Got away','It let go before you did.','')}}
+ else if(G.st==='fight'){const f=G.f,hard=1+Math.max(0,G.w/ROD[rodT()][3]-1)*2;
+  G.dur+=dt;
+  if(G.t>=G.sAt&&G.surge<=0){G.tele=.3;G.sAt=G.t+Math.max(.4,f[7])*(.75+Math.random()*.6)}
+  if(G.tele>0){G.tele-=dt;if(G.tele<=0){G.surge=.45;G.flash=.3;try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}}}
+  if(G.surge>0){G.surge-=dt;G.ten+=f[8]*hard*dt}
+  if(still.matches){G.ten=54;G.band+=dt;G.prog+=100/Math.max(.5,f[6])*dt}
+  else if(G.hold){G.ten+=f[5]*hard*dt;G.prog+=100/Math.max(.5,f[6])*dt}
+  else{G.ten-=SLACKR*dt;G.prog-=f[9]*dt}
+  G.ten=Math.min(102,G.ten);G.prog=Math.max(0,Math.min(100,G.prog));
+  if(G.ten>=BLO&&G.ten<=BHI)G.band+=dt;
+  if(G.ten<=1.5){G.slack+=dt;if(G.slack>1.5)return fishLose('Slack line','It shook the hook. Keep some weight on it.')}else G.slack=0;
+  if(G.ten>=100)return fishLose('Snap',G.w>ROD[rodT()][3]?'Too big for '+ROD[rodT()][0].toLowerCase()+'. The line went.':'Too much pull. The line went.');
+  if(G.prog>=100)return fishLand()}
+}
+function fishCast(){
+ if(!hasRod())return toast('You have nothing to fish with.');
+ if(fishPool()<1)return toast('Nothing is moving down there.');
+ S.fcast-=1;FG.since.c++;save();
+ Object.assign(FG,{st:'cast',t:0,bobY:0,ten:45,prog:0,band:0,dur:0,slack:0,surge:0,tele:0,res:null,junk:'',
+  bx:.5+Math.random()*.28,hold:false});
+ drawFishPanel()}
+function fishHook(){
+ FG.react=Math.round(FG.t*1000);
+ if(Math.random()<.22){FG.junk=pick(Math.random,FJUNK);const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)));
+  FG.res={junk:1,pay,txt:FG.junk};S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;flog('junk',null,0,0,pay,'sell');commit();
+  return fishEnd('Junk','You pulled up '+FG.junk+'. Worth '+fmt(pay)+' scrap.','')}
+ const f=fishRoll();FG.f=f;FG.w=+(f[2]+Math.random()*(f[3]-f[2])).toFixed(1);
+ Object.assign(FG,{st:'fight',t:0,ten:45,prog:0,band:0,dur:0,sAt:.7,hold:false});
+ try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}
+ drawFishPanel()}
+function fishLose(title,sub){FG.since.sp+=0;fishEnd(title,sub,'')}
+function fishLand(){
+ const f=FG.f,q=FG.band/Math.max(.2,FG.dur),pay=fishPay(f,FG.w,q);
+ S.fbest=S.fbest||{};if(!(S.fbest[f[0]]>=FG.w))S.fbest[f[0]]=FG.w;
+ FG.res={f,w:FG.w,q,pay,grade:q>=.85?'Perfect':q>=.5?'Landed':'Scrappy'};
+ FG.st='done';FG.t=0;commit();drawFishPanel()}
+function fishEnd(title,sub){FG.st='done';FG.t=0;if(!FG.res)FG.res={lost:1,title,sub};drawFishPanel()}
+
+function fishRowHTML(){
+ const r=FG.res;if(!r)return'';
+ if(r.lost)return`<div class="row"><div><h3>${esc(r.title)}</h3><p class="dim">${esc(r.sub)}</p></div></div>`;
+ if(r.junk)return`<div class="row"><div><h3>Junk</h3><p class="dim">You pulled up ${esc(r.txt)}. Straight to the press for ${fmt(r.pay)} scrap.</p></div></div>`;
+ const f=r.f,best=(S.fbest||{})[f[0]];
+ return`<div class="row" id="fcatch"><canvas class="fsp" width="72" height="40" data-fish="${f[1]}"></canvas><div>
+  <h3 style="color:${RAR[f[1]][1]}">${esc(f[0])}</h3>
+  <p class="dim">${RAR[f[1]][0]} · ${r.w} kg${best&&best>r.w?'':' · your best'}</p>
+  <div class="facts"><span>${r.grade} <b>${Math.round(r.q*100)}%</b> in the band</span><span>Worth <b>${fmt(r.pay)}</b> scrap</span></div></div>
+  <div class="act"><button class="go" data-a="fsell">Sell for ${fmt(r.pay)}</button><button data-a="fkeep">Keep</button></div></div>`}
+function drawFishPanel(){const el=$('fbody');if(tab!=='fish'||!el)return;el.innerHTML=fishBody();art(el);fishArt(el)}
+function fishArt(el){el.querySelectorAll('canvas.fsp').forEach(c=>{const f=FSH.find(x=>x[1]==c.dataset.fish)||FSH[0];
+ const sp=fishSprite(FG.res&&FG.res.f?FG.res.f:f,0);if(!sp)return;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ x.clearRect(0,0,72,40);x.drawImage(sp,0,0,sp.width,sp.height,0,4,72,32)})}
+function fishBody(){
+ const p=fishPool(),cap=fishCap(),nx=fishNext(),rd=ROD[rodT()];
+ return`<div class="row"><div><h3 id="fcn">Casts ${Math.floor(p)} of ${cap}</h3>
+   <p class="dim" id="fnx">${Math.floor(p)<cap?'One more in '+dur(nx)+'. The dock holds '+cap+'.':'The dock is full. Go and use them.'}</p></div>
+  <div class="act"><button class="go" id="fcb" data-a="fcast" ${Math.floor(p)<1||FG.st!=='idle'&&FG.st!=='done'?'disabled':''}>Cast</button></div></div>
+ <div id="fres">${fishRowHTML()}</div>
+ <div class="row"><div><h3>${esc(rd[0])}</h3><p class="dim">${esc(rd[1])}</p>
+  <div class="facts"><span>Line <b>${rd[3]>1e3?'anything':rd[3]+' kg'}</b></span>${rd[2]?`<span>Luck <b>+${Math.round(rd[2]*100)}%</b></span>`:''}</div></div></div>`}
+
+/* the pier, drawn into the main scene canvas */
+function fishScene(x,W,H){
+ const u=Math.max(2,Math.round(W/150)),LW=W/u,LH=H/u,wl=Math.round(LH*.40),G=FG,T=still.matches?0:tick*1.4;
+ x.imageSmoothingEnabled=false;
+ const F=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a*u),Math.round(b*u),Math.max(1,Math.round(w*u)),Math.max(1,Math.round(h*u)))};
+ const AL=(v,fn)=>{x.globalAlpha=v;fn();x.globalAlpha=1},TWd=Math.max(1,Math.round(u/4));
+ const LN=(x0,y0,x1,y1,c,bow)=>{const n=Math.max(2,Math.ceil(Math.hypot((x1-x0)*u,(y1-y0)*u)/Math.max(1,TWd*.7)));x.fillStyle=c;
+  for(let i=0;i<=n;i++){const t=i/n;x.fillRect(Math.round((x0+(x1-x0)*t)*u),Math.round((y0+(y1-y0)*t)*u-(bow?Math.sin(t*Math.PI)*bow*u:0)),TWd,TWd)}};
+ const rn=s=>{let h=2166136261;s=String(s);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return((h>>>0)%1000)/1000};
+ F(0,0,LW,LH,'#0f1518');
+ for(let i=0;i<Math.ceil(LW/9)+2;i++){const bw=6+((i*7)%10),bh=10+((i*13)%26);F(i*9-4,wl-bh,bw,bh,i%3?'#1b2320':'#212b26');
+  for(let w=3;w<bh-3;w+=6)if((i*w)%5<2)F(i*9-2,wl-bh+w,1,2,((i*17+w*5+((T/40)|0))%19)===0?'#c89a3c':'#2e3a33')}
+ for(let r=0;r<LH-wl;r++){const p=r/(LH-wl);F(0,wl+r,LW,1,p<.25?'#132026':p<.55?'#101c22':'#0d171c')}
+ for(let i=0;i<22;i++){const y=wl+2+((i*269)%Math.max(1,LH-wl-3))|0,ph=Math.sin(T/26+i)*5;
+  AL(.22,()=>F((rn('r'+i)*LW+ph+LW)%LW,y,4+((i*5)%9),1,'#2b4a53'))}
+ const px=Math.round(LW*.17);
+ F(0,wl-7,px+10,7,'#3a3024');F(0,wl-8,px+10,2,'#54452f');F(0,wl-2,px+10,2,'#241d16');
+ for(let i=3;i<px+10;i+=9){F(i,wl,3,LH-wl,'#241d16');AL(.3,()=>F(i,wl,3,6,'#0a0f11'))}
+ for(let i=0;i<px+10;i+=8)F(i,wl-7,1,7,'#2e2619');
+ const bend=G.st==='fight'?Math.min(1,G.ten/100):G.st==='bite'?.55:.12,ax=px-9,ay=wl-8;
+ try{const sp=hero({look:S.look,cls:S.cls,eq:{},hat:S.hat||''},0,0);
+  x.drawImage(sp,Math.round((ax-3)*u),Math.round((ay-26)*u),Math.round(13*u),Math.round(27*u))}catch(e){}
+ const hx=ax+11,hy=ay-17,rtx=hx+26-bend*7,rty=hy-20+bend*22;
+ LN(hx,hy,rtx,rty,'#6b4f2b',7-bend*9);F(hx-1,hy-1,3,3,'#4a3a22');
+ const bx=LW*(G.bx||.62),by=wl+3+Math.sin(T/18)*.8+G.bobY;
+ if(G.st==='cast'){const t=Math.min(1,G.t/.45),qx=rtx+(bx-rtx)*t,qy=rty+(by-rty)*t-Math.sin(t*Math.PI)*16;
+  AL(.7,()=>LN(rtx,rty,qx,qy,'#8c998d',0));F(qx-1,qy-1,3,3,'#d9492f')}
+ else if(G.st!=='idle'){
+  const col=G.st==='fight'&&G.ten>82?'#e05c3c':G.st==='fight'?'#8e998c':'#7d8a7f',
+   sag=G.st==='fight'?-(1-Math.min(1,G.ten/95))*3:-4;
+  AL(.8,()=>LN(rtx,rty,bx,by,col,sag));
+  if((G.st==='wait'||G.st==='done')&&G.bobY<2){F(bx-2,by-3,4,3,'#d9492f');F(bx-2,by,4,2,'#eceadc');F(bx-2,by+2,4,1,'#1b3840')}}
+ for(const r of G.rip)AL(Math.max(0,r.a),()=>{F(bx-r.r,wl+4,r.r*2,1,'#4e7d84');F(bx-r.r*.6,wl+3,r.r*1.2,1,'#2f5a62')});
+ if(G.st==='fight'){const fx=bx+Math.sin(T/9)*7,fy=by+4+Math.sin(T/13)*2;
+  try{const sp=fishSprite(G.f,Math.floor(T/6)%2);if(sp)AL(.9,()=>x.drawImage(sp,Math.round((fx-7)*u),Math.round(fy*u),Math.round(14*u),Math.round(7*u)))}
+  catch(e){AL(.85,()=>F(fx-4,fy,8,3,'#27505a'))}
+  if(G.surge>0)AL(.4,()=>F(fx-8,fy-3,17,8,'#447f84'))}
+ if(G.flash>0)AL(G.flash*.45,()=>F(0,0,LW,LH,'#dfe7dd'));
+ if(G.st==='fight'){const bw2=LW-16,bx2=8,byy=LH-11;
+  F(bx2-2,byy-2,bw2+4,10,'#0a0e0c');F(bx2,byy,bw2,7,'#1e2622');
+  const lo=bx2+bw2*BLO/100,hi=bx2+bw2*BHI/100;
+  F(lo,byy,hi-lo,7,'#2d4a2c');F(lo,byy,1,7,'#49764a');F(hi-1,byy,1,7,'#49764a');
+  const m=bx2+bw2*clamp(0,100,G.ten)/100,out=G.ten>BHI||G.ten<BLO;
+  F(m-2,byy-3,4,13,G.ten>90?'#ff6a44':out?'#e0b23a':'#9ede7a');
+  F(bx2-2,byy-9,bw2+4,6,'#0a0e0c');F(bx2,byy-8,bw2,4,'#1e2622');F(bx2,byy-8,bw2*Math.max(0,G.prog)/100,4,'#f0b43c')}
+ const msg=G.st==='idle'?'Tap the water to cast':G.st==='cast'?'':G.st==='wait'?'Watch the bobber':
+  G.st==='bite'?'NOW':G.st==='fight'?(still.matches?'Reeling it in':'Hold to reel · let go to give line'):'Tap to cast again';
+ if(msg){const fp=Math.max(1,Math.round(u*.6));tiny(x,msg.toUpperCase(),W/2,6*u,fp,G.st==='bite'?'#f0b43c':'#cfd3c6')}}
+
 const V={
+ fish(){return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
  return`<div class="top"><h2>Where to?</h2>${fr.length?`<label>Backup <select id="with"><option value="">Go alone</option>${fr.map(f=>`<option value="${esc(f)}"${S.with===f?' selected':''}>${esc(seen[f].name)}</option>`).join('')}</select></label>`:''}</div>`+
  REG.map((R,ri)=>{const need=R[3],have=!need||veh(need);
@@ -1224,7 +1406,7 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
-const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['guild','Guild'],['market','Market'],['ranks','Ranks'],['news','Updates']];
+const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['guild','Guild'],['market','Market'],['fish','Fishing'],['ranks','Ranks'],['news','Updates']];
 const dueToday=()=>!!S&&(S.d.op<dLim()||(JOBS.every(j=>S.d[j[0]]>=j[2])&&!S.d.crate));
 function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span><span><span class="dim">${tp('$ASH',TIP.ash)}</span> <b>${fmt(S.ash|0)}</b></span><button data-a="today" style="min-height:34px;padding:2px 12px">Today${dueToday()?' <b class="up">\u2022</b>':''}</button>`:''}
 function status(){const e=$('status');if(!S)return;const m=S.m;
@@ -1243,9 +1425,13 @@ function clock(){if(!S)return;
  if($('hl')){if(!hurt())draw();else $('hl').textContent=dur(S.hurt-now())}
  const r=$('rig');if(r){const p=pool(),s='Collect '+fmt(p)+' scrap';if(r.textContent!==s){r.textContent=s;r.disabled=!p;r.classList.toggle('go',!!p)}}
  if($('reset')){const d=new Date();d.setHours(24,0,0,0);$('reset').textContent=dur(d-now())}
+ if(tab==='fish'&&$('fcn')){const p=Math.floor(fishPool()),cap=fishCap();
+  $('fcn').textContent='Casts '+p+' of '+cap;
+  const n=$('fnx');if(n)n.textContent=p<cap?'One more in '+dur(fishNext())+'. The dock holds '+cap+'.':'The dock is full. Go and use them.';
+  const b=$('fcb');if(b)b.disabled=p<1||(FG.st!=='idle'&&FG.st!=='done')}
  if(S.d.day!==day()){fresh();save();draw()}}
 function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
-function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}${t[0]==='news'&&newNote()?' <b class="up">\u2022</b>':''}</button>`).join('');
+function draw(){if(!S)return;draft=null;fresh();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.filter(t=>t[0]!=='fish'||(S.sh.dock|0)>0).map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}${t[0]==='news'&&newNote()?' <b class="up">\u2022</b>':''}</button>`).join('');
  const M=$('main');M.innerHTML=V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
@@ -1512,6 +1698,11 @@ const A={
   S.scrap-=spent;S.ash=(S.ash|0)+got;S.mined=(S.mined|0)+got;
   S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-mineCapH(l)*36e5)+spent/mineRate(l)*36e5);
   commit();toast('+'+got+' $ASH for '+fmt(spent)+' scrap.')},
+ fcast(){fishCast()},
+ fsell(){const r=FG.res;if(!r||!r.f)return;S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('fish',r.f,r.w,r.q,r.pay,'sell');
+  FG.res={lost:1,title:'Sold',sub:esc(r.f[0])+' went for '+fmt(r.pay)+' scrap.'};fishReset();commit();drawFishPanel()},
+ fkeep(){const r=FG.res;if(!r||!r.f)return;flog('fish',r.f,r.w,r.q,0,'keep');
+  FG.res={lost:1,title:'Kept',sub:esc(r.f[0])+', '+r.w+' kg. On the slab for now.'};fishReset();commit();drawFishPanel()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
 
  async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
@@ -1685,7 +1876,9 @@ bkcopy(){const el=$('bkcode');if(!el)return;el.select();
  prel(k){const P=petOf(k);if(!P||S.pet===k)return;S.pets=S.pets.filter(x=>x.i!==k);S.scrap+=60*(P.r+1)*(P.r+1);commit();toast(petName(P)+' wandered off. +'+fmt(60*(P.r+1)*(P.r+1))+' scrap.')},
  buy2(k){const c=COSM[k];if(!c||(S.cos&&S.cos[k])||S.scrap<c[2])return;S.scrap-=c[2];S.cos=S.cos||{};S.cos[k]=1;commit();toast(c[0]+' is up at camp.')},
  rig(){const p=pool();if(!p)return;S.scrap+=p;S.rigT=now();commit()},
- sh(k){const c=shCost(k);if(S.sh[k]>=MAXU||S.scrap<c)return;if(k==='rig'||k==='stash'){S.scrap+=pool();S.rigT=now()}S.scrap-=c;S.sh[k]++;commit()},
+ sh(k){const c=shCost(k);if(S.sh[k]>=MAXU||S.scrap<c)return;if(k==='rig'||k==='stash'){S.scrap+=pool();S.rigT=now()}S.scrap-=c;S.sh[k]++;
+  if(k==='dock'&&S.sh.dock===1){S.rod=0;S.fcast=fishCap();S.fcT=now();toast('The dock is up, and there is a bent aerial leaning on it. Fishing is open.')}
+  commit()},
  fr(id){if(S.fr.includes(id))S.fr=S.fr.filter(f=>f!==id);else S.fr.push(id);save();$('dlg').close();draw();toast(S.fr.includes(id)?'Friend added. Bring them as backup on missions.':'Friend removed.')},
  see(id){if(seen[id])look(seen[id])},rand(){if(!others.length)return toast('Nobody else out there yet.');look(pick(Math.random,others))},
  reset(){show(`<h2>Leave ${esc(S.name)} behind?</h2><p style="margin-top:10px">Their level, gear and shelter are gone for good.</p><div class="act"><button class="go" data-a="reset2">Start over</button><button data-a="close">Keep playing</button></div>`)},
@@ -1927,7 +2120,8 @@ function clash(m){if(still.matches)return null;const ph=tick%CY;if(ph<70)return 
  return{ph,reg,kind:reg===3?(r()<.7?2:0):r()<.6?0:1,ranged:!!(S.eq.w&&RANGED[S.eq.w.b])}}
 const husk=reg=>({look:{sex:'m',skin:5+reg,hair:[0,0,5,0][reg],coat:[1,0,7,2][reg],style:['bald','buzz','bald','buzz'][reg],face:'none'},cls:'husk',eq:{}}),whites=new WeakMap();
 const whiteOf=sp=>{let w=whites.get(sp);if(!w){w=cv(sp.width,sp.height);const x=w.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#f4f1e2';x.fillRect(0,0,w.width,w.height);whites.set(sp,w)}return w};
-function frame(){if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
+function frame(){if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
+ if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
   pframe();return}
  const W=LO.width,H=LO.height,g=C.height/2-14,Q=[],m=S&&S.m,out=m&&now()<m.end,z=out?m.info.pal:0,F=out?clash(m):null,halt=F&&F.ph>=110&&F.ph<130;if(out&&!still.matches&&!halt)off+=.9;
@@ -1966,7 +2160,18 @@ document.addEventListener('click',e=>{const t=tipOf(e);if(t)tipShow(t);else if(t
 addEventListener('scroll',()=>{if(tipFor)tipHide()},{passive:true,capture:true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tipFor)tipHide()});
 setInterval(()=>{if(tipFor&&!tipFor.isConnected)tipHide()},500);
 const ro=new ResizeObserver(size);ro.observe(C);
-let last=0;const loop=t=>{if(t-last>80&&!still.matches){last=t;tick++;frame()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+let last=0,flast=0;const loop=t=>{
+ if(tab==='fish'&&S&&(S.sh.dock|0)>0){const dt=Math.min(.05,(t-flast)/1000||0);flast=t;try{fishStep(dt)}catch(e){console.warn('fish',e)}
+  if(t-last>33){last=t;tick++;frame()}}
+ else{flast=t;if(t-last>80&&!still.matches){last=t;tick++;frame()}}
+ requestAnimationFrame(loop)};requestAnimationFrame(loop);
+C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0))return;e.preventDefault();
+ const G=FG;if(G.st==='idle'||G.st==='done')fishCast();
+ else if(G.st==='wait'){G.since.sp++;fishEnd('Spooked','You struck at nothing and it went.','')}
+ else if(G.st==='bite')fishHook();
+ else if(G.st==='fight')G.hold=true});
+C.addEventListener('contextmenu',e=>{if(tab==='fish')e.preventDefault()});
+addEventListener('pointerup',()=>{FG.hold=false});addEventListener('pointercancel',()=>{FG.hold=false});
 setInterval(()=>{clock();if(still.matches)frame()},1000);
 
 /* ---------- boot ---------- */
