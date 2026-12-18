@@ -165,7 +165,7 @@ body.farming #scene{touch-action:none;cursor:pointer}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b52 · 18 Dec 15:35</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b52 · 18 Dec 15:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1032,7 +1032,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b52 · 18 Dec 15:35';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b52 · 18 Dec 15:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -2841,7 +2841,7 @@ function start(d){S=null;draft=d||{name:(window.__name||''),cls:'scav',look:{sex
  <button class="go" data-a="born" style="width:100%;font-size:20px">Step outside</button></div></div>`;marks()}
 function marks(){document.querySelectorAll('#make [data-a]').forEach(b=>{const[a,k,v]=b.dataset.a.split(':');if(a==='lk')b.setAttribute('aria-pressed',String(draft.look[k])===v);if(a==='cls')b.setAttribute('aria-pressed',draft.cls===k)});const c=$('face'),x=c.getContext('2d');x.clearRect(0,0,72,88);x.drawImage(hero(dh(),0,0),0,0)}
 function born(){const n=$('callsign').value.trim();if(!n){$('callsign').focus();toast('Give them a callsign first.');return}
- S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0,mined:0,mineT:now(),op:''};tab='missions';fresh();save();draw();scrollTo(0,0)}
+ S={cid:uid(),t:0,name:n.slice(0,16),cls:draft.cls,look:draft.look,lv:1,xp:0,scrap:25,eq:{w:mk(CLS[draft.cls][2],0,1)},bag:[],best:null,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},v:{},lg:0,pets:[],pet:'',cos:{},won:0,hats:[],hat:'',crew:[],ce:null,rigT:now(),fr:[],with:'',party:'',pq:{},d:{},ash:0,wk:0,mined:0,mineT:now(),op:''};tab='home';fresh();save();draw();scrollTo(0,0)}
 
 /* ---------- actions ---------- */
 async function pset(c){if(S.party&&S.party!==c)return;const was=S.party;S.pq||={};S.party=c;try{await pushMe(1)}catch(e){S.party=was;throw e}const ks=Object.keys(S.pq);if(ks.length>8)delete S.pq[ks.find(k=>k!==c)];save();pwatch();draw()}
@@ -3238,7 +3238,7 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
  motion(){calm=!calm;try{localStorage.setItem('ashwake.calm',calm?'1':'0')}catch{}document.documentElement.classList.toggle('calm',calm);draw();frame();toast(calm?'Holding still.':'Animations on.')},
  heal(){if(!hurt())return;const c=healCost();if(S.scrap<c)return toast('Not enough scrap for that.');S.scrap-=c;S.hurt=0;commit();toast('Patched up. Full power.')},
  pres(){if(!veh('rocket'))return;show(`<h2>Retire ${esc(S.name)}?</h2><p style="margin-top:10px">They stay at camp as a stone. You start again at level 1 with nothing: <b>no weapons, no gear, no stash, no scrap</b>, and the shelter back to bare ground. In return every survivor after them is <b>10% stronger</b> and finds <b>10% more scrap</b>, for good, and it stacks each time. Your vehicles, pets and hats stay, and ${petSlots()<3?`<b>one more pet can come along with you</b> (${petSlots()+1} in all)`:'all three pet places stay'}.</p><div class="act"><button class="go" data-a="pres2">Retire them</button><button data-a="close">Keep going</button></div>`)},
- pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},rigT:now(),mined:0,mineT:now(),d:{}};tab='missions';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now'+(lg<=2?', and another pet can come along.':'.'))},
+ pres2(){$('dlg').close();const lg=(S.lg||0)+1,best=S.best;S={...S,lg,lv:1,xp:0,scrap:60,eq:{w:mk(CLS[S.cls][2],0,1)},bag:[],best,runs:0,hurt:0,m:null,sh:{rig:0,stash:0,tower:0,bay:0,shop:0,beacon:0,press:0,wall:0,mine:0},rigT:now(),mined:0,mineT:now(),d:{}};tab='home';fresh();commit();toast('Legacy '+lg+'. Everything you do is '+Math.round((legacy()-1)*100)+'% better now'+(lg<=2?', and another pet can come along.':'.'))},
  async pmake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('parties/'+c).get();if(!d.exists)break;c=mkCode()}
    await db.doc('parties/'+c).set({name:S.name+"'s party",host:me,made:now(),n:0,exp:null,log:[]});await pset(c);toast('Party '+c+' is open. Give the code to your friends.')}catch(e){console.warn('party',e);toast('Could not start a party just now.')}},
  async pjoin(){const el=$('pcode'),c=(el?el.value:'').trim().toUpperCase();if(!db||c.length!==4)return toast('Four letters, like the one your friend sent.');
@@ -3325,7 +3325,7 @@ bkcopy(){const el=$('bkcode');if(!el)return;el.select();
   if(!d)return toast('That backup code did not read right.');
   show(`<h2>Restore ${esc(d.name)}?</h2><p style="margin-top:10px">Level ${d.lv} ${CLS[d.cls][0]}, ${fmt(d.scrap)} scrap, ${d.bag.length} in the stash. This replaces ${esc(S.name)} on this device for good.</p><div class="act"><button class="go" data-a="bkgo">Restore them</button><button data-a="close">Cancel</button></div>`);
   pendingRestore=d},
- bkgo(){$('dlg').close();if(!pendingRestore)return;S=pendingRestore;pendingRestore=null;S.t=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();save();tab='missions';draw();scrollTo(0,0);toast('Restored. Welcome back.')},
+ bkgo(){$('dlg').close();if(!pendingRestore)return;S=pendingRestore;pendingRestore=null;S.t=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();save();tab='home';draw();scrollTo(0,0);toast('Restored. Welcome back.')},
  board(k){board=k;draw()},
  pet(k){const P=petOf(k);if(!P||!S.pets.includes(P))return;if($('dlg').open)$('dlg').close();S.pf=(S.pf||[]).filter(i=>i!==S.pet&&S.pets.some(p=>p.i===i));
   if(isWith(k)){if(S.pet===k)S.pet=S.pf.shift()||'';else S.pf=S.pf.filter(i=>i!==k);commit();toast(petName(P)+' stays at camp.');return}
