@@ -19,6 +19,81 @@ button:disabled{opacity:.45;cursor:not-allowed}button.txt{background:none;box-sh
 input,select{font-size:16px;min-height:44px;background:#0c0e0d;border:2px solid var(--line);padding:6px 12px;max-width:100%}
 [hidden]{display:none!important}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
+#cas{--gold:#f0b43c;--green:#8fcf72}
+#cas .px{image-rendering:pixelated}
+#cas .num{font-variant-numeric:tabular-nums}
+#cas h3{font:700 15px/1.2 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#cas .xsay{background:#f1eee0;color:#14170f;padding:10px 14px;font:600 16px/1.35 var(--ui);box-shadow:4px 4px 0 #000;border:3px solid #12101a;margin-bottom:12px;min-height:66px}
+#cas .xsay b{display:block;font:700 13px var(--ui);letter-spacing:.06em;color:#9a2f1c;text-transform:uppercase;margin-bottom:2px}
+#cas .xchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#cas .xchip{display:flex;align-items:center;gap:8px;background:#181c19;padding:6px 12px 6px 8px;box-shadow:inset 0 -3px #0b0d0c;border:2px solid transparent}
+#cas .xchip.on{border-color:var(--gold);background:#221f14}
+#cas .xchip img{width:24px;height:28px}#cas .xchip b{font:700 19px var(--ui)}#cas .xchip small{color:var(--dim);font-size:14px}
+#cas .xrb{display:block;height:5px;width:80px;background:#2a302b;margin-top:3px}#cas .xrb i{display:block;height:100%;background:var(--gold)}
+#cas .xicon{margin-left:auto}
+#cas .xtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#cas .xtab{display:flex;align-items:center;gap:10px;background:#1a1f1b;padding:8px 10px;text-align:left}
+#cas .xtab img{width:30px;height:30px;flex:none}#cas .xtab b{display:block;font:700 17px/1.15 var(--ui)}#cas .xtab small{display:block;font:500 13px var(--ui);color:var(--dim)}
+#cas .xtab.on{background:#2a2418;box-shadow:inset 0 -4px var(--gold)}
+@media (max-width:760px){#cas .xtabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#cas .xtab small{display:none}}
+#cas .xpanel{background:var(--lift);padding:14px;box-shadow:inset 0 -4px #151916;margin-top:12px}
+#cas .xlab{display:flex;justify-content:space-between;gap:8px;font:600 14px var(--ui);color:var(--dim);margin:12px 0 4px}#cas .xpanel>.xlab:first-child{margin-top:0}
+#cas input,#cas select{font:inherit;font-size:16px;min-height:44px;background:#0c0e0d;border:2px solid var(--line);color:var(--ink);padding:6px 10px;width:100%}
+#cas .xbetrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px}#cas .xbetrow button{padding:8px 10px}
+#cas .xseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#cas .xseg button{padding:8px 4px;font-size:15px}#cas .xseg button.on{background:#4b4330;box-shadow:inset 0 -4px var(--gold)}
+#cas .xbig{width:100%;margin-top:14px;font-size:18px;min-height:52px}
+#cas .xcash{background:var(--gold);color:#1d1305;box-shadow:inset 0 -4px #a3741c}#cas .xcash:hover:not(:disabled){background:#ffc657}
+#cas .xgreen{background:#6fa857;color:#0d1609;box-shadow:inset 0 -4px #3c6030}#cas .xgreen:hover{background:#7fbb66}
+#cas .xinfo{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-top:10px;color:var(--dim)}#cas .xinfo b{color:var(--ink)}
+#cas .xnote{font-size:15px;color:var(--dim);margin-top:12px;line-height:1.45}
+#cas .xstage{background:#0f1210;border:2px solid #000;min-height:400px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+#cas .xshead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0b0d0c;gap:10px;flex-wrap:wrap}
+#cas .xmx{font:700 34px/1 var(--ui);color:var(--gold);text-shadow:0 3px #000}#cas .xmx small{font:600 15px var(--ui);color:var(--dim);margin-left:10px;text-shadow:none}
+#cas .xsinfo{font:600 15px var(--ui);color:var(--dim)}
+#cas .xsbody{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;position:relative}
+#cas .xshake{animation:xshake .42s}
+@keyframes xshake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+#cas .xgrid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(100%,420px)}
+#cas .xtile{aspect-ratio:1;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#0000 47%,#1b201c 47% 53%,#0000 53%),#2c322d;box-shadow:inset 0 -6px #1a1e1b,inset 0 0 0 2px #39413a}
+#cas .xtile:hover:not(:disabled){background-color:#3a423b}
+#cas .xtile:disabled{opacity:1;cursor:default}
+#cas .xtile img{width:62%;height:auto}
+#cas .xtile.safe{background:#233220;box-shadow:inset 0 0 0 3px var(--green),inset 0 -6px #172116}
+#cas .xtile.bad{background:#4a1a14;box-shadow:inset 0 0 0 3px var(--red),inset 0 -6px #2c0f0b}
+#cas .xtile.ghost{opacity:.42}
+#cas .xtile.pop img{animation:xpop .28s cubic-bezier(.3,1.6,.6,1)}@keyframes xpop{from{transform:scale(.2) translateY(30%)}}
+#cas .xtile.grab img{animation:xgrab .45s cubic-bezier(.2,1.4,.5,1)}@keyframes xgrab{from{transform:translateY(80%);opacity:0}}
+#cas .xtable{width:100%;display:flex;flex-direction:column;gap:16px;align-items:center}
+#cas .xhand{display:flex;gap:8px;min-height:104px;align-items:center;flex-wrap:wrap;justify-content:center}
+#cas .xhlab{font:700 14px var(--ui);letter-spacing:.06em;color:var(--dim);text-transform:uppercase;text-align:center}
+#cas .xhlab b{font:700 24px var(--ui);color:var(--ink);letter-spacing:0;margin-left:8px;text-transform:none}
+#cas .xcard{width:70px;height:98px;position:relative;background:linear-gradient(160deg,#e4e4d6,#b5b9aa);border:3px solid #12101a;box-shadow:inset 0 0 0 2px #f4f3e8,0 5px 0 #000a;color:#1a1f1b;padding:3px 6px;animation:xdeal .3s ease-out;font-family:var(--ui)}
+#cas .xcard .r{font:700 28px/1 var(--ui)}#cas .xcard .s{position:absolute;inset:32px 0 0;text-align:center;font-size:34px;line-height:1}
+#cas .xcard .c{position:absolute;right:6px;top:5px;font-size:16px;line-height:1}
+#cas .xcard.red{color:#a82a17}
+#cas .xcard.back{background:repeating-linear-gradient(45deg,#6b4526 0 6px,#563720 6px 12px);box-shadow:inset 0 0 0 2px #8a6430,0 5px 0 #000a}
+#cas .xcard.back .s{color:var(--gold);font:700 32px var(--px);top:28px;text-shadow:0 2px #000}
+#cas .xcard.big{width:120px;height:168px}#cas .xcard.big .r{font-size:46px}#cas .xcard.big .s{font-size:66px;inset:54px 0 0}#cas .xcard.big .c{font-size:22px}
+#cas .xcard.mini{width:44px;height:60px;padding:2px 5px;border-width:2px;animation:none}#cas .xcard.mini .r{font:700 18px/1 var(--ui)}#cas .xcard.mini .s{font-size:20px;inset:24px 0 0}#cas .xcard.mini .c{display:none}
+@keyframes xdeal{from{transform:translate(60px,-70px) rotate(10deg);opacity:0}}
+#cas .xbanner{font:700 24px var(--ui);padding:6px 18px;background:#000c;text-align:center}
+#cas .xbanner.win{color:var(--gold)}#cas .xbanner.lose{color:#ff7a5c}#cas .xbanner.push{color:var(--ink)}
+#cas .xtrail{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#0b0d0c;min-height:84px;align-items:center}
+#cas .xtrail .st{display:flex;flex-direction:column;align-items:center;gap:2px;font:700 14px var(--ui)}
+#cas .xhlbtn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:12px}
+#cas .xhlbtn button{display:flex;flex-direction:column;align-items:center;padding:8px;line-height:1.2}#cas .xhlbtn button small{font:600 14px var(--ui);opacity:.85}
+#cas #cx-crow{width:100%;height:100%;min-height:330px;display:block;image-rendering:pixelated;background:none}
+#cas .xrankcard{display:flex;gap:12px;align-items:center}#cas .xrankcard img{width:54px;height:64px}#cas .xrankcard h2{font-size:26px}
+#cas .xbar{height:12px;background:#2a302b;margin-top:8px;box-shadow:inset 0 2px #0006}#cas .xbar i{display:block;height:100%;background:var(--gold);transition:width .5s}
+#cas .xladder{list-style:none;margin:10px 0 0;padding:0}
+#cas .xladder li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid var(--line);font-size:15px}
+#cas .xladder li img{width:24px;height:28px}#cas .xladder li.cur{background:#262214}#cas .xladder li.lock img{filter:grayscale(.7) brightness(.8)}
+#cas .xladder em{font-style:normal;color:var(--dim);font-size:14px;display:block;line-height:1.35}
+#cas .xrake{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}#cas .xrake b{font:700 20px var(--ui);color:var(--gold)}
+#cas table.xfeed{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}#cas table.xfeed td{padding:6px 4px;border-top:1px solid var(--line)}#cas table.xfeed td:last-child{text-align:right}
+.xmono{font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#0c0e0d;padding:8px;margin-top:4px;color:#c8ccd4}
+dialog .xlab{display:flex;justify-content:space-between;gap:8px;font:600 14px var(--ui);color:var(--dim);margin:12px 0 4px}
+html.calm #cas *{animation:none!important;transition:none!important}
 </style></head><body>
 <style>
 header{background:#0c0e0d}header .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:10px}
@@ -49,7 +124,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b40 · 17 Dec 20:25</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b41 · 17 Dec 21:15</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -902,7 +977,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b40 · 17 Dec 20:25';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b41 · 17 Dec 21:15';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1094,6 +1169,409 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
  ${got.length?`<p style="margin-top:14px"><button class="txt" data-a="fast">${S.fast?'Turn the case animation back on':'Skip the case animation from now on'}</button> <button class="txt" data-a="mute" style="margin-left:14px">${S.mute?'Sound on':'Sound off'}</button></p>`:''}
  <div class="act">${m.z!==DQ?`<button class="go" data-a="again:${m.z}">Send out again</button>`:''}<button data-a="gear">See gear</button><button data-a="close">Close</button></div>`)}
 
+/* ================= THE LAST LEDGER: Marrow's window =================
+   Ported from the casino prototype. Plays against your real scrap and $ASH,
+   like everything else in the save. Rounds are decided up front from a seed
+   (HMAC-SHA256), so a refresh cannot change an outcome. */
+const CAS=(()=>{
+ const CFG={edge:.01,pts:{scrap:1,ash:20},max_bet:{scrap:1000000,ash:10000},max_win:{scrap:10000000,ash:100000}};
+ const TIERS=[{ix:0,name:'Drifter',need:0,rb:0,rs:0,ra:0},{ix:1,name:'Rust',need:10000,rb:.05,rs:40,ra:1},{ix:2,name:'Iron',need:50000,rb:.08,rs:200,ra:5},
+  {ix:3,name:'Brass',need:250000,rb:.12,rs:800,ra:20},{ix:4,name:'Ember',need:1000000,rb:.16,rs:3000,ra:60},{ix:5,name:'Ashborn',need:5000000,rb:.20,rs:12000,ra:200}];
+ const TCOL=[['#aeb5a6','#d8ddd0','#6b7266'],['#e0875a','#f4ad85','#7a3e22'],['#b8bec6','#e0e4ea','#585e66'],['#f0c860','#fff0a0','#a3741c'],['#ff7158','#ffa58f','#8a2d1d'],['#5cf0dc','#c8fff6','#2a8a7c']];
+ const DIFF={easy:{n:'Easy',p:1/25,L:24},med:{n:'Medium',p:3/25,L:22},hard:{n:'Hard',p:5/25,L:20},hc:{n:'Hardcore',p:10/25,L:15}};
+ const CN={scrap:'scrap',ash:'$ASH'};
+ const mMult=(m,k)=>{let x=.99;for(let i=0;i<k;i++)x*=(25-i)/(25-m-i);return x};
+ const crMult=(d,n)=>.99/Math.pow(1-DIFF[d].p,n);
+ const hiloP=(r,g)=>g==='eq'&&(r===0||r===12)?1/13:g==='hi'&&r===0?12/13:g==='lo'&&r===12?12/13:g==='hi'&&r>=1&&r<=11?(13-r)/13:g==='lo'&&r>=1&&r<=11?(r+1)/13:null;
+ const hiloOpts=r=>r===0?['hi','eq']:r===12?['eq','lo']:['hi','lo'];
+ const bjVal=h=>{let t=0,a=0;h.forEach(c=>{const v=c%13;if(v===0){t+=11;a++}else t+=v>=9?10:v+1});while(t>21&&a){t-=10;a--}return[t,a>0&&t<=21]};
+ const bjTotal=h=>bjVal(h)[0],bjSoft=h=>bjVal(h)[1];
+ const tierOf=p=>{let i=0;TIERS.forEach(t=>{if(p>=t.need)i=t.ix});return i};
+ const fx2=n=>{n=Number(n);return n>=1000?fmt(Math.floor(n)):n.toFixed(2)};
+ const pickL=a=>a[Math.floor(Math.random()*a.length)];
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+ /* ---- seeds ---- */
+ const enc=new TextEncoder();
+ const rhex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ async function floats(server,client,nonce,n){const k=await crypto.subtle.importKey('raw',enc.encode(server),{name:'HMAC',hash:'SHA-256'},false,['sign']);const out=[];let c=0;
+  while(out.length<n){const b=new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(`${client}:${nonce}:${c++}`)));for(let i=0;i<32&&out.length<n;i+=4)out.push(b[i]/256+b[i+1]/65536+b[i+2]/16777216+b[i+3]/4294967296)}return out}
+
+ /* ---- the book, kept in the save ---- */
+ const D=()=>{if(!S.cas)S.cas={};const d=S.cas;
+  if(d.pts==null)Object.assign(d,{pts:0,rs:0,ra:0,paid:0,rounds:[],id:1,min:0});
+  if(!d.seed)d.seed={server:rhex(32),client:rhex(6),nonce:0,prev:null,pc:null,pn:null};return d};
+ const bal=c=>c==='ash'?(S.ash|0):(S.scrap|0);
+ const add=(c,n)=>{if(c==='ash')S.ash=(S.ash|0)+n;else S.scrap=(S.scrap|0)+n};
+ const tier=()=>tierOf(D().pts);
+ const liveR=()=>D().rounds.find(r=>r.status==='live');
+ const err=why=>{throw{why}};
+ async function begin(game,cur,bet,n){
+  if(!CN[cur])err('currency');bet=Math.floor(bet);if(!(bet>=1))err('bet_min');if(bet>CFG.max_bet[cur])err('bet_max');if(liveR())err('live_round');if(bal(cur)<bet)err('funds');
+  const d=D(),s=d.seed,nonce=s.nonce;s.nonce++;const f=await floats(s.server,s.client,nonce,n),hash=await sha(s.server);
+  if(bal(cur)<bet||liveR()){s.nonce=nonce;err(liveR()?'live_round':'funds')}
+  add(cur,-bet);const r={id:d.id++,game,cur,bet,client:s.client,nonce,server_hash:hash,secret:{},pub:{},status:'live',mult:1,payout:0,at:Date.now()};
+  d.rounds.push(r);d.rounds=d.rounds.slice(-14);return[r,f]}
+ function settle(r,st,mult){const d=D(),rb=TIERS[tier()].rb;
+  const pay=st==='won'?Math.min(Math.floor(r.bet*mult),CFG.max_win[r.cur]):st==='push'?r.bet:0;
+  add(r.cur,pay);d.pts+=r.bet*CFG.pts[r.cur];if(r.cur==='ash')d.ra+=r.bet*CFG.edge*rb;else d.rs+=r.bet*CFG.edge*rb;
+  Object.assign(r,{status:st,mult:st==='lost'?0:mult,payout:pay,at:Date.now()});S.casNet=(S.casNet||{scrap:0,ash:0});S.casNet[r.cur]+=pay-r.bet}
+ const G={
+  async mines(act,a){
+   if(act==='start'){const m=a.walkers??3;if(!(m>=1&&m<=24))err('walkers');const[r,f]=await begin('mines',a.cur,a.bet,25);const t=[...Array(25).keys()];
+    for(let i=0;i<25;i++){const j=i+Math.floor(f[i]*(25-i));[t[i],t[j]]=[t[j],t[i]]}
+    r.secret={w:t.slice(0,m)};r.pub={m,open:[],mult:1,next:mMult(m,1)};return r}
+   const r=liveR();if(!r||r.game!=='mines')err('no_round');const m=r.pub.m,k=r.pub.open.length;
+   if(act==='pick'){const x=a.tile;if(!(x>=0&&x<=24))err('tile');if(r.pub.open.includes(x))err('opened');
+    if(r.secret.w.includes(x)){r.pub.hit=x;settle(r,'lost',0)}
+    else{const n=k+1;r.pub.open.push(x);r.pub.mult=mMult(m,n);r.pub.next=n<25-m?mMult(m,n+1):null;if(n===25-m)settle(r,'won',mMult(m,n))}}
+   else if(act==='cash'){if(k<1)err('too_early');settle(r,'won',mMult(m,k))}else err('action');return r},
+  async crow(act,a){
+   if(act==='start'){const d=a.diff||'med';if(!DIFF[d])err('diff');const DD=DIFF[d];const[r,f]=await begin('crow',a.cur,a.bet,DD.L);
+    r.secret={dead:f.map(x=>x<DD.p)};r.pub={d,L:DD.L,lane:0,mult:1};return r}
+   const r=liveR();if(!r||r.game!=='crow')err('no_round');const d=r.pub.d;
+   if(act==='hop'){const n=r.pub.lane+1;if(r.secret.dead[n-1]){r.pub.lane=n;r.pub.died=true;settle(r,'lost',0)}else{r.pub.lane=n;r.pub.mult=crMult(d,n);if(n===r.pub.L)settle(r,'won',crMult(d,n))}}
+   else if(act==='cash'){if(r.pub.lane<1)err('too_early');settle(r,'won',crMult(d,r.pub.lane))}else err('action');return r},
+  async bj(act,a){
+   if(act==='deal'){const[r,f]=await begin('bj',a.cur,a.bet,24);const dk=f.map(x=>Math.floor(x*52)),p=[dk[0],dk[2]],dd=[dk[1],dk[3]];
+    r.secret={deck:dk,i:4,d:dd};r.pub={p,d:[dd[0]],dbl:false};const pt=bjTotal(p),dt=bjTotal(dd);
+    if(pt===21||dt===21){r.pub.d=dd;r.pub.end=pt===21&&dt===21?'push':pt===21?'bj':'dbj';settle(r,pt===21&&dt===21?'push':pt===21?'won':'lost',pt===21&&dt===21?1:pt===21?2.5:0)}return r}
+   const r=liveR();if(!r||r.game!=='bj')err('no_round');const s=r.secret;
+   if(act==='double'){if(r.pub.p.length!==2)err('double');if(bal(r.cur)<r.bet)err('funds');add(r.cur,-r.bet);r.bet*=2;r.pub.dbl=true}else if(act!=='hit'&&act!=='stand')err('action');
+   if(act==='hit'||act==='double'){s.i++;r.pub.p.push(s.deck[s.i-1]);const pt=bjTotal(r.pub.p);
+    if(pt>21){r.pub.d=s.d;r.pub.end='bust';settle(r,'lost',0);return r}if(act==='hit'&&pt<21)return r}
+   const pt=bjTotal(r.pub.p);while(bjTotal(s.d)<17){s.i++;s.d.push(s.deck[s.i-1])}const dt=bjTotal(s.d);r.pub.d=s.d;
+   r.pub.end=dt>21?'dbust':pt>dt?'win':pt<dt?'lose':'push';settle(r,dt>21||pt>dt?'won':pt<dt?'lost':'push',dt>21||pt>dt?2:pt<dt?0:1);return r},
+  async hilo(act,a){
+   if(act==='start'){const[r,f]=await begin('hilo',a.cur,a.bet,160);const s=f.map(x=>Math.floor(x*52));r.secret={seq:s,i:0};r.pub={card:s[0],trail:[],mult:1,n:0};return r}
+   const r=liveR();if(!r||r.game!=='hilo')err('no_round');
+   if(act==='cash'){if(r.pub.n<1)err('too_early');settle(r,'won',r.pub.mult);return r}if(act!=='guess')err('action');
+   const g=a.g,s=r.secret.seq,i=r.secret.i;if(i>=s.length-2)err('deck');const c=s[i],n=s[i+1];
+   if(g==='skip'){r.secret.i++;r.pub.card=n;r.pub.trail.push({c,g:'skip',ok:true});return r}
+   const p=hiloP(c%13,g);if(p==null)err('guess');const cr=c%13,nr=n%13;
+   const ok=g==='eq'?nr===cr:g==='hi'?(cr===0?nr>0:nr>=cr):(cr===12?nr<12:nr<=cr);
+   if(ok)r.pub.mult=r.pub.mult*.99/p;r.secret.i++;r.pub.card=n;r.pub.n+=ok?1:0;r.pub.trail.push({c,g,ok});if(!ok)settle(r,'lost',0);return r}};
+ const pubR=r=>r&&{id:r.id,game:r.game,cur:r.cur,bet:r.bet,status:r.status,mult:r.mult,payout:r.payout,pub:r.pub,nonce:r.nonce,client:r.client,server_hash:r.server_hash,reveal:r.status==='live'?null:r.secret};
+
+ /* ---- the page ---- */
+ let el=null,UI={cur:'scrap',game:'mines',mines:3,diff:'med',last:{scrap:50,ash:5}};
+ try{Object.assign(UI,JSON.parse(localStorage.getItem('ashwake.ledger')||'{}'))}catch(e){}
+ const saveUI=()=>{try{localStorage.setItem('ashwake.ledger',JSON.stringify(UI))}catch(e){}};
+ const R={mines:null,crow:null,bj:null,hilo:null};let LOCK=false,booted=false;
+ const q=s=>el&&el.querySelector(s),qa=s=>el?[...el.querySelectorAll(s)]:[];
+ const live=()=>Object.values(R).find(r=>r&&r.status==='live');
+ const busy=()=>LOCK||!!live();
+ const WHY={funds:'Not enough for that.',bet_max:'Over the table limit.',bet_min:'Bet at least 1.',live_round:'Finish your open round first.',
+  too_early:'Make at least one move first.',no_round:'That round is already over.',deck:'Out of tags. Cash out.',nothing:'Nothing to claim yet.'};
+ const why=r=>WHY[r&&r.why]||'Marrow shakes her head.';
+
+ /* sound */
+ let AC=null;
+ function tone(f,d=.08,type='square',v=.045,to=null,delay=0){if(S&&S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+ const SFX={click:()=>tone(520,.04,'square',.025),good:k=>tone(380+k*45,.09,'square',.04,(380+k*45)*1.5),
+  cash:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.12,'square',.04,null,i*.07)),bad:()=>{tone(160,.35,'sawtooth',.06,50);tone(90,.4,'square',.04,40,.05)},
+  card:()=>tone(900,.03,'triangle',.05,500),hop:()=>tone(300,.12,'triangle',.05,700),big:()=>[392,523,659,784,1046,1318].forEach((f,i)=>tone(f,.16,'square',.045,null,i*.08))};
+
+ /* Marrow */
+ const LINES={
+  hi:['Window’s open. Scrap or ash, I count both.','I turned years ago. Never stopped counting.','Sign the ledger, survivor. Ink’s still wet.'],
+  win:['Clean pull. Ledger says it’s yours.','Hah. The dead pay out too.','Mark it in green.'],
+  big:['Now THAT goes in the book in red ink.','Even the walkers stopped to look.','Hold onto that one.'],
+  lose:['The ledger balances. Always does.','Walkers got that one. Happens.','Into the book it goes.'],
+  mines:['Something under the rubble groaned. Was that you?','Pick a slab. Any slab.'],
+  crowdie:['They like crows. Crunchy.','Feathers everywhere. I’ll sweep.'],
+  bust:['Over twenty-one. The book doesn’t lie.'],bj:['A clean twenty-one. I’ll allow it.'],
+  tier:['New rank. I’ll write your name bigger.','Rank up. Your page gets a gold edge.'],
+  rake:['Your cut. The house remembers who comes back.'],
+  dry:['Book says you’re dry. Go scavenge, the window will still be here.'],
+  long:'You’ve been at my window a while. The ash will keep. Go check on your camp.',
+  game:{mines:'Rubble. Flip slabs for caches. Some of them have company.',crow:'Crow Road. Hop the posts over the horde. Every post pays more.',bj:'Scrapjack. Twenty-one, and I stand on every seventeen.',hilo:'Hi-Lo. Call the next tag, higher or lower.'}};
+ let talkT=0,sayTxt='';
+ function say(t){sayTxt=t;const s=q('#cx-saytxt');if(s)s.textContent=t;talkT=performance.now()+Math.min(2200,t.length*45)}
+
+ /* pixel sprites */
+ const K='#12101a';
+ function sprite(rows,pal,s=1){const w=Math.max(...rows.map(r=>r.length)),h=rows.length,c=document.createElement('canvas');c.width=w*s;c.height=h*s;const x=c.getContext('2d');
+  rows.forEach((r,y)=>[...r].forEach((ch,i)=>{const col=ch==='K'?K:pal[ch];if(col){x.fillStyle=col;x.fillRect(i*s,y*s,s,s)}}));return c}
+ const url=(rows,pal,s=1)=>sprite(rows,pal,s).toDataURL();
+ function center(rows){const t=rows.map(r=>r.replace(/^\.+|\.+$/g,'')),w=Math.max(...t.map(r=>r.length));return t.map(r=>{const p=Math.floor((w-r.length)/2);return '.'.repeat(p)+r+'.'.repeat(w-r.length-p)})}
+ const SP={
+  crow:["....KKKK......","...KbbbbK.....","..KbbbebbKK...","..KbbbbbbyyK..",".KKbbbbbbKK...","KddbbbbbbbK...","KdddddbbbbbK..",".KKdddddbbbK..","...KKKddddK...",".....KyKyK....",".....y..y....."],
+  crow2:["....KKKK......","...KbbbbK.....","..KbbbebbKK...","..KbbbbbbyyK..","KKKbbbbbbKK...","KddKbbbbbbK...",".KddKbbbbbbK..","..KKdbbbbbK...","...KKKddddK...",".....KyKyK....",".....y..y....."],
+  walker:["...KKKK...","..KsssSK..","..KeseSK..","..KsmmSK..","s..KssK..s","sK.KttK.Ks",".sKttttKs.","..KttTtK..","..KttTtK..","..KppppK..","..KpKKpK..","..KK..KK.."],
+  hand:["..K.K.K..",".KsKsKsK.",".KsKsKsKK",".KsKsKsKs",".KsssssKs",".KsssssSK","..KssssSK","..KssSSK.","..KtttKK.","..KtTtK..","..KtttK.."],
+  crate:["KKKKKKKKKK","KwwwwwwwwK","KWKKKKKKWK","KwKyyyyKwK","KwKyYyyKwK","KWKKKKKKWK","KwwwwwwwwK","KKKKKKKKKK"],
+  medal:["..KK...KK..",".KrrK.KrrK.","..KrrKrrK..","...KKKKK...","..KCCCCcK..",".KCcccccDK.","KCccKKKccDK","KCcKcccKcDK","KCcKKKKKcDK","KCcKcccKcDK",".KccccccDK.","..KDDDDDK..","...KKKKK..."],
+  card:[".KKKKK.","KwwwwwK","KwrwwwK","KwwwwwK","KwwrwwK","KwwwwwK","KwwwrwK","KwwwwwK",".KKKKK."],
+  arrows:["...K...","..KyK..",".KyyyK.","KKKyKKK","...y...","KKKgKKK",".KgggK.","..KgK..","...K..."]};
+ const PAL={b:'#2a2d31',d:'#15171a',y:'#e8c060',e:'#d9492f',s:'#8fa08c',S:'#6e7d6b',m:'#3a1f1f',t:'#565f52',T:'#3d443a',p:'#3a3328',w:'#a8743c',W:'#7a5228',Y:'#fff0a0',g:'#a5aeaa',r:'#d9492f'};
+ const MARROW=center(["......KKKKKKKK......",".....KhhhhhhhhK.....","....KhhhhhhhhhhK....","..KKggggggggggggKK..",".KGGGGGGGGGGGGGGGGK.",
+ "..KKKKssssssssKKKK..","....KssssssssssK....","....KsppppspppsK....","....KspeepspeeK.....","....KsppppspppsK....","....KssssSSssssK....",
+ "....KsSmmmmmmSsK....","....KssmKmKmssK.....",".....KSssssssSK.....","......KKsssssKK.....","...KKKwwwbbwwwKKK...","..KvvvwwwbbwwwvvvK..",
+ ".KvvvvvwwwwwwvvvvvK.",".KvvvvvvwwwwvvvvvvK.","KvvvvvvvwwwwvvvvvvvK","KvvvvvvvwKKwvvvvvvvK"]);
+ const MPAL={h:'#b8bcc8',g:'#2f6a43',G:'#4fae6a',s:'#8fa08c',S:'#6e7d6b',p:'#c8a020',e:'#fff0a0',m:'#2a1616',w:'#ece8d8',b:'#d9492f',v:'#5a2624'};
+ let IMG=null,MS=null,CS=null;
+ const art0=()=>{if(IMG)return;
+  IMG={hand:url(SP.hand,PAL,4),crate:url(SP.crate,PAL,4),crow:url(SP.crow,PAL,3),card:url(SP.card,{w:'#cfd2c4',r:'#d9492f'},4),arrows:url(SP.arrows,{y:'#f0b43c',g:'#8fa08c'},4)};
+  MS={c:sprite(MARROW,MPAL),o:sprite(MARROW.map((r,i)=>i===12?r.replace('KssmKmKmssK','KsmmmmmmmsK'):r),MPAL),bl:sprite(MARROW.map(r=>r.replace(/ee/g,'pp')),MPAL)};
+  CS={c:sprite(SP.crow,PAL),c2:sprite(SP.crow2,PAL),w:sprite(SP.walker,PAL),wr:sprite(SP.walker,{...PAL,s:'#7f8f6c',t:'#4a3f36'}),h:sprite(SP.hand,PAL)}};
+ const medal=(ix,s)=>url(SP.medal,{...PAL,C:TCOL[ix][1],c:TCOL[ix][0],D:TCOL[ix][2]},s);
+
+ /* the booth, drawn in the scene at the top of the screen */
+ const buf=document.createElement('canvas'),bb=buf.getContext('2d');let ashP=[];
+ function scene(x,W,H){art0();const t=performance.now(),k=Math.max(2,Math.round(H/66)),BW=Math.ceil(W/k),BH=Math.ceil(H/k);
+  if(buf.width!==BW||buf.height!==BH){buf.width=BW;buf.height=BH;ashP=Array.from({length:Math.ceil(BW/3)},()=>({x:Math.random()*BW,y:Math.random()*BH,v:.08+Math.random()*.15,d:Math.random()*6}))}
+  const b=bb,cx=Math.floor(BW/2),top=Math.max(0,BH-58),calmT=still.matches?0:t;
+  b.fillStyle='#141815';b.fillRect(0,0,BW,BH);
+  for(let y=0;y<BH;y+=5){b.fillStyle='#0f1210';b.fillRect(0,y,BW,1);for(let i=((y/5)%2)*5;i<BW;i+=10)b.fillRect(i,y,1,5)}
+  b.save();b.translate(0,top);
+  const vx=cx-64,vy=31;b.fillStyle='#22282a';b.beginPath();b.arc(vx,vy,19,0,7);b.fill();b.strokeStyle='#4a4f55';b.lineWidth=2;b.beginPath();b.arc(vx,vy,18,0,7);b.stroke();
+  b.strokeStyle='#5d636b';b.lineWidth=1;const a=calmT/9000;for(let j=0;j<6;j++){b.beginPath();b.moveTo(vx,vy);b.lineTo(vx+Math.cos(a+j*1.047)*10,vy+Math.sin(a+j*1.047)*10);b.stroke()}
+  b.fillStyle='#8a9098';b.fillRect(vx-2,vy-2,4,4);
+  [cx+44,cx+62].forEach((sx,j)=>{b.fillStyle='#3a2224';b.fillRect(sx,20,14,26);b.fillStyle='#0b0d0c';b.fillRect(sx+2,25,10,7);
+   b.fillStyle=Math.floor(calmT/(700+j*300))%2?'#d9492f':'#3a1f1f';b.fillRect(sx+6,21,2,2);
+   ['#f0b43c','#79b85f','#d9492f'].forEach((c,i)=>{b.fillStyle=(Math.floor(calmT/400+i+j)%3)?c:'#333';b.fillRect(sx+3+i*3,27,2,3)});b.fillStyle='#6a7078';b.fillRect(sx+14,24,1,8);b.fillStyle='#d9492f';b.fillRect(sx+14,23,2,2)});
+  b.fillStyle='#39413a';b.fillRect(cx-28,9,56,34);const fl=still.matches?1:.75+.25*Math.sin(t/90)*(Math.random()<.04?0:1);const g=b.createRadialGradient(cx,12,2,cx,22,32);
+  g.addColorStop(0,`rgba(240,180,60,${.5*fl})`);g.addColorStop(1,'#151613');b.fillStyle=g;b.fillRect(cx-26,11,52,30);
+  const talking=performance.now()<talkT&&Math.floor(t/110)%2,blink=!still.matches&&(t%4200)<140,spr=talking?MS.o:blink?MS.bl:MS.c;
+  b.drawImage(spr,cx-Math.floor(spr.width/2),16+(still.matches?0:Math.round(Math.sin(t/700))));
+  b.fillStyle='#4a4f55';b.fillRect(cx,9,1,3);b.fillStyle=fl>.6?'#fff0a0':'#8a6430';b.fillRect(cx-1,12,3,2);
+  for(let i=cx-26;i<=cx+26;i+=4){if(Math.abs(i-cx)<12)continue;b.fillStyle='#596068';b.fillRect(i,11,1,26);b.fillStyle='#2e3338';b.fillRect(i+1,11,1,26)}
+  b.fillStyle='#596068';b.fillRect(cx-28,10,56,1);b.fillRect(cx-28,36,56,1);
+  b.fillStyle='#3b2717';b.fillRect(0,41,BW,BH);b.fillStyle='#8a6430';b.fillRect(cx-40,40,80,2);b.fillStyle='#2a1b10';for(let i=cx-40;i<cx+40;i+=8)b.fillRect(i,43,1,BH);
+  b.fillStyle='#ece8d8';b.fillRect(cx-20,37,9,4);b.fillRect(cx-10,37,9,4);b.fillStyle='#9ba294';for(let i=0;i<3;i++)b.fillRect(cx-19,38+i,7,1);b.fillStyle='#5a2624';b.fillRect(cx-11,36,1,5);
+  b.fillStyle='#f0b43c';for(let i=0;i<4;i++)b.fillRect(cx+13,39-i,5,1);b.fillStyle='#a3741c';b.fillRect(cx+13,39,5,1);b.fillStyle='#f0b43c';b.fillRect(cx+19,39,4,1);b.fillRect(cx+19,38,4,1);
+  b.restore();
+  if(!still.matches){b.fillStyle='#8c90a0';ashP.forEach(p=>{p.y+=p.v;p.x+=Math.sin((t/900)+p.d)*.06;if(p.y>BH){p.y=-2;p.x=Math.random()*BW}b.globalAlpha=.5;b.fillRect(Math.round(p.x),Math.round(p.y),1,1)});b.globalAlpha=1}
+  x.imageSmoothingEnabled=false;x.drawImage(buf,0,0,BW*k,BH*k);
+  /* the sign, in neon */
+  const fs=Math.max(14,Math.round(H/9));x.save();x.font=`700 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue('--px')||'monospace'}`;x.textAlign='center';x.textBaseline='top';
+  const flick=still.matches?1:((Math.floor(t/130)%37)===0?.35:1);x.shadowColor='#d9492f';x.shadowBlur=fs*.7;x.fillStyle=`rgba(255,224,212,${flick})`;
+  x.fillText('THE LAST LEDGER',W/2,Math.round(H*.05));x.shadowBlur=fs*.25;x.fillText('THE LAST LEDGER',W/2,Math.round(H*.05));x.restore()}
+
+ /* ---- skeleton ---- */
+ const GN={mines:'Rubble',crow:'Crow Road',bj:'Scrapjack',hilo:'Hi-Lo'};
+ const GAMES=()=>[['mines','Rubble','Mines · dig for caches',IMG.hand],['crow','Crow Road','Hop over the horde',IMG.crow],['bj','Scrapjack','Blackjack vs Marrow',IMG.card],['hilo','Hi-Lo','Call the next tag',IMG.arrows]];
+ function mount(root){art0();el=root;D();
+  el.innerHTML=`<div class="xsay"><b>Marrow · the Teller</b><span id="cx-saytxt">${esc(sayTxt||pickL(LINES.hi))}</span></div>
+  <div class="xchips"><button class="xchip" id="cx-cs"><span><b id="cx-bs">–</b> <small>scrap</small></span></button><button class="xchip" id="cx-ca"><span><b id="cx-ba">–</b> <small>$ASH</small></span></button>
+   <button class="xchip" id="cx-rk"><img class="px" id="cx-rki" alt=""><span><b id="cx-rkn">…</b><span class="xrb"><i id="cx-rkb"></i></span></span></button><button class="xicon" id="cx-fair" title="Fairness and seeds" aria-label="Fairness">Fair?</button></div>
+  <div class="xtabs" id="cx-tabs"></div>
+  <div id="cx-stage" class="xstage"></div>
+  <div class="xpanel" id="cx-ctl"></div>
+  <div class="xpanel"><h3>Your recent bets</h3><table class="xfeed"><tbody id="cx-feed"></tbody></table><p class="dim" id="cx-feed0" style="font-size:15px;margin-top:6px">Nothing in the book yet.</p></div>
+  <div class="xpanel" id="cx-ledg"></div>
+  <p class="dim" style="font-size:14px;margin-top:12px">You play with the scrap and $ASH you have at camp. Every game shows its odds, and the house keeps 1%. Each round is decided from a seed before you move, so you can check it under Fair?. <span class="dim">Net so far: ${['scrap','ash'].map(c=>{const n=(S.casNet||{})[c]|0;return`<b class="${n>=0?'up':'down'}">${n>=0?'+':'−'}${fmt(Math.abs(n))}</b> ${CN[c]}`}).join(', ')}.</span></p>`;
+  q('#cx-cs').onclick=()=>setCur('scrap');q('#cx-ca').onclick=()=>setCur('ash');q('#cx-rk').onclick=()=>q('#cx-ledg').scrollIntoView({behavior:'smooth'});q('#cx-fair').onclick=fairness;
+  Object.keys(R).forEach(k=>R[k]=null);const l=liveR();if(l){R[l.game]=pubR(l);UI.game=l.game}
+  hdr();tabs();show_();ledger();feed();if(!booted){booted=true;say(l?'You left a round open. Finish it up.':pickL(LINES.hi))}
+  if(S.cas.paid<tier())setTimeout(tierUp,600)}
+ function hdr(){if(!el)return;q('#cx-bs').textContent=fmt(bal('scrap'));q('#cx-ba').textContent=fmt(bal('ash'));
+  q('#cx-cs').classList.toggle('on',UI.cur==='scrap');q('#cx-ca').classList.toggle('on',UI.cur==='ash');
+  const d=D(),i=tier(),t=TIERS[i],n=TIERS[i+1];q('#cx-rki').src=medal(i,3);q('#cx-rkn').textContent=t.name;
+  q('#cx-rkb').style.width=(n?Math.min(100,(d.pts-t.need)/(n.need-t.need)*100):100)+'%';try{stats()}catch(e){}}
+ const recent=()=>D().rounds.filter(r=>r.status!=='live').slice(-12).reverse();
+ function feed(){const h=recent();q('#cx-feed0').hidden=h.length>0;
+  q('#cx-feed').innerHTML=h.map(h=>{const net=h.payout-h.bet;return `<tr><td>${GN[h.game]||esc(h.game)}</td><td class="num dim">${fmt(h.bet)} ${CN[h.cur]}</td><td class="num dim">×${Number(h.mult||0).toFixed(2)}</td><td class="num ${net>=0?'up':'down'}">${net>=0?'+':'−'}${fmt(Math.abs(net))}</td></tr>`}).join('')}
+ function ledger(){const d=D(),i=tier(),t=TIERS[i],n=TIERS[i+1];
+  q('#cx-ledg').innerHTML=`<h3>Ledger rank</h3>
+  <div class="xrankcard" style="margin-top:10px"><img class="px" src="${medal(i,5)}" alt=""><div><h2 style="color:${TCOL[i][1]}">${esc(t.name)}</h2>
+  <div class="dim" style="font-size:15px">${t.rb?`${Math.round(t.rb*100)}% rakeback`:'No rakeback yet'}</div></div></div>
+  <div class="xbar"><i style="width:${n?Math.min(100,(d.pts-t.need)/(n.need-t.need)*100):100}%"></i></div>
+  <div class="xinfo" style="margin-top:6px"><span>${fmt(d.pts)} wagered</span><span>${n?`<b>${esc(n.name)}</b> at ${fmt(n.need)}`:'Top of the book'}</span></div>
+  <div class="xrake"><div><div class="dim" style="font-size:14px">Rakeback ready</div><b class="num">${Number(d.rs).toFixed(2)}</b> <span class="dim">scrap</span> · <b class="num">${Number(d.ra).toFixed(2)}</b> <span class="dim">$ASH</span></div>
+  <button class="xcash" id="cx-claim" ${d.rs>=1||d.ra>=1?'':'disabled'}>Claim</button></div>
+  <ul class="xladder">${TIERS.map(x=>`<li class="${x.ix>i?'lock':''} ${x.ix===i?'cur':''}"><img class="px" src="${medal(x.ix,2)}" alt=""><span><b style="color:${TCOL[x.ix][1]}">${esc(x.name)}</b><em>${x.rs?`+${fmt(x.rs)} scrap and +${x.ra} $ASH when you reach it · `:''}from ${fmt(x.need)}</em></span><span class="num dim">${x.rb?Math.round(x.rb*100)+'%':'—'}</span></li>`).join('')}</ul>
+  <p class="xnote">Every bet counts toward your rank: 1 scrap counts 1, 1 $ASH counts 20. Rakeback hands back a share of the house's 1% on everything you bet, win or lose.</p>`;
+  q('#cx-claim').onclick=()=>{const s=Math.floor(d.rs),a=Math.floor(d.ra);if(!s&&!a)return;add('scrap',s);add('ash',a);d.rs-=s;d.ra-=a;save();
+   SFX.cash();toast([s?`+${fmt(s)} scrap`:'',a?`+${fmt(a)} $ASH`:''].filter(Boolean).join(' · '));say(pickL(LINES.rake));hdr();ledger()}}
+
+ /* ---- helpers ---- */
+ function shake(){const s=q('#cx-stage');if(!s||still.matches)return;s.classList.remove('xshake');void s.offsetWidth;s.classList.add('xshake')}
+ let fxc=null,fxx=null,parts=[];
+ function coins(x0,y0,n){if(still.matches)return;if(!fxc){fxc=document.createElement('canvas');fxc.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:25';document.body.appendChild(fxc);fxx=fxc.getContext('2d')}
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*7;parts.push({x:x0,y:y0,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,l:60+Math.random()*30,c:Math.random()<.7?'#f0b43c':'#fff0a0',s:4+Math.floor(Math.random()*3)})}}
+ function drawFx(){if(!fxc)return;if(fxc.width!==innerWidth||fxc.height!==innerHeight){fxc.width=innerWidth;fxc.height=innerHeight}fxx.clearRect(0,0,fxc.width,fxc.height);if(!parts.length)return;
+  parts=parts.filter(p=>p.l-->0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.vx*=.98;fxx.globalAlpha=Math.min(1,p.l/30);fxx.fillStyle=p.c;fxx.fillRect(p.x|0,p.y|0,p.s,p.s)});fxx.globalAlpha=1}
+ function stageXY(){const s=q('#cx-stage');if(!s)return[innerWidth/2,innerHeight/2];const r=s.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+ function winFx(mult){const[x,y]=stageXY();if(mult>=10){SFX.big();coins(x,y,90);shake();say(pickL(LINES.big))}else{SFX.cash();coins(x,y,Math.min(60,10+mult*6));say(pickL(LINES.win))}}
+ function betUI(lock){const c=UI.cur;return `<div class="xlab"><span>Bet</span><span>${CN[c]} · you have ${fmt(bal(c))}</span></div>
+  <div class="xbetrow"><input id="cx-bet" type="number" min="1" step="1" inputmode="numeric" value="${UI.last[c]}" ${lock?'disabled':''} aria-label="Bet amount">
+  <button data-b="h" ${lock?'disabled':''} aria-label="Halve bet">½</button><button data-b="d" ${lock?'disabled':''} aria-label="Double bet">2×</button><button data-b="m" ${lock?'disabled':''}>Max</button></div>`}
+ function wireBet(){qa('[data-b]').forEach(b=>b.onclick=()=>{SFX.click();const i=q('#cx-bet');let v=parseInt(i.value)||1;const top=Math.max(1,Math.min(bal(UI.cur),CFG.max_bet[UI.cur]));
+  v=b.dataset.b==='h'?Math.max(1,Math.floor(v/2)):b.dataset.b==='d'?v*2:top;i.value=Math.max(1,Math.min(v,top))})}
+ function getBet(){const v=parseInt(q('#cx-bet').value);if(!(v>=1)){toast(WHY.bet_min);return 0}if(v>bal(UI.cur)){toast(WHY.funds);return 0}if(v>CFG.max_bet[UI.cur]){toast(WHY.bet_max);return 0}UI.last[UI.cur]=v;saveUI();return v}
+ async function act(game,a,args){if(LOCK||!S)return null;LOCK=true;let r;
+  try{r=await G[game](a,args||{});r=pubR(r)}catch(e){r=null;LOCK=false;toast(why(e));return null}
+  LOCK=false;save();R[game]=r;
+  if(r.status!=='live'){feed();if(tier()>D().paid)setTimeout(tierUp,r.payout>0?900:600);if(bal('scrap')<1&&bal('ash')<1)setTimeout(()=>say(pickL(LINES.dry)),1600)}
+  hdr();ledger();return r}
+ function tierUp(){const d=D(),ti=tier();if(ti<=d.paid||$('dlg').open)return;let s=0,a=0;TIERS.forEach(t=>{if(t.ix>d.paid&&t.ix<=ti){s+=t.rs;a+=t.ra}});const t=TIERS[ti];
+  SFX.big();coins(innerWidth/2,innerHeight/2,60);say(pickL(LINES.tier));
+  show(`<div style="text-align:center"><img class="px" src="${medal(ti,10)}" alt="" style="width:110px;image-rendering:pixelated"><h2 style="color:${TCOL[ti][1]};margin-top:10px">${esc(t.name)} rank</h2>
+  <p class="dim" style="margin:6px 0 14px">Marrow writes your name a little bigger. Rakeback is now ${Math.round(t.rb*100)}% of the house's cut.</p>
+  <p style="font-size:18px"><b>+${fmt(s)} scrap</b> · <b>+${a} $ASH</b></p>
+  <div class="act" style="justify-content:center"><button class="go" id="cx-tclaim">Take it</button></div></div>`);
+  $('cx-tclaim').onclick=()=>{const d2=D(),ti2=tier();if(ti2<=d2.paid){$('dlg').close();return}add('scrap',s);add('ash',a);d2.paid=ti2;save();$('dlg').close();SFX.cash();hdr();ledger();show_()}}
+
+ /* ---- Rubble ---- */
+ function mCtl(){const r=R.mines,on=r&&r.status==='live',m=on?r.pub.m:UI.mines,k=on?r.pub.open.length:0;
+  q('#cx-ctl').innerHTML=betUI(on)+`<div class="xlab"><span>Walkers under the rubble</span><span>${m} of 25</span></div>
+  <select id="cx-mc" ${on?'disabled':''} aria-label="Walkers">${Array.from({length:24},(_,i)=>`<option ${i+1===m?'selected':''}>${i+1}</option>`).join('')}</select>
+  ${on?`<button class="xcash xbig" id="cx-mgo" ${k?'':'disabled'}>Cash out ${fmt(r.bet*r.pub.mult)} ${CN[r.cur]}</button><button class="xbig" id="cx-mr" style="margin-top:6px">Random slab</button>`
+      :`<button class="go xbig" id="cx-mgo">Dig in</button>`}
+  <div class="xinfo"><span>First slab pays</span><b class="num">×${mMult(m,1).toFixed(2)}</b></div>
+  <div class="xinfo"><span>Clear the lot</span><b class="num">×${fx2(mMult(m,25-m))}</b></div>
+  <p class="xnote">Flip slabs to find supply caches. Each cache raises the payout. Hit a walker and the dig is over. Cash out any time after your first cache.</p>`;
+  wireBet();q('#cx-mc').onchange=e=>{UI.mines=+e.target.value;saveUI();mCtl();mStage()};
+  q('#cx-mgo').onclick=()=>on?mDo('cash'):mStart();
+  if(on)q('#cx-mr').onclick=()=>{const free=[...Array(25).keys()].filter(i=>!r.pub.open.includes(i));mDo('pick',free[Math.floor(Math.random()*free.length)])}}
+ function mStage(){const r=R.mines,on=r&&r.status==='live',done=r&&!on,m=r?r.pub.m:UI.mines,open=r?r.pub.open:[],k=on?open.length:0,w=done&&r.reveal?r.reveal.w:[];
+  const mult=on?r.pub.mult:done?r.mult:1;
+  q('#cx-stage').innerHTML=`<div class="xshead"><div class="xmx num">×${fx2(mult)}<small>${on?(r.pub.next?`next ×${fx2(r.pub.next)}`:''):'Rubble'}</small></div><div class="xsinfo">${k} cache${k===1?'':'s'} · ${m} walker${m>1?'s':''}</div></div>
+  <div class="xsbody"><div class="xgrid5">${Array.from({length:25},(_,i)=>{const o=open.includes(i),wk=w.includes(i);
+   let cls='',img='';if(o){cls='safe'+(on&&i===open[open.length-1]?' pop':'');img=IMG.crate}else if(done&&wk){cls='bad'+(i===r.pub.hit?' grab':' ghost');img=IMG.hand}else if(done){cls='ghost';img=IMG.crate}
+   return `<button class="xtile ${cls}" data-t="${i}" ${on&&!o?'':'disabled'} aria-label="Slab ${i+1}${o?', cache':''}">${img?`<img class="px" src="${img}" alt="">`:''}</button>`}).join('')}</div></div>`;
+  qa('.xtile').forEach(b=>b.onclick=()=>mDo('pick',+b.dataset.t))}
+ async function mStart(){const bet=getBet();if(!bet)return;const r=await act('mines','start',{cur:UI.cur,bet,walkers:UI.mines});if(!r)return;SFX.click();if(Math.random()<.35)say(pickL(LINES.mines));mCtl();mStage()}
+ async function mDo(a,tile){const r=await act('mines',a,a==='pick'?{tile}:{});if(!r)return;
+  if(r.status==='lost'){SFX.bad();shake();say(pickL(LINES.lose))}else if(r.status==='won')winFx(r.mult);else SFX.good(r.pub.open.length);mCtl();mStage()}
+
+ /* ---- Crow Road ---- */
+ const CV={hop:null,die:null,cam:0,buf:null,walkers:null,sky:null,fe:null};
+ function cCtl(){const r=R.crow,on=r&&r.status==='live',d=on?r.pub.d:UI.diff,DD=DIFF[d],lane=on?r.pub.lane:0;
+  q('#cx-ctl').innerHTML=betUI(on)+`<div class="xlab"><span>Horde</span><span>${Math.round(DD.p*100)}% grab chance per post</span></div>
+  <div class="xseg">${Object.entries(DIFF).map(([k,v])=>`<button data-d="${k}" class="${k===d?'on':''}" ${on?'disabled':''}>${v.n}</button>`).join('')}</div>
+  ${on?`<button class="go xbig" id="cx-chop" ${CV.hop?'disabled':''}>Hop to post ${lane+1} · ×${fx2(crMult(d,lane+1))}</button><button class="xcash xbig" id="cx-cgo" style="margin-top:6px" ${lane&&!CV.hop?'':'disabled'}>Cash out ${fmt(r.bet*r.pub.mult)} ${CN[r.cur]}</button>`
+      :`<button class="go xbig" id="cx-cgo">Send the crow</button>`}
+  <div class="xinfo"><span>Posts to the safehouse</span><b>${DD.L}</b></div><div class="xinfo"><span>Reach the safehouse</span><b class="num">×${fx2(crMult(d,DD.L))}</b></div>
+  <p class="xnote">Your crow hops post to post above a shambling horde. Every post pays more, and at every post a hand might reach up. Cash out whenever your nerve runs thin.</p>`;
+  wireBet();qa('[data-d]').forEach(b=>b.onclick=()=>{UI.diff=b.dataset.d;saveUI();SFX.click();cCtl();cHead()});
+  q('#cx-cgo').onclick=()=>on?cCash():cStart();if(on)q('#cx-chop').onclick=cHop}
+ function cStage(){q('#cx-stage').innerHTML=`<div class="xshead"><div class="xmx num" id="cx-cmx"></div><div class="xsinfo" id="cx-cinfo"></div></div><div class="xsbody" style="padding:0;align-items:stretch"><canvas id="cx-crow" aria-label="Crow Road"></canvas></div>`;cHead()}
+ function cHead(){const r=R.crow,on=r&&r.status==='live',d=r?r.pub.d:UI.diff;if(!q('#cx-cmx'))return;
+  q('#cx-cmx').innerHTML=`×${fx2(on?r.pub.mult:r?r.mult:1)}<small>${on?`next ×${fx2(crMult(d,r.pub.lane+1))}`:'Crow Road'}</small>`;q('#cx-cinfo').textContent=`Post ${r?r.pub.lane:0} of ${DIFF[d].L}`}
+ async function cStart(){const bet=getBet();if(!bet)return;CV.die=null;CV.fe=null;const r=await act('crow','start',{cur:UI.cur,bet,diff:UI.diff});if(!r)return;SFX.click();cCtl();cHead()}
+ async function cHop(){const r0=R.crow;if(!r0||r0.status!=='live'||CV.hop||LOCK)return;
+  CV.hop={from:r0.pub.lane,t0:performance.now()};SFX.hop();cCtl();
+  const[r]=await Promise.all([act('crow','hop'),sleep(still.matches?0:330)]);CV.hop=null;
+  if(!r){cCtl();return}
+  if(r.status==='lost'){CV.die={t0:performance.now()};SFX.bad();shake();say(pickL(LINES.crowdie))}else if(r.status==='won')winFx(r.mult);else SFX.good(r.pub.lane);cCtl();cHead()}
+ async function cCash(){const r=await act('crow','cash');if(!r)return;winFx(r.mult);cCtl();cHead()}
+ const PX=36,P0=30;
+ function crowDraw(t){const cv=q('#cx-crow');if(!cv)return;const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw)return;const dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+  const S_=3,W=Math.ceil(cw/S_),H=Math.ceil(ch/S_);if(!CV.buf)CV.buf=document.createElement('canvas');const B=CV.buf;if(B.width!==W||B.height!==H){B.width=W;B.height=H}
+  const r=R.crow,on=r&&r.status==='live',d=r?r.pub.d:UI.diff,L=DIFF[d].L,lane=r?r.pub.lane:0,dead=r&&r.status==='lost';
+  const x=B.getContext('2d'),gy=H-12,top=gy-36;
+  if(!CV.walkers){CV.walkers=Array.from({length:130},(_,i)=>({x:P0+10+i*7.3+Math.random()*5,ph:Math.random()*6,r:Math.random()<.4,d:Math.random()*3|0}));CV.sky=Array.from({length:60},(_,i)=>({x:i*22+Math.random()*10,h:14+Math.random()*30,w:12+Math.random()*12}))}
+  const postX=i=>P0+i*PX;let crx=postX(lane),cry=top-8;
+  if(CV.hop){const k=Math.min(1,(performance.now()-CV.hop.t0)/320);crx=postX(CV.hop.from)+PX*k;cry=top-8-Math.sin(k*Math.PI)*16}
+  CV.cam+=(Math.max(0,crx-W*.32)-CV.cam)*(still.matches?1:.12);const cam=Math.round(CV.cam);
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a1512');g.addColorStop(.6,'#2b201a');g.addColorStop(1,'#141614');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#5a2a1f';x.beginPath();x.arc(W*.78-cam*.05,22,10,0,7);x.fill();
+  CV.sky.forEach(b=>{const bx_=((b.x-cam*.3)%(W+40)+W+40)%(W+40)-20;x.fillStyle='#1a1d1b';x.fillRect(Math.round(bx_),gy-b.h-14,b.w,b.h+14);if((b.x|0)%3===0){x.fillStyle='#2a2418';x.fillRect(Math.round(bx_)+3,gy-b.h-8,2,2)}});
+  x.fillStyle='#1d221e';x.fillRect(0,gy-4,W,H);x.fillStyle='#2c322d';for(let i=-(cam%14);i<W;i+=14)x.fillRect(i,gy+3,7,1);
+  x.fillStyle='#2c322d';x.fillRect(postX(0)-cam-14,top,20,H);x.fillStyle='#39413a';x.fillRect(postX(0)-cam-14,top,20,2);
+  for(let i=1;i<=L;i++){const px=postX(i)-cam;if(px<-20||px>W+20)continue;const last=i===L,past=i<=lane&&!!r,isDead=dead&&i===lane;
+   x.fillStyle='#4a4f55';x.fillRect(px-1,top+2,3,gy-top);x.fillStyle='#2e3338';x.fillRect(px+1,top+2,1,gy-top);
+   x.fillStyle=last?'#79b85f':isDead?'#d9492f':past?'#5d8f48':'#6a7078';x.fillRect(px-6,top,13,3);
+   if(last){x.fillStyle='#79b85f';x.fillRect(px+5,top-14,1,14);x.fillStyle='#d9492f';x.fillRect(px+6,top-14,6,4)}}
+  const tt=still.matches?0:t;
+  CV.walkers.forEach(w=>{const wx=w.x-cam;if(wx<-12||wx>W+12)return;x.drawImage(w.r?CS.wr:CS.w,Math.round(wx+Math.sin(tt/400+w.ph)*1.2),gy-11-w.d+((tt/300+w.ph)%2>1?1:0))});
+  let showCrow=true;if(CV.die){const k=(performance.now()-CV.die.t0)/650;x.drawImage(CS.h,Math.round(crx-cam-2),Math.round(cry+10-Math.min(1,k*2.2)*14));
+   if(k>.45){showCrow=false;if(!CV.die.fx){CV.die.fx=1;CV.fe=Array.from({length:22},()=>({x:crx-cam,y:cry,vx:(Math.random()-.5)*2.4,vy:-Math.random()*1.6,l:90}))}}}
+  else if(dead)showCrow=false;
+  if(showCrow){const fr=(CV.hop||Math.floor(tt/500)%5===0)?CS.c2:CS.c;x.drawImage(fr,Math.round(crx-cam-6),Math.round(cry-4+(CV.hop?0:Math.sin(tt/300))))}
+  if(CV.fe){CV.fe=CV.fe.filter(f=>f.l-->0);x.fillStyle='#15171a';CV.fe.forEach(f=>{f.x+=f.vx;f.y+=f.vy;f.vy+=.04;f.vx*=.97;x.fillRect(Math.round(f.x),Math.round(f.y),1,2)})}
+  const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(B,0,0,cv.width,cv.height);
+  const k=cv.width/W;ctx.font=`700 ${Math.round(14*dpr)}px Barlow,system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let i=1;i<=L;i++){const px=(postX(i)-cam)*k;if(px<-50||px>cv.width+50)continue;const lab=i===L?'SAFEHOUSE':'×'+fx2(crMult(d,i));
+   const tw=ctx.measureText(lab).width+12*dpr,y=(top+17)*k,past=i<=lane&&!!r,isDead=dead&&i===lane,nxt=on&&i===lane+1;
+   ctx.fillStyle=isDead?'#5a1d14':past?'#24391f':nxt?'#3a2e12':'#0c0e0de6';ctx.fillRect(px-tw/2,y-11*dpr,tw,22*dpr);
+   if(nxt){ctx.strokeStyle='#f0b43c';ctx.lineWidth=2*dpr;ctx.strokeRect(px-tw/2,y-11*dpr,tw,22*dpr)}
+   ctx.fillStyle=isDead?'#ffb4a3':past?'#b8e0a2':nxt?'#ffd27a':'#d8dce4';ctx.fillText(lab,px,y+1*dpr)}}
+
+ /* ---- Scrapjack ---- */
+ const SUIT=[['\u2699\uFE0E',0],['\u2622\uFE0E',1],['\u271A\uFE0E',1],['\u2620\uFE0E',0]],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ const cardH=(n,cls='')=>{const r=n%13,s=Math.floor(n/13);return `<div class="xcard ${SUIT[s][1]?'red':''} ${cls}" role="img" aria-label="${RK[r]}"><div class="r">${RK[r]}</div><div class="c">${SUIT[s][0]}</div><div class="s">${SUIT[s][0]}</div></div>`};
+ const backH=(cls='')=>`<div class="xcard back ${cls}" aria-label="face down"><div class="s">A</div></div>`;
+ const BV={p:null,d:null};
+ function bCtl(){const r=R.bj,on=r&&r.status==='live',can2=on&&r.pub.p.length===2&&bal(r.cur)>=r.bet&&!LOCK;
+  q('#cx-ctl').innerHTML=betUI(on)+(on?`<div class="xhlbtn"><button class="xgreen" id="cx-bh">Hit</button><button class="xcash" id="cx-bs2">Stand</button></div><button class="xbig" id="cx-bd" ${can2?'':'disabled'}>Double · ${fmt(r.bet)} more</button>`
+  :`<button class="go xbig" id="cx-bdeal">Deal</button>`)+`<p class="xnote">Marrow stands on every 17. Scrapjack (an ace and a ten-card) pays 3 to 2, a win pays 1 to 1. Double on your first two cards.</p>`;
+  wireBet();if(on){q('#cx-bh').onclick=()=>bDo('hit');q('#cx-bs2').onclick=()=>bDo('stand');q('#cx-bd').onclick=()=>bDo('double')}else q('#cx-bdeal').onclick=bDeal}
+ const BEND={bj:['win','Scrapjack! Pays 3 to 2'],win:['win','You win'],dbust:['win','Marrow busts'],push:['push','Push'],lose:['lose','Marrow wins'],bust:['lose','Bust'],dbj:['lose','Marrow has Scrapjack']};
+ function bStage(){const r=R.bj,p=r?r.pub.p.slice(0,BV.p??99):[],dAll=r?r.pub.d:[],d=dAll.slice(0,BV.d??99),on=r&&r.status==='live',hole=r&&(on||BV.d!=null)&&d.length<2;
+  const pv=p.length?bjTotal(p):0,ps=bjSoft(p),dv=d.length?bjTotal(d):0,end=r&&!on&&BV.d==null&&r.pub.end?BEND[r.pub.end]:null;
+  q('#cx-stage').innerHTML=`<div class="xshead"><div class="xmx num">${end?'×'+Number(r.mult).toFixed(2):'Scrapjack'}<small>${r&&(on||end)?`${fmt(r.bet)} ${CN[r.cur]} in`:''}</small></div><div class="xsinfo">Marrow deals</div></div>
+  <div class="xsbody"><div class="xtable">
+   <div><div class="xhlab">Marrow${d.length?`<b>${dv}${hole?' + ?':''}</b>`:''}</div><div class="xhand">${d.map(c=>cardH(c)).join('')+(hole?backH():'')||backH()+backH()}</div></div>
+   ${end?`<div class="xbanner ${end[0]}">${end[1]}</div>`:'<div style="height:46px"></div>'}
+   <div><div class="xhand">${p.map(c=>cardH(c)).join('')||'<span class="dim">Place a bet and deal.</span>'}</div><div class="xhlab" style="margin-top:8px">You${p.length?`<b>${ps&&pv<21?`${pv-10} / ${pv}`:pv}</b>`:''}</div></div>
+  </div></div>`}
+ const pace=ms=>sleep(still.matches?0:ms);
+ async function bDeal(){const bet=getBet();if(!bet)return;const r=await act('bj','deal',{cur:UI.cur,bet});if(!r)return;
+  for(const[pp,dd]of[[1,0],[1,1],[2,1]]){BV.p=pp;BV.d=dd;bStage();SFX.card();await pace(260)}
+  await bReveal(r);if(r.status!=='live'){if(r.pub.end==='bj'){say(pickL(LINES.bj));winFx(2.5)}else if(r.status==='lost'){SFX.bad();say(pickL(LINES.lose))}}bCtl()}
+ async function bReveal(r){const target=r.pub.d.length;if(r.status==='live'){BV.p=null;BV.d=null;bStage();return}
+  for(let n=Math.max(1,BV.d||1)+1;n<=target;n++){BV.p=null;BV.d=n;bStage();SFX.card();await pace(380)}BV.p=null;BV.d=null;bStage()}
+ async function bDo(a){const r0=R.bj,shown=r0?r0.pub.d.length:1;const r=await act('bj',a);if(!r)return;SFX.card();
+  BV.p=null;BV.d=r.status==='live'?null:shown;bStage();bCtl();await pace(220);await bReveal(r);
+  if(r.status!=='live'){const e=r.pub.end;if(r.status==='won')winFx(r.mult);else if(r.status==='lost'){SFX.bad();say(pickL(e==='bust'?LINES.bust:LINES.lose))}else tone(300,.1)}bCtl()}
+
+ /* ---- Hi-Lo ---- */
+ const GL={hi:['▲','Higher'],lo:['▼','Lower'],eq:['=','Same'],skip:['↷','skip']};
+ function hCtl(){const r=R.hilo,on=r&&r.status==='live',cr=on?r.pub.card%13:0;
+  q('#cx-ctl').innerHTML=betUI(on)+(on?`<div class="xhlbtn">${hiloOpts(cr).map(g=>{const p=hiloP(cr,g),lab=g==='eq'?'Same':(GL[g][1]+((cr===0&&g==='hi')||(cr===12&&g==='lo')?'':' or same'));
+   return `<button class="${g==='lo'?'go':'xgreen'}" data-hg="${g}">${GL[g][0]} ${lab}<small>×${fx2(r.pub.mult*.99/p)} · ${(p*100).toFixed(1)}%</small></button>`}).join('')}</div>
+  <button class="xbig" id="cx-hskip">Skip this tag</button><button class="xcash xbig" id="cx-hgo" style="margin-top:6px" ${r.pub.n?'':'disabled'}>Cash out ${fmt(r.bet*r.pub.mult)} ${CN[r.cur]}</button>`
+  :`<button class="go xbig" id="cx-hgo">Draw a tag</button>`)+`<p class="xnote">Aces are low, kings are high. Call whether the next tag ranks higher or lower. Each right call multiplies your payout by how unlikely it was. Skip any tag you don’t like.</p>`;
+  wireBet();q('#cx-hgo').onclick=()=>on?hDo('cash'):hStart();if(on){q('#cx-hskip').onclick=()=>hDo('guess',{g:'skip'});qa('[data-hg]').forEach(b=>b.onclick=()=>hDo('guess',{g:b.dataset.hg}))}}
+ function hStage(){const r=R.hilo,on=r&&r.status==='live',end=r&&!on?(r.status==='won'?['win',`Cashed ${fmt(r.payout)} ${CN[r.cur]}`]:['lose','Wrong call']):null;
+  q('#cx-stage').innerHTML=`<div class="xshead"><div class="xmx num">×${fx2(on?r.pub.mult:r?r.mult:1)}<small>${on?`${r.pub.n} right call${r.pub.n===1?'':'s'}`:'Hi-Lo'}</small></div><div class="xsinfo">A low · K high</div></div>
+  <div class="xsbody"><div class="xtable">${r?cardH(r.pub.card,'big'):backH('big')}${end?`<div class="xbanner ${end[0]}">${end[1]}</div>`:''}</div></div>
+  <div class="xtrail">${r&&r.pub.trail.length?r.pub.trail.map(s=>`<div class="st">${cardH(s.c,'mini')}<span class="${s.g==='skip'?'dim':s.ok?'up':'down'}">${GL[s.g][0]}</span></div>`).join(''):'<span class="dim" style="font-size:15px">Your tags show up here.</span>'}</div>`}
+ async function hStart(){const bet=getBet();if(!bet)return;const r=await act('hilo','start',{cur:UI.cur,bet});if(!r)return;SFX.card();hCtl();hStage()}
+ async function hDo(a,args){const r=await act('hilo',a,args);if(!r)return;SFX.card();
+  if(r.status==='lost'){SFX.bad();shake();say(pickL(LINES.lose))}else if(r.status==='won')winFx(r.mult);else if(args&&args.g!=='skip')SFX.good(r.pub.n);hCtl();hStage()}
+
+ /* ---- tabs, currency, fairness ---- */
+ function tabs(){q('#cx-tabs').innerHTML=GAMES().map(([k,n,s,i])=>`<button class="xtab ${UI.game===k?'on':''}" data-g="${k}" aria-pressed="${UI.game===k}"><img class="px" src="${i}" alt=""><span><b>${n}</b><small>${s}</small></span></button>`).join('');
+  qa('.xtab').forEach(b=>b.onclick=()=>{if(busy()&&b.dataset.g!==UI.game){toast(WHY.live_round);return}UI.game=b.dataset.g;saveUI();SFX.click();tabs();show_();say(LINES.game[UI.game])})}
+ function show_(){if(!el||!el.isConnected)return;({mines:()=>{mCtl();mStage()},crow:()=>{cCtl();cStage()},bj:()=>{bCtl();bStage()},hilo:()=>{hCtl();hStage()}})[UI.game]()}
+ function setCur(c){if(busy()){toast(WHY.live_round);return}UI.cur=c;saveUI();SFX.click();hdr();show_()}
+ async function fairness(){const d=D(),s=d.seed,h=await sha(s.server);
+  show(`<h2>Fairness</h2><p class="dim" style="font-size:15px;margin-top:6px">Every round is decided by HMAC-SHA256(server seed, “client seed:nonce:cursor”) before you make a move. You can see the server seed’s hash now. Rotating reveals the old seed, so you can check every round it decided.</p>
+  <div class="xlab">Server seed (hashed)</div><div class="xmono">${esc(h)}</div>
+  <div class="xlab">Your client seed</div><input id="cx-cseed" value="${esc(s.client)}" maxlength="64" style="width:100%">
+  <div class="xlab"><span>Next nonce</span><span class="num">${fmt(s.nonce)}</span></div>
+  ${s.prev?`<div class="xlab">Previous server seed (revealed)</div><div class="xmono">${esc(s.prev)}</div><div class="dim" style="font-size:14px;margin-top:4px">Used with client seed “${esc(s.pc)}” for nonces 0 to ${fmt(Math.max(0,s.pn-1))}.</div>`:''}
+  <div class="act"><button id="cx-rot">Rotate seed</button><button class="go" id="cx-fsave">Save</button></div>`);
+  $('cx-fsave').onclick=()=>{const v=$('cx-cseed').value.trim();if(v&&v!==s.client){if(liveR())return toast(WHY.live_round);s.client=v.slice(0,64);save();toast('Client seed saved.')}$('dlg').close()};
+  $('cx-rot').onclick=()=>{if(liveR())return toast(WHY.live_round);Object.assign(s,{prev:s.server,pc:s.client,pn:s.nonce,server:rhex(32),nonce:0});save();fairness()}}
+
+ /* ---- per frame, while the window is open ---- */
+ let mLast=0;
+ function raf(t){if(UI.game==='crow')crowDraw(t);drawFx();
+  /* a nudge every half hour at the window */
+  if(!mLast)mLast=t;const dt=t-mLast;mLast=t;if(dt>0&&dt<5000){const d=D();d.min=(d.min||0)+dt/6e4;if(d.min>=30){d.min=0;say(LINES.long);toast('You have been at the Ledger for half an hour.')}}}
+ function away(){mLast=0;if(parts.length){parts=[];drawFx()}}
+
+ /* ---- the invitation ---- */
+ function invite(){if(!S||S.cas&&S.cas.inv)return;D().inv=1;save();art0();
+  show(`<div style="text-align:center"><canvas id="cx-inv" width="${MS.c.width}" height="${MS.c.height}" style="display:block;margin:0 auto;width:${MS.c.width*6}px;max-width:100%;image-rendering:pixelated;background:none"></canvas>
+  <h2 style="margin-top:10px">Somebody at the fence</h2>
+  <p style="margin-top:8px">A teller in a green visor is leaning on your wire, watching the rig turn. <i>“Nice little ash pile you’ve got going. I keep a window across the lot. Scrap or ash, I count both. Come play a hand.”</i></p>
+  <p class="dim" style="margin-top:8px">The Last Ledger is open. You will find it under Shelter.</p>
+  <div class="act" style="justify-content:center"><button class="go" data-a="casgo">Go to the window</button><button data-a="close">Later</button></div></div>`);
+  const c=$('cx-inv');if(c){const x=c.getContext('2d');x.drawImage(MS.c,0,0)}}
+ const invited=()=>!!(S&&S.cas&&S.cas.inv);
+ return{mount,scene,raf,away,invite,invited,_:{TIERS,mMult,crMult,bjTotal,hiloP,floats,R,UI,D,G,act}}})();
+
 /* ---------- views ---------- */
 const petLine=P=>Object.keys(PETS[P.k][3]).map(k=>buffTxt(k,petBonus(P,k))).join(' · ');
 const buffTxt=(k,v)=>{
@@ -1154,7 +1632,7 @@ const BLDART=(P,k,K='#12101a')=>{
    P(8,10,3,5,'#a3a9b2');P(8,10,3,1,K);P(17,10,3,5,'#a3a9b2');P(17,10,3,1,K);P(10,15,8,2,'#4a4f55');P(10,15,8,1,K);
    P(12,17,4,3,GOLD);P(13,17,2,3,'#f7e6a0');P(5,12,2,5,ST);P(21,12,2,5,ST)}
   if(k==='sig'){P(9,15,10,2,'#4a4336');P(9,15,10,1,K);P(13,2,2,13,'#8a9098');P(11,13,6,1,'#6a7078');P(12,9,4,1,'#6a7078');P(12,5,4,1,'#6a7078');P(10,4,2,2,'#d9492f');P(16,4,2,2,'#d9492f');P(13,1,2,1,'#f0b43c')}};
-function art(root){root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
+function art(root){{const cz=root.querySelector&&root.querySelector('#cas');if(cz)CAS.mount(cz)}root.querySelectorAll('[data-bld]').forEach(c=>{const x=c.getContext('2d'),u=2;
   x.clearRect(0,0,c.width,c.height);const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*u,b*u,w*u,h*u)};
   P(1,17,26,2,'#2a2f29');P(1,17,26,1,'#39413a');BLDART(P,c.dataset.bld)});
  root.querySelectorAll('[data-crate]').forEach(c=>{const x=c.getContext('2d'),u=2,band=CRC[c.dataset.crate]||'',K='#12101a';
@@ -1188,6 +1666,11 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b41','The Last Ledger',[
+  'Build an ash rig and somebody comes to the fence: Marrow, a teller who never stopped counting. Her window opens under Shelter, then The Last Ledger. If you already have a rig, she turns up the next time you play.',
+  'Four games at the window: Rubble (flip slabs, dodge walkers), Crow Road (hop posts over the horde), Scrapjack (blackjack, Marrow stands on 17) and Hi-Lo. Play with scrap or $ASH. Every game shows its odds, and the house keeps 1%.',
+  'Everything you bet counts toward a Ledger rank, from Drifter to Ashborn. Ranks pay out once when you reach them, and hand back a share of the house cut as rakeback.',
+  'Each round is decided from a seed before you move, so a refresh cannot change it. Fair? shows the seed and lets you check.']],
  ['b40','More pets along',[
   'Every survivor you retire adds a place for one more pet to come with you, up to three. Everyone with you gives their buff, and everyone with you earns XP.',
   'Gear, then Pet, shows how many places you have. The extras trot along behind the first one.']],
@@ -1531,7 +2014,7 @@ const hms=ms=>{ms=Math.max(0,Math.round(ms/1000));const h=ms/3600|0,m=ms%3600/60
 function ashNextMs(){const l=S.sh.mine|0,r=ashRate(l),p=ashPool();
  return !r||p>=ashFull()?0:(1-(p%1))/r*36e5}
 let shSub='build',penPick=[],penRd=0;
-const shStrip=()=>`<div class="sub">${[['build','Buildings'],['rig','Ash rig'],['pen','Pet pen']].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`;
+const shStrip=()=>`<div class="sub">${[['build','Buildings'],['rig','Ash rig'],['pen','Pet pen'],...(CAS.invited()?[['casino','The Last Ledger']]:[])].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`;
 const penMs=l=>Math.round(Math.max(1.5,6*Math.pow(.92,Math.max(0,l-1)))*36e5);
 /* what two animals make. Rolls nothing unless rnd is given, so the preview and the real thing agree */
 function breed(A,B,rnd){
@@ -1746,7 +2229,7 @@ daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ov
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
  <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
-shelter(){if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shStrip()+shPen();
+shelter(){if(shSub==='casino'&&CAS.invited())return shStrip()+'<div id="cas"></div>';if(shSub==='casino')shSub='build';if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shStrip()+shPen();
  const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'&&k!=='pen'),IC=null;
  return shStrip()+`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above${S.m&&now()<S.m.end?', which stands empty while you are out there':''}.</p>`+
  B.map(k=>{const l=S.sh[k],c=shCost(k),a=SH[k];return`<div class="row">${bIcon('h.'+k)}<div><h3>${TIP[k]?tp(a[0],TIP[k]):a[0]}, level ${l}</h3><p class="dim">${a[1]}</p><div class="facts"><span>Now <b>${a[2](l)}</b></span>${l<MAXU?`<span>Next <b class="up">${a[2](l+1)}</b></span>`:''}</div></div><div class="act"><button data-a="sh:${k}" ${l>=MAXU||S.scrap<c?'disabled':''}>${l>=MAXU?'Maxed out':'Build, '+fmt(c)+' scrap'}</button></div></div>`}).join('')+
@@ -1903,7 +2386,7 @@ function status(){const e=$('status');if(!S)return;const m=S.m;
 function pstatus(){const e=$('pstat');if(!e)return;if(!S||!S.party||!P){e.hidden=true;return}const H=hauls().length,on=inExp();
  if(!H&&!on){e.hidden=true;return}e.hidden=false;
  e.innerHTML=`<div><h3>${H?(H>1?H+' party hauls waiting':'The party is back'):'Out with the party'}</h3><p class="dim">${on?esc(EXP[P.exp.i][0])+', back in <span id="ptl">'+dur(P.exp.end-now())+'</span>':'Everything they carried home is yours to open.'}</p></div>${H?`<button class="go" data-a="pclaim">Open ${H>1?'them all':'it'}</button>`:`<button data-a="tab:party">See the party</button>`}`}
-function clock(){if(!S)return;
+function clock(){if(!S)return;if((S.sh.mine|0)>0&&!CAS.invited()&&!$('dlg').open)CAS.invite();
  if(ORun){const t=$('otl'),u2=$('otl2'),left=new Date(ORun.ends)-now();
   if(left>0){const d=dur(left);if(t)t.textContent=d;if(u2)u2.textContent=d;
    const p=$('opb');if(p)p.style.width=clamp(0,100,(now()-new Date(ORun.started))/(new Date(ORun.ends)-new Date(ORun.started))*100)+'%'}
@@ -2199,6 +2682,7 @@ const A={
   if($('dlg').open)$('dlg').close();toast(r.f[0]+' kept, '+r.w+' kg.')},
  fagain(){if($('dlg').open)$('dlg').close();fishCast()},
  shtab(k){shSub=k;draw();frame()},
+ casgo(){$('dlg').close();tab='shelter';shSub='casino';frame();draw()},
  penpick(i){const n=penPick.indexOf(i);if(n>=0)penPick.splice(n,1);else if(penPick.length<2)penPick.push(i);draw()},
  penclr(){penPick=[];draw()},
  penask(){const A=petOf(penPick[0]),B=petOf(penPick[1]);if(!A||!B||S.pen)return;const R=breed(A,B);if(R.err)return;
@@ -2644,6 +3128,7 @@ const husk=reg=>({look:{sex:'m',skin:5+reg,hair:[0,0,5,0][reg],coat:[1,0,7,2][re
 const whiteOf=sp=>{let w=whites.get(sp);if(!w){w=cv(sp.width,sp.height);const x=w.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#f4f1e2';x.fillRect(0,0,w.width,w.height);whites.set(sp,w)}return w};
 function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,LO.height);rigScene(CX,C.width,C.height);pframe();return}
  if(tab==='shelter'&&shSub==='pen'&&S){X.clearRect(0,0,LO.width,LO.height);penScene(CX,C.width,C.height);pframe();return}
+ if(tab==='shelter'&&shSub==='casino'&&S&&CAS.invited()){X.clearRect(0,0,LO.width,LO.height);CAS.scene(CX,C.width,C.height);pframe();return}
  if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
  if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
@@ -2685,9 +3170,10 @@ addEventListener('scroll',()=>{if(tipFor)tipHide()},{passive:true,capture:true})
 setInterval(()=>{if(tipFor&&!tipFor.isConnected)tipHide()},500);
 const ro=new ResizeObserver(size);ro.observe(C);
 let last=0,flast=0;const loop=t=>{
+ if(tab==='shelter'&&shSub==='casino'&&S){try{CAS.raf(t)}catch(e){console.warn('ledger',e)}}else CAS.away();
  if(tab==='fish'&&S&&(S.sh.dock|0)>0){const dt=Math.min(.05,(t-flast)/1000||0);flast=t;try{fishStep(dt)}catch(e){console.warn('fish',e)}
   if(t-last>33){last=t;tick++;frame()}}
- else if(tab==='shelter'&&(shSub==='rig'||shSub==='pen')&&S){flast=t;if(t-last>50){last=t;tick++;frame();
+ else if(tab==='shelter'&&(shSub==='rig'||shSub==='pen'||shSub==='casino')&&S){flast=t;if(t-last>50){last=t;tick++;frame();
    const n=$('ashnum');if(n){const p=ashPool();n.textContent=p.toFixed(3);const bb=$('ashbar');if(bb)bb.style.width=Math.min(100,p/ashFull()*100)+'%'}}}
  else{flast=t;if(t-last>80&&!still.matches){last=t;tick++;frame()}}
  requestAnimationFrame(loop)};requestAnimationFrame(loop);
