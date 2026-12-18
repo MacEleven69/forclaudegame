@@ -49,7 +49,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b36 · 17 Dec 20:10</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b37 · 17 Dec 20:45</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -256,6 +256,10 @@ const coatOf=P=>ODD[P.k]||PVAR[P.k][Math.min(5,P.r||0)];
 const isOdd=P=>!!(P&&ODD[P.k]);
 const PNAME=['Rust','Ash','Bolt','Pip','Gravy','Dozer','Mop','Sixpence','Biscuit','Tetanus','Dot','Hubcap','Marrow','Sprocket','Noodle','Grim','Cinder','Tuppence'];
 const PMUL=[.5,.75,1,1.4,1.9,2.6];
+/* pets level off mission time: a point a minute, and every level adds 2.5% to what they give */
+const PETMAX=20,petNeed=L=>L<=1?0:Math.round(150*Math.pow(L-1,1.95));
+const petLv=P=>{if(!P)return 1;const x=P.xp|0;let l=1;while(l<PETMAX&&x>=petNeed(l+1))l++;return l};
+const petMul=P=>Math.min(1.5,1+.025*(petLv(P)-1));
 const PETS={
  dog:['dog','Drags things home. Not always yours.','+10% scrap from everything',{scrap:.1},'2,3,6,4,w;1,2,3,3,w;0,3,1,1,k;7,2,1,3,w;2,7,1,2,w;6,7,1,2,w;3,1,1,1,w;1,4,1,1,k','w'],
  crow:['crow','Counts what you missed.','+5% better odds on every roll',{luck:.05},'3,2,4,4,k;2,3,2,2,k;7,3,2,1,y;3,6,1,2,m;5,6,1,2,m;4,1,2,2,k;6,2,1,1,p','k'],
@@ -349,7 +353,8 @@ function pdraw(x,P,ox,oy,flip){if(!P)return;const a=PETS[P.k];if(!a)return;const
  if(f==='scars'){F(4,2,1,2);F(6,4,1,2)}}
 const petOf=i=>(S&&S.pets||[]).find(p=>p.i===i)||null;
 const petName=P=>P?PNAME[P.n%PNAME.length]:'';
-const petBonus=(P,k)=>{if(!P||!PETS[P.k][3][k])return 0;const v=PETS[P.k][3][k];return k==='time'?Math.pow(v,PMUL[P.r||0]):v*PMUL[P.r||0]};
+const petBonus=(P,k)=>{if(!P||!PETS[P.k][3][k])return 0;const v=PETS[P.k][3][k],m=petMul(P);
+ return k==='time'?1-(1-Math.pow(v,PMUL[P.r||0]))*m:v*PMUL[P.r||0]*m};
 const NORM=Object.keys(PETS).filter(k=>!ODD[k]);
 const mkPet=(rnd,rar)=>({i:uid(),k:rar>=5&&rnd()<.45?pick(rnd,Object.keys(ODD)):pick(rnd,NORM),r:rar,c:Math.floor(rnd()*3),n:Math.floor(rnd()*PNAME.length)});
 const icon=(x,id,ox,oy)=>{for(const p of IT[id][4].split(';')){const[a,b,w,h,c]=p.split(',');x.fillStyle=COL[c];x.fillRect(ox+ +a,oy+ +b,+w,+h)}};
@@ -741,7 +746,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b36 · 17 Dec 20:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b37 · 17 Dec 20:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -787,6 +792,7 @@ const dLim=()=>S.sh.tower>=5?2:1;
 const daily=()=>{const lv=S.lv,q=Math.max(1,Math.round(Math.pow(lv,1.9)));return{name:OPS[Math.abs(hash(day()))%OPS.length],min:10,need:Math.round(9+lv*11),xp:60+q*9,scrap:40+Math.round(q*2.4),z:Math.abs(hash(day()+'z'))%Z.length}};
 const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upgrade any gear once',1]];
 function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
+ (S.pets||[]).forEach(p=>{if(p.xp==null)p.xp=0});
  if(S.rod==null)S.rod=S.sh.dock?0:-1;if(S.fbest==null)S.fbest={};
  if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
 const trader=()=>{const r=rng(hash(day()+S.cid));return[0,1,2].map(i=>{const it=loot(r,S.d.tl,.06,i===2?2:1);it.i='t'+i;return{it,cost:Math.round(20+base(it)*(4+it.r*1.5))}})};
@@ -913,9 +919,11 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
  let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*gearInj()/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
  if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)*gearKeep()){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
+ const pw=petOf(S.pet),pwas=pw?petLv(pw):0,pgain=pw?Math.max(1,Math.round((m.end-m.s)/6e4)):0;
+ if(pw)pw.xp=(pw.xp|0)+pgain;const pnow=pw?petLv(pw):0;
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
- <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
+ <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${pw?`<p class="dim" style="margin-top:6px">${esc(petName(pw))} picked up <b>${fmt(pgain)}</b> XP${pnow>pwas?` and is <b class="up">level ${pnow}</b> now`:''}.</p>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
  ${got.map(caseHTML).join('')||'<p class="dim">No gear this time.</p>'}
  ${newPet?`<div class="row" style="border-color:${RAR[newPet.r][1]}">${petIcon(newPet.i)}<div><h3>${isOdd(newPet)?'You are not going to believe this':esc(petName(newPet))+' followed you home'}</h3><p class="dim">${isOdd(newPet)?esc(petName(newPet))+', a ':''}${coatOf(newPet)[0].toLowerCase()} ${PETS[newPet.k][0]} · <b style="color:${RAR[newPet.r][1]}">${RAR[newPet.r][0]}</b>. ${PETS[newPet.k][1]}</p><div class="facts"><span>${petLine(newPet)}</span></div></div><div class="act">${S.pet===newPet.i?'<span class="dim">Out with you now</span>':`<button data-a="pet:${newPet.i}">Take them along</button>`}</div></div>`:''}
  ${newHat?`<div class="row" style="border-color:${RAR[HAT[newHat][1]][1]}">${hatIcon(newHat)}<div><h3>${HAT[newHat][0]}</h3><p class="dim">Something to wear · <b style="color:${RAR[HAT[newHat][1]][1]}">${RAR[HAT[newHat][1]][0]}</b>. Looks only.</p></div><div class="act">${S.hat===newHat?'<span class="dim">On your head</span>':`<button data-a="hat:${newHat}">Put it on</button>`}</div></div>`:''}
@@ -927,7 +935,7 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
 const petLine=P=>{const b=PETS[P.k][3],k=Object.keys(b)[0],v=petBonus(P,k);
  return k==='heal'?tp(`Heals ${(1+v).toFixed(1)}x faster, and loses gear less often`,TIP.heal):k==='time'?`Missions ${Math.round((1-v)*100)}% faster`:k==='pow'?`+${(v*100).toFixed(0)}% power`:k==='scrap'?`+${(v*100).toFixed(0)}% scrap`:k==='luck'?`+${(v*100).toFixed(1)}% loot odds`:k==='xp'?`+${(v*100).toFixed(0)}% XP from everything`:`+${(v*100).toFixed(0)}% chance of an extra item`};
 const hatIcon=k=>`<canvas data-hat="${k}" width="18" height="14" style="width:54px;height:42px;flex:none"></canvas>`;
-const petIcon=(k,s=68)=>`<canvas data-pet="${k}" width="34" height="26" style="width:${s}px;height:${Math.round(s*26/34)}px;flex:none"></canvas>`;
+const petIcon=(k,s=68)=>`<canvas data-pet="${k}" width="34" height="26" style="width:${s}px;height:${Math.round(s*26/34)}px;flex:none;background:none"></canvas>`;
 const ic=b=>`<canvas class="icn" data-ic="${b}" width="56" height="40"></canvas>`;
 const crIcon=k=>`<canvas class="icn" data-crate="${k}" width="56" height="40"></canvas>`;
 const bIcon=k=>`<canvas class="icn" data-bld="${k}" width="56" height="40"></canvas>`;
@@ -1015,6 +1023,11 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b37','Pets level up',[
+  'Whoever is with you picks up a point of XP for every minute a mission takes, paid when you bring them home, win or lose. The haul screen tells you what they earned.',
+  'Every level adds 2.5% to what a pet gives you, on top of its rarity, up to +47.5% at level 20. A level-1 animal is exactly as good as it was yesterday, so nothing you own got worse.',
+  'Gear has two tabs now, Wearing and Pet. The Pet page shows whoever is with you at size, their level, XP, how far to the next one, and what their bonus currently works out to. Everyone at camp is listed underneath.',
+  'Levels run 150 XP for the second, about 11,000 by level 10, and 47,000 at the cap.']],
  ['b36','Your camp, whenever you want it',[
   'The Shelter tab now shows your own camp up top instead of handing the screen over to whatever mission is running. Everything you have built is standing in it.',
   'While somebody is actually out there, the camp is shown empty. They are not in two places at once.',
@@ -1411,6 +1424,23 @@ function rigScene(x,W,H){
  if(!on)tiny(x,'NO RIG YET',LW/2*u,Math.round(LH*.1)*u,fp,'#79806f');
  else if(fill>=1)tiny(x,'TRAY FULL',LW/2*u,Math.round(LH*.1)*u,fp,'#f0b43c')}
 
+let gSub='wear';
+const petRoster=()=>`<section><div class="top"><h2>Who follows you</h2><span class="dim">${new Set(S.pets.map(x=>x.k+x.r)).size} of ${Object.keys(PETS).length*6} coats seen, ${S.pets.length} at camp</span></div>
+ ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${PETS[P.k][0]} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${S.pet===P.i?'':'go'}" data-a="pet:${P.i}">${S.pet===P.i?'Leave at camp':'Take along'}</button>${S.pet===P.i?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>`;
+function petPage(){const P=petOf(S.pet);
+ if(!P)return `<section><div class="top"><h2>Nobody with you</h2></div><p class="dim">Pick one below and it comes along. Whoever is with you picks up a point of XP for every minute a mission takes.</p></section>`+petRoster();
+ const lv=petLv(P),xp=P.xp|0,cur=petNeed(lv),nx=lv<PETMAX?petNeed(lv+1):null;
+ const pct=nx?clamp(0,100,(xp-cur)/Math.max(1,nx-cur)*100):100;
+ return `<section><div class="top"><h2>${esc(petName(P))}</h2><span class="dim">Level ${lv}${lv>=PETMAX?', as far as it goes':''}</span></div>
+ <div class="row">${petIcon(P.i,132)}<div>
+  <h3 style="color:${RAR[P.r][1]}">${coatOf(P)[0]} ${PETS[P.k][0]}</h3>
+  <p class="dim">${PETS[P.k][1]}</p>
+  <div class="bar x" style="margin:10px 0 6px" title="${fmt(xp)} XP"><i style="width:${pct}%"></i></div>
+  <div class="facts"><span><b>${fmt(xp)}</b> XP</span>${nx?`<span><b>${fmt(nx-xp)}</b> to level ${lv+1}</span>`:'<span>Nothing left to learn</span>'}</div></div></div>
+ <div class="row"><div><h3>What it gives you</h3><p class="dim">${petLine(P)}</p>
+  <div class="facts"><span>Rarity <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b></span><span>Level bonus <b class="up">+${Math.round((petMul(P)-1)*100)}%</b></span></div></div></div>
+ <div class="row"><div><h3>How it learns</h3><p class="dim">A point of XP for every minute a mission takes, paid when you bring them home, win or lose. Only whoever is with you earns. Every level adds 2.5% to what they give, up to +47.5% at level ${PETMAX}.</p></div></div></section>`+petRoster()}
+
 const V={
  fish(){return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
@@ -1420,10 +1450,12 @@ missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c
   (have?Z.slice(R[1],R[2]).map((z,j)=>{const k=R[1]+j,i=info(k),lock=S.lv<i.lv,c=Math.round(chance(myPow()+b,i.need)*100),ov=ovk(i);
    return`<div class="row"><canvas data-z="${k}" width="135" height="99" style="width:90px;height:66px;image-rendering:auto;${lock?'opacity:.35':''}"></canvas><div><h3>${z[0]}</h3><p class="dim">${z[8]}</p><div class="facts"><span><b>${dur(mTime(i))}</b></span><span><b class="${c>=70?'up':c<45?'down':''}">${c}%</b> ${tp('success',TIP.success)}</span><span><b>${fmt(i.xp)}</b> XP</span><span>about <b>${fmt(i.scrap)}</b> scrap</span>${i.st<1?`<span class="down">${tp('Picked over, −'+Math.round((1-i.st)*100)+'%',TIP.picked)}</span>`:''}${ov<1?`<span class="up">${tp('Overpowered, −'+Math.round((1-ov)*100)+'% time',TIP.over)}</span>`:''}<span>${tp('up to',TIP.cap)} <b style="color:${RAR[i.cap][1]}">${RAR[i.cap][0]}</b>${i.cap>=5&&i.leg?` <span class="dim">${tp('1 in '+Math.round(1/i.leg),TIP.leg1)}</span>`:''}</span>${k>=9&&S.cls!=='med'?`<span class="dim">${tp('May lose gear',TIP.risk)}</span>`:''}</div></div><div class="act"><button class="${S.m||lock?'':'go'}" data-a="go:${k}" ${S.m||lock?'disabled':''}>${lock?'Level '+i.lv:'Send out'}</button></div></div>`}).join('')
    :`<div class="row"><canvas data-z="${R[1]}" width="135" height="99" style="width:90px;height:66px;image-rendering:auto;opacity:.3"></canvas><div><p class="dim">${Z.slice(R[1],R[2]).length} places out here, starting at level ${Z[R[1]][2]}.</p></div></div>`)+`</section>`}).join('')},
-gear(){const eq=['w','a','g'],weak=S.bag.filter(i=>pow(i)<=pow(S.eq[IT[i.b][1]])),up=it=>it.u<capU()?`<button data-a="up:${it.i}" ${S.scrap<upCost(it)?'disabled':''}>Upgrade, ${upCost(it)} scrap</button>`:'<span class="dim">Fully upgraded</span>';
+gear(){const gnav=`<div class="sub">${[['wear','Wearing'],['pet','Pet']].map(t=>`<button data-a="gtab:${t[0]}" aria-current="${t[0]===gSub}">${t[1]}</button>`).join('')}</div>`;
+ if(gSub==='pet')return gnav+petPage();
+ return gnav+V.wearing()},
+wearing(){const eq=['w','a','g'],weak=S.bag.filter(i=>pow(i)<=pow(S.eq[IT[i.b][1]])),up=it=>it.u<capU()?`<button data-a="up:${it.i}" ${S.scrap<upCost(it)?'disabled':''}>Upgrade, ${upCost(it)} scrap</button>`:'<span class="dim">Fully upgraded</span>';
  return`<section><div class="top"><h2>Wearing</h2><span class="dim">Power comes from item level first, then rarity. Every piece also trades: weapons on damage, speed and range, armor on plate, weight and cover, gadgets on signal, haul and care. ${tp('How upgrades work',TIP.upg)}</span></div>${eq.map(k=>S.eq[k]?itemRow(S.eq[k],up(S.eq[k])):`<div class="row"><canvas width="16" height="16" style="width:48px;height:48px"></canvas><p class="dim">No ${SLOT[k].toLowerCase()} yet</p></div>`).join('')}</section>
- <section><div class="top"><h2>Who follows you</h2><span class="dim">${new Set(S.pets.map(x=>x.k+x.r)).size} of ${Object.keys(PETS).length*6} coats seen, ${S.pets.length} at camp</span></div>
- ${S.pets.length?[...S.pets].sort((a,b)=>b.r-a.r).map(P=>`<div class="row">${petIcon(P.i)}<div><h3>${esc(petName(P))}${S.pet===P.i?' <span class="dim">with you</span>':''}</h3><p class="dim">${coatOf(P)[0]} ${PETS[P.k][0]} · <b style="color:${RAR[P.r][1]}">${tp(RAR[P.r][0],TIP.petr)}</b>. ${PETS[P.k][1]}</p><div class="facts"><span>${petLine(P)}</span></div></div><div class="act"><button class="${S.pet===P.i?'':'go'}" data-a="pet:${P.i}">${S.pet===P.i?'Leave at camp':'Take along'}</button>${S.pet===P.i?'':`<button data-a="prel:${P.i}">Let go, ${fmt(60*(P.r+1)*(P.r+1))} scrap</button>`}</div></div>`).join(''):'<p class="dim">None yet. Strays turn up on missions now and then, and the better the haul, the better the company.</p>'}</section>
+ 
  <section><div class="top"><h2>${tp('Drip',TIP.drip)}</h2><span class="dim">${S.hats.length} of ${Object.keys(HAT).length} found. None of it does anything.</span></div>
  ${S.hats.length?[...S.hats].sort((a,b)=>HAT[b][1]-HAT[a][1]).map(k=>`<div class="row">${hatIcon(k)}<div><h3>${HAT[k][0]}${S.hat===k?' <span class="dim">on</span>':''}</h3><p class="dim"><b style="color:${RAR[HAT[k][1]][1]}">${RAR[HAT[k][1]][0]}</b></p></div><div class="act"><button class="${S.hat===k?'':'go'}" data-a="hat:${k}">${S.hat===k?'Take it off':'Put it on'}</button></div></div>`).join(''):'<p class="dim">Nothing yet. Hats turn up on missions, and the deeper you go the better they get.</p>'}</section>
  <section><div class="top"><h2>Stash, ${S.bag.length} of ${slots()}</h2>${S.bag.length?`<button data-a="best">Wear the best</button>${weak.length?`<button data-a="weak">Scrap ${weak.length} weaker</button>`:''}`:''}</div>
@@ -1885,6 +1917,7 @@ const A={
   if($('dlg').open)$('dlg').close();toast(r.f[0]+' kept, '+r.w+' kg.')},
  fagain(){if($('dlg').open)$('dlg').close();fishCast()},
  shtab(k){shSub=k;draw();frame()},
+ gtab(k){gSub=k;draw()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
 
  async omake(){if(!db)return;try{let c=mkCode();for(let i=0;i<4;i++){const d=await db.doc('outposts/'+c).get();if(!d.exists)break;c=mkCode()}
