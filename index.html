@@ -138,7 +138,7 @@ body.farming #scene{touch-action:none;cursor:pointer}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b50 · 18 Dec 08:35</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b51 · 18 Dec 13:15</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1005,7 +1005,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b50 · 18 Dec 08:35';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b51 · 18 Dec 13:15';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1669,10 +1669,10 @@ const FARM=(()=>{
 
  /* ---- one plant at a time; a sweep is tallied into one message ---- */
  let sel='corn',tool='plant',fsub='ground',tally=null,el=null,press=null,hover=-1;
- const T=()=>tally||(tally={plant:0,pc:sel,water:0,pick:0,prime:0,got:{},glow:0,cross:[],comp:0,dry:0,noseed:0});
+ const T=()=>tally||(tally={plant:0,pc:sel,water:0,pick:0,prime:0,got:{},glow:0,cross:[],comp:0,dry:0,noseed:0,seed:0});
  function flush(){if(!tally)return;const t=tally;tally=null;const p=[];
   if(t.plant)p.push(`Planted ${t.plant} ${CROP[t.pc].n}`);if(t.water)p.push(`watered ${t.water}`);
-  if(t.pick)p.push(`picked ${Object.entries(t.got).map(([c,n])=>`${n} ${CROP[c].n}`).join(', ')}${t.prime?` (${t.prime} prime)`:''}`);
+  if(t.pick)p.push(`picked ${Object.entries(t.got).map(([c,n])=>`${n} ${CROP[c].n}`).join(', ')}${t.prime?` (${t.prime} prime)`:''}${t.seed?`, +${t.seed} seed${t.seed===1?'':'s'}`:''}`);
   if(t.comp)p.push(`composted ${t.comp}`);let m=p.join(', ');if(m)m=m[0].toUpperCase()+m.slice(1)+'.';
   if(t.glow)m+=` ${t.glow} came up glowing!`;if(t.cross.length)m+=` Found a ${t.cross.map(c=>CROP[c].n).join(' and a ')} seed!`;
   if(t.dry)m+=' The rain barrel ran dry.';if(t.noseed)m+=` Out of ${CROP[sel].n} seeds.`;if(m)toast(m);save()}
@@ -1686,7 +1686,7 @@ const FARM=(()=>{
   let n=C.yield+(pl.comp?1:0);if(st==='prime'&&Math.random()<.6)n++;if(st==='wither')n=Math.random()<.5?Math.max(0,n-1):0;
   const mut=st!=='wither'&&n>0&&Math.random()<C.mut+(st==='over'?.25:0);if(mut){f.glowing[pl.c]=(f.glowing[pl.c]|0)+1;n--;t.glow++}
   f.bag[pl.c]=(f.bag[pl.c]|0)+n;t.got[pl.c]=(t.got[pl.c]|0)+n+(mut?1:0);t.pick++;if(st==='prime')t.prime++;f.picked=(f.picked|0)+1;
-  if(!C.hy||Math.random()<.5)f.seeds[pl.c]=(f.seeds[pl.c]|0)+(st==='prime'?2:st==='wither'?0:1);
+  if(!C.hy||Math.random()<.5){const sd=st==='prime'?2+(Math.random()<.5?1:0):st==='wither'?1:1+(Math.random()<.5?1:0);f.seeds[pl.c]=(f.seeds[pl.c]|0)+sd;t.seed+=sd}
   const r=Math.floor(i/COLS),c=i%COLS;
   for(const j of[[r,c-1],[r,c+1],[r-1,c],[r+1,c]].filter(([a,b])=>a>=0&&b>=0&&b<COLS&&a*COLS+b<nSpots()).map(([a,b])=>a*COLS+b)){
    const o=f.spots[j];if(!o||o.c===pl.c)continue;const x=crossOf(pl.c,o.c);if(x&&Math.random()<(st==='prime'?.12:.05)){f.seeds[x]=(f.seeds[x]|0)+1;t.cross.push(x);break}}
@@ -1710,8 +1710,8 @@ const FARM=(()=>{
    toast(`${petName(P)} wolfed it down: +${r.xp} XP${petLv(P)>l0?`, level ${petLv(P)} now`:''}.`)}
   if(r.meal&&MEAL[k]){if(S.meal&&S.meal!==k&&!r.xp)return toast('You already ate. That meal is waiting for your next mission.');if(!S.meal||r.xp)S.meal=k;if(!r.xp)toast(`Ate the ${r.n}. ${r.gives}.`)}
   f.pantry[k]--;commit();if(S.evoP&&petOf(S.evoP.i))setTimeout(()=>{if(!$('dlg').open)A.evo()},400)}
- function sell(){const f=D();let t=0;for(const[c,n]of Object.entries(f.bag))t+=n*CROP[c].val;for(const[c,n]of Object.entries(f.glowing))t+=n*CROP[c].val*6;
-  if(!t)return toast('Nothing to sell.');f.bag={};f.glowing={};S.scrap+=t;S.d.scr=(S.d.scr|0)+t;toast(`Sold your produce for ${fmt(t)} scrap.`);commit()}
+ function sell(one,g){const f=D();let t=0;if(one){const P=g?f.glowing:f.bag;t=(P[one]|0)*CROP[one].val*(g?6:1);if(!t)return toast('Nothing to sell.');P[one]=0}else{for(const[c,n]of Object.entries(f.bag))t+=n*CROP[c].val;for(const[c,n]of Object.entries(f.glowing))t+=n*CROP[c].val*6;
+  if(!t)return toast('Nothing to sell.');f.bag={};f.glowing={}}S.scrap+=t;S.d.scr=(S.d.scr|0)+t;toast(`Sold your produce for ${fmt(t)} scrap.`);commit()}
  function buy(c,n){const f=D(),cost=CROP[c].seed*n;if(S.scrap<cost)return toast('Not enough scrap.');S.scrap-=cost;f.seeds[c]=(f.seeds[c]|0)+n;commit()}
  function heap(){const f=D();if(f.junk<1)return toast('No junk. Rubbish you fish up lands here.');f.junk--;f.comp+=20;toast('Tipped some junk on the heap: +20 compost.');save();render()}
  function shovel(){const f=D();if(S.scrap<30)return toast('Not enough scrap.');S.scrap-=30;f.comp+=20;toast('Shovelled 30 scrap of bits on the heap: +20 compost.');commit()}
@@ -1725,7 +1725,7 @@ const FARM=(()=>{
   render()}
  function render(){if(!el||!el.isConnected)return;const f=D();
   const keys=Object.keys(CROP).filter(c=>!CROP[c].hy||f.seeds[c]>0);
-  q('#ftools').innerHTML=keys.map(c=>`<button class="fseed ${tool==='plant'&&sel===c?'on':''}" data-fs="${c}">${CROP[c].n}<small>${f.seeds[c]|0} · ${fdur(CROP[c].grow)}</small></button>`).join('')
+  q('#ftools').innerHTML=keys.map(c=>`<button class="fseed ${tool==='plant'&&sel===c?'on':''}" data-fs="${c}">${CROP[c].n}<small>${f.seeds[c]|0} seed${(f.seeds[c]|0)===1?'':'s'} · ${fdur(CROP[c].grow)}</small></button>`).join('')
    +`<button class="fseed ${tool==='compost'?'on':''}" data-ft="compost">Compost<small>${f.comp} · 10 a plant</small></button>`;
   qa('[data-fs]').forEach(b=>b.onclick=()=>{sel=b.dataset.fs;tool='plant';render()});q('[data-ft]').onclick=()=>{tool=tool==='compost'?'plant':'compost';render()};
   const rd=ready()||{pick:0,water:0};
@@ -1733,7 +1733,7 @@ const FARM=(()=>{
   qa('[data-fsub]').forEach(b=>b.onclick=()=>{fsub=b.dataset.fsub;render()});
   q('#fbody').innerHTML=({ground,kitchen,market,shed})[fsub]();
   qa('[data-fcook]').forEach(b=>b.onclick=()=>cook(b.dataset.fcook));qa('[data-feat]').forEach(b=>b.onclick=()=>eat(b.dataset.feat));
-  qa('[data-fbuy]').forEach(b=>b.onclick=()=>buy(b.dataset.fbuy,+b.dataset.n));const sb=q('#fsell');if(sb)sb.onclick=sell;
+  qa('[data-fbuy]').forEach(b=>b.onclick=()=>buy(b.dataset.fbuy,+b.dataset.n));const sb=q('#fsell');if(sb)sb.onclick=()=>sell();qa('[data-fsl]').forEach(b=>b.onclick=()=>sell(b.dataset.fsl,+b.dataset.g));
   const hb=q('#fheap');if(hb)hb.onclick=heap;const sv=q('#fshovel');if(sv)sv.onclick=shovel}
  function ground(){const f=D(),G={};
   for(let i=0;i<nSpots();i++){const pl=f.spots[i];if(!pl)continue;const st=state(pl),k=pl.c+'|'+st;G[k]=G[k]||{c:pl.c,st,n:0,min:1e15};G[k].n++;
@@ -1744,10 +1744,10 @@ const FARM=(()=>{
    ${S.meal?`<div class="row"><div><h3>Eaten and ready</h3><p class="dim">${RECIPE.find(r=>r.k===S.meal).n}: ${RECIPE.find(r=>r.k===S.meal).gives.toLowerCase()}.</p></div></div>`:''}</section>`}
  function kitchen(){const f=D(),pan=Object.entries(f.pantry).filter(([,n])=>n);
   return`<section>${pan.length?`<div class="row"><div><h3>Pantry</h3><p class="dim">Meals last for your next mission, one at a time. Treats go to the pet with you.</p></div></div>`+pan.map(([k,n])=>{const r=RECIPE.find(x=>x.k===k);return`<div class="row"><div><h3>${n} × ${r.n}</h3><p class="dim">${r.gives}</p></div><div class="act"><button class="go" data-feat="${k}" ${r.meal&&!r.xp&&S.meal?'disabled':''}>${r.xp?'Feed':'Eat'}</button></div></div>`}).join(''):''}
-  ${RECIPE.map(r=>`<div class="row"><div><h3>${r.n}</h3><p class="dim">${r.lab||Object.entries(r.need).map(([k,n])=>`${n} ${CROP[k].n.toLowerCase()}`).join(' + ')} · ${r.gives}</p></div><div class="act"><button data-fcook="${r.k}" ${canCook(r)?'class="go"':'disabled'}>Cook</button></div></div>`).join('')}</section>`}
+  ${RECIPE.map(r=>`<div class="row"><div><h3>${r.n}</h3><p class="dim">${Object.entries(r.need).map(([k,n])=>k==='*'?`${n} glowing anything (you have ${Object.values(f.glowing).reduce((a,b)=>a+b,0)})`:`${n} ${CROP[k].n.toLowerCase()} (you have ${f.bag[k]|0})`).join(' + ')} · ${r.gives}</p></div><div class="act"><button data-fcook="${r.k}" ${canCook(r)?'class="go"':'disabled'}>Cook</button></div></div>`).join('')}</section>`}
  function market(){const f=D(),bag=[...Object.entries(f.bag).filter(([,n])=>n).map(([c,n])=>`${n} ${CROP[c].n}`),...Object.entries(f.glowing).filter(([,n])=>n).map(([c,n])=>`<b class="gold">${n} glowing ${CROP[c].n}</b>`)];
   let v=0;for(const[c,n]of Object.entries(f.bag))v+=n*CROP[c].val;for(const[c,n]of Object.entries(f.glowing))v+=n*CROP[c].val*6;
-  return`<section><div class="row"><div><h3>Your produce</h3><p class="dim">${bag.length?bag.join(', '):'Nothing picked yet.'} Glowing ones sell for six times as much.</p></div><div class="act"><button class="go" id="fsell" ${v?'':'disabled'}>Sell for ${fmt(v)} scrap</button></div></div>
+  return`<section><div class="row"><div><h3>Your produce</h3><p class="dim">${bag.length?bag.join(', '):'Nothing picked yet.'} Cooking in the Kitchen uses these too, so keep what you want to cook. Glowing ones sell for six times as much.</p></div><div class="act"><button id="fsell" ${v?'':'disabled'}>Sell all for ${fmt(v)}</button></div></div>${[...Object.entries(f.bag).filter(([,n])=>n).map(([c,n])=>[c,0,n,n*CROP[c].val]),...Object.entries(f.glowing).filter(([,n])=>n).map(([c,n])=>[c,1,n,n*CROP[c].val*6])].map(([c,g,n,w])=>`<div class="row"><div><h3>${n} ${g?'<span class="gold">glowing</span> ':''}${CROP[c].n}</h3><p class="dim">${g?CROP[c].val*6:CROP[c].val} scrap each${!g&&RECIPE.some(r=>r.need[c])?'. Also goes into cooking.':''}</p></div><div class="act"><button class="go" data-fsl="${c}" data-g="${g}">Sell for ${fmt(w)}</button></div></div>`).join('')}
   ${Object.keys(CROP).filter(c=>!CROP[c].hy).map(c=>`<div class="row"><div><h3>${CROP[c].n} seeds</h3><p class="dim">${CROP[c].f} ${CROP[c].yield} per plant, ${CROP[c].val} scrap each. You have ${f.seeds[c]|0}.</p></div><div class="act"><button data-fbuy="${c}" data-n="6" ${S.scrap<CROP[c].seed*6?'disabled':''}>6 for ${CROP[c].seed*6} scrap</button></div></div>`).join('')}
   ${Object.keys(CROP).filter(c=>CROP[c].hy).map(c=>`<div class="row"><div><h3>${CROP[c].n} <span class="gold">cross</span></h3><p class="dim">${CROP[c].f} Only from planting two crops side by side. You have ${f.seeds[c]|0}.</p></div></div>`).join('')}</section>`}
  function shed(){const f=D(),l=S.sh.farm|0,c=shCost('farm');
@@ -1909,6 +1909,10 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b51','Garden seeds now grow',[
+  'Picking a plant now gives back one or two seeds, and two or three if you pick it while it glows, so your seed pile grows over time.',
+  'The Kitchen shows how much of each crop you have. It uses your produce, the same pile the Market sells, never your seeds.',
+  'The Market sells one crop at a time, so you can keep what you want to cook. Harvest messages say how many seeds came back.']],
  ['b50','Fishing is easier to find',[
   'Fishing has its own spot in the Camp strip, called Fishing, whether or not you have built the dock yet. Build the dock right there.']],
  ['b49','Easier to find your way',[
@@ -1917,7 +1921,7 @@ const NOTES=[
   'Come back after a while away and the game tells you what finished while you were gone.']],
  ['b48','The garden',[
   'Dig a garden under Shelter, then Garden. Tap an empty spot to plant, a thirsty one to water, a ripe one to pick, or hold and drag across a row to do them all. It keeps growing while you are away.',
-  'Pick a plant while it glows for a chance at an extra one. Leave it overripe and it is more likely to come up glowing, which sells for six times as much. Plant two different crops side by side and you might find a cross seed.',
+  'Seeds and produce are separate. Planting uses a seed; picking gives you produce plus one or two seeds back. The Kitchen and the Market both use your produce. Pick a plant while it glows for a chance at an extra one and more seeds. Leave it overripe and it is more likely to come up glowing, which sells for six times as much. Plant two different crops side by side and you might find a cross seed.',
   'Cook in the Kitchen tab: meals make your next mission faster, safer or richer, and glowcap treats give the pet with you XP. Rubbish you fish up now ends up on the compost heap.']],
  ['b47','One view for the party',[
   'The Party tab now takes over the big scene at the top: your crew standing around the fire at camp, or walking the road together during an expedition. The second, smaller scene inside the tab is gone.']],
