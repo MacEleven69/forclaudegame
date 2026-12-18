@@ -124,7 +124,7 @@ header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font
 <div class="acts"><button class="go" id="gin">Sign in</button><button id="gup">New survivor</button></div>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b41 · 17 Dec 21:15</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b42 · 17 Dec 23:40</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
@@ -977,7 +977,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b41 · 17 Dec 21:15';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b42 · 17 Dec 23:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1080,7 +1080,7 @@ function pwatch(){punwatch();pGone=0;if(!db||!S||!S.party)return;const c=S.party
   PM=PM.filter(m=>{const o=clean('p:'+m.id,m);if(o)seen['p:'+m.id]=o;return!!o});
   if(myM()){if(!pIn){pIn=true;pushMe()}}else return pout('You are no longer in that party.')});
  col('chat',v=>PC=v.sort((a,b)=>(a.t||0)-(b.t||0)).slice(-30),r=>r.orderBy('t','desc').limit(30));
- col('trades',v=>PT=v)}
+ col('trades',v=>PT=v.filter(x=>!TAKING.has(x.id)))}
 async function pushMe(force){if(!db||!S||!S.party||(!force&&!pIn))return;const c=S.party,o={name:S.name,cls:S.cls,look:S.look,lv:S.lv,pow:power(S),eq:S.eq,lg:S.lg||0,hat:S.hat||'',seen:pSeen()},j=c+JSON.stringify(o);
  if(!force&&j===pmLast&&now()-pmAt<3e5)return;pmLast=j;pmAt=now();
  try{await db.doc('parties/'+c+'/members/'+me).set({...o,t:now()})}catch(e){pmLast='';console.warn('party member',e);if(force)throw e}}
@@ -1666,6 +1666,9 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b42','Fixed: gear in the post',[
+  'Gear sent to a friend could be taken more than once, which copied it. A parcel now has to be cleared from the post before it lands in your stash, so it can only ever be taken once, by one person.',
+  'If the sender takes something back at the same moment you take it, only one of you gets it. If your stash is full when you take something back, it is scrapped for its value instead of vanishing.']],
  ['b41','The Last Ledger',[
   'Build an ash rig and somebody comes to the fence: Marrow, a teller who never stopped counting. Her window opens under Shelter, then The Last Ledger. If you already have a rig, she turns up the next time you play.',
   'Four games at the window: Rubble (flip slabs, dodge walkers), Crow Road (hop posts over the horde), Scrapjack (blackjack, Marrow stands on 17) and Hi-Lo. Play with scrap or $ASH. Every game shows its odds, and the house keeps 1%.',
@@ -2373,7 +2376,7 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
    if(p>=1){clearTimeout(bail);land()}else requestAnimationFrame(step)};
   requestAnimationFrame(step)})}
 function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
-let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
+const TAKING=new Set();let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
 const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['guild','Guild'],['market','Market'],['fish','Fishing'],['ranks','Ranks'],['news','Updates']];
 const dueToday=()=>!!S&&(S.d.op<dLim()||(JOBS.every(j=>S.d[j[0]]>=j[2])&&!S.d.crate));
@@ -2835,10 +2838,17 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
   S.bag=S.bag.filter(x=>x!==it);commit();$('dlg').close();
   try{await db.doc('parties/'+S.party+'/trades/'+uid()).set({from:me,fromName:S.name,to:id,toName:m.name||'',item:{b:it.b,r:it.r,l:it.l,u:it.u,p:it.p||0,s:it.s||0},t:now()});toast(nm(it)+' is on its way.')}
   catch{S.bag.push(it);commit();toast('Could not send that.')}},
- async ptake(tid){const t=PT.find(x=>x.id===tid),c=cleanItem(t&&t.item);if(!t||!c||S.bag.length>=slots())return;
-  S.bag.push({...c,i:uid()});commit();try{await db.doc('parties/'+S.party+'/trades/'+tid).delete()}catch{}toast('Took the '+nm(c)+'.')},
- async pback(tid){const t=PT.find(x=>x.id===tid),c=cleanItem(t&&t.item);if(!t||!c)return;
-  if(S.bag.length<slots())S.bag.push({...c,i:uid()});commit();try{await db.doc('parties/'+S.party+'/trades/'+tid).delete()}catch{}},
+ async ptake(tid){const t=PT.find(x=>x.id===tid),c=cleanItem(t&&t.item);if(!t||!c||!db||TAKING.has(tid))return;if(S.bag.length>=slots())return toast('Your stash is full.');
+  /* claim the parcel first: only whoever actually removes it from the post gets the item */
+  TAKING.add(tid);PT=PT.filter(x=>x.id!==tid);draw();let n=0;
+  try{n=await db.doc('parties/'+S.party+'/trades/'+tid).delete()}catch{TAKING.delete(tid);toast('Could not reach the post. Try again.');return}
+  if(n!==1){toast('That parcel is already gone.');return}
+  S.bag.push({...c,i:uid()});commit();toast('Took the '+nm(c)+'.')},
+ async pback(tid){const t=PT.find(x=>x.id===tid),c=cleanItem(t&&t.item);if(!t||!c||!db||TAKING.has(tid))return;
+  TAKING.add(tid);PT=PT.filter(x=>x.id!==tid);draw();let n=0;
+  try{n=await db.doc('parties/'+S.party+'/trades/'+tid).delete()}catch{TAKING.delete(tid);toast('Could not reach the post. Try again.');return}
+  if(n!==1){toast('They already took it.');return}
+  if(S.bag.length<slots())S.bag.push({...c,i:uid()});else S.scrap+=scrapVal(c);commit()},
  hat(k){if(!S.hats.includes(k))return;S.hat=S.hat===k?'':k;commit();toast(S.hat?HAT[k][0]+' on.':HAT[k][0]+' off.')},
 copycode(){const el=$('mycode');if(!el)return;el.select();
   (navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).then(()=>toast('Code copied. Send it to a friend.')).catch(()=>toast('The code is selected — copy it with your keyboard.'))},
@@ -3252,7 +3262,7 @@ function makeDB(sb,uid){
     const u=await sb.from(table).update(row).match(match).select('code');if(u.error)throw u.error;
     if(u.data&&u.data.length)return;const i=await sb.from(table).insert(row);if(i.error)throw i.error;return}
    const{error}=await sb.from(table).upsert(row,{onConflict:ONC[table]});if(error)throw error},
-  async delete(){const{error}=await sb.from(table).delete().match(match);if(error)throw error},
+  async delete(){const{data,error}=await sb.from(table).delete().match(match).select();if(error)throw error;return(data||[]).length},
   onSnapshot(cb,er){return watch(table,filter,()=>one(table,match),cb,er)}
  });
  const C=(table,match,filter)=>{let ord=null,lim=null,wh=null;
