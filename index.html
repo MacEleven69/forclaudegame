@@ -102,7 +102,9 @@ html.calm #cas *{animation:none!important;transition:none!important}
 .fseed{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.15;padding:6px 12px;min-height:44px}.fseed small{font:500 13px var(--ui);color:var(--dim)}
 .fseed.on{background:#4b4330;box-shadow:inset 0 -4px var(--gold,#f0b43c)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0b23a;margin-left:6px;vertical-align:middle}
-</style></head><body>
+.bdg{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0b23a;margin-left:5px;vertical-align:middle}
+.abar{width:100%;text-align:left;background:#2a2418;box-shadow:inset 0 -3px #f0b43c;margin:0 0 8px;padding:8px 12px;font:600 15px var(--ui);min-height:44px}
+.abar b{color:#f0b43c;margin-right:6px}</style></head><body>
 <style>
 header{background:#0c0e0d}header .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:10px}
 header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font-variant-numeric:tabular-nums}
@@ -136,10 +138,10 @@ body.farming #scene{touch-action:none;cursor:pointer}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b48 · 18 Dec 08:30</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b49 · 18 Dec 09:20</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
-<div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="pstat" hidden></div></div>
+<div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
 <style>
 
 .sub{display:flex;gap:2px;margin:0 0 16px;border-bottom:2px solid var(--line);flex-wrap:wrap}
@@ -161,6 +163,15 @@ main{padding-block:26px 60px}.top{display:flex;flex-wrap:wrap;gap:10px 16px;alig
 #face{width:216px;height:264px;max-width:100%;margin:auto;background:#0c7c84;border:3px solid #12101a}
 @media(min-width:641px){#make>div:first-child{position:sticky;top:16px;align-self:start}}
 @media(max-width:480px){nav button{padding-inline:5px;font-size:15px}}
+@media(max-width:600px){
+ nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:20;border-top:2px solid #000;padding-bottom:env(safe-area-inset-bottom)}
+ nav .wrap{overflow:visible;padding-inline:0}
+ nav button{flex:1 1 0;min-width:0;min-height:56px;padding:4px 2px;font-size:13px;line-height:1.15}
+ nav button[aria-current=true]{box-shadow:inset 0 4px var(--red)}
+ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(74px + env(safe-area-inset-bottom))}
+}
+
 @media(max-width:640px){#make{grid-template-columns:minmax(0,1fr);gap:16px}#face{width:144px;height:176px}}
 </style>
 <nav id="nav" hidden><div class="wrap"></div></nav>
@@ -994,7 +1005,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b48 · 18 Dec 08:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b49 · 18 Dec 09:20';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='missions',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1898,6 +1909,10 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b49','Easier to find your way',[
+  'Ten tabs became six: Missions, Survivor, Camp, Guild, People and News. Camp holds everything at home (buildings, garden, ash rig, pet pen, the dock, the market and the Ledger). People holds your party, the survivors list and the ranks. On a phone the tabs sit along the bottom.',
+  'A dot shows on any tab with something waiting for you, and a Ready bar under the scene lists it all, each with a way straight there.',
+  'Come back after a while away and the game tells you what finished while you were gone.']],
  ['b48','The garden',[
   'Dig a garden under Shelter, then Garden. Tap an empty spot to plant, a thirsty one to water, a ripe one to pick, or hold and drag across a row to do them all. It keeps growing while you are away.',
   'Pick a plant while it glows for a chance at an extra one. Leave it overripe and it is more likely to come up glowing, which sells for six times as much. Plant two different crops side by side and you might find a cross seed.',
@@ -2274,7 +2289,7 @@ const hms=ms=>{ms=Math.max(0,Math.round(ms/1000));const h=ms/3600|0,m=ms%3600/60
 function ashNextMs(){const l=S.sh.mine|0,r=ashRate(l),p=ashPool();
  return !r||p>=ashFull()?0:(1-(p%1))/r*36e5}
 let shSub='build',penPick=[],penRd=0;
-const shStrip=()=>`<div class="sub">${[['build','Buildings'],['farm','Garden'],['rig','Ash rig'],['pen','Pet pen'],...(CAS.invited()?[['casino','The Last Ledger']]:[])].map(t=>`<button data-a="shtab:${t[0]}" aria-current="${t[0]===shSub}">${t[1]}</button>`).join('')}</div>`;
+const shStrip=()=>campStrip();
 const penMs=l=>Math.round(Math.max(1.5,6*Math.pow(.92,Math.max(0,l-1)))*36e5);
 /* what two animals make. Rolls nothing unless rnd is given, so the preview and the real thing agree */
 function breed(A,B,rnd){
@@ -2641,6 +2656,49 @@ const TAKING=new Set();
 const blocked=id=>!!(S&&id&&Array.isArray(S.blk)&&S.blk.includes(id));
 const REASONS=[['harassment','Bullying or harassment'],['hate','Hate or slurs'],['sexual','Sexual content'],['threat','Threats or self-harm'],['spam','Spam or scams'],['other','Something else']];let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
+/* six groups on the bar; each page still has its own tab id underneath */
+const GROUPS=[['missions','Missions',['missions']],['me','Survivor',['gear']],['camp','Camp',['shelter','fish','market']],['guild','Guild',['guild']],['people','People',['party','people','ranks']],['news','News',['news']]];
+const grpOf=t=>(GROUPS.find(g=>g[2].includes(t))||GROUPS[0])[0],lastIn={};
+function campStrip(){const cur=tab==='shelter'?'shelter.'+shSub:tab,it=[['shelter.build','Buildings'],['shelter.farm','Garden'],['shelter.rig','Ash rig'],['shelter.pen','Pet pen'],...((S.sh.dock|0)>0?[['fish','Dock']]:[]),['market','Market'],...(CAS.invited()?[['shelter.casino','The Last Ledger']]:[])];
+ return`<div class="sub">${it.map(([k,l])=>`<button data-a="camp:${k}" aria-current="${k===cur}">${l}${badge('c:'+k)}</button>`).join('')}</div>`}
+function peopleStrip(){return`<div class="sub">${[['party','Party'],['people','Survivors'],['ranks','Ranks']].map(([k,l])=>`<button data-a="tab:${k}" aria-current="${k===tab}">${l}${badge('p:'+k)}</button>`).join('')}</div>`}
+/* ---------- what is ready: badges, the alert bar, and a welcome-back list ---------- */
+function readyList(){if(!S)return[];const L=[],t=now();
+ if(S.m&&t>=S.m.end)L.push({k:'m'+S.m.s,g:'missions',to:['tab','missions'],txt:'Your survivor is back from '+S.m.name,short:'Mission back'});
+ const h=S.party?hauls().length:0;if(h)L.push({k:'h'+h+(S.party||''),g:'people',p:'party',to:['tab','party'],txt:`${h} party haul${h>1?'s':''} to claim`,short:`${h} party haul${h>1?'s':''}`});
+ if(INV.length)L.push({k:'inv'+INV.map(v=>v.id).join(),g:'people',p:'party',to:['tab','party'],txt:`${INV.length} party invite${INV.length>1?'s':''}`,short:'Party invite'});
+ const gifts=PT.filter(x=>x.to===me).length;if(gifts)L.push({k:'gift'+PT.filter(x=>x.to===me).map(x=>x.id).join(),g:'people',p:'party',to:['tab','party'],txt:`${gifts} thing${gifts>1?'s':''} in the post for you`,short:'Gift in the post'});
+ const fr=FARM.ready();if(fr&&(fr.pick||fr.water))L.push({k:'farm'+fr.pick+'.'+fr.water,g:'camp',c:'shelter.farm',to:['camp','shelter.farm'],txt:'Garden: '+[fr.pick?`${fr.pick} ready to pick`:'',fr.water?`${fr.water} thirsty`:''].filter(Boolean).join(', '),short:fr.pick?`${fr.pick} to pick`:`${fr.water} thirsty`});
+ if((S.sh.mine|0)&&ashPool()>=ashFull())L.push({k:'rig'+Math.floor(S.mineT||0),g:'camp',c:'shelter.rig',to:['camp','shelter.rig'],txt:'The ash rig tray is full',short:'Rig full'});
+ if(S.pen&&t>=S.pen.end)L.push({k:'pen'+S.pen.s,g:'camp',c:'shelter.pen',to:['camp','shelter.pen'],txt:'Something new is standing in the pet pen',short:'Pen ready'});
+ if(S.evoP&&petOf(S.evoP.i))L.push({k:'evo'+S.evoP.i+'.'+S.evoP.to,g:'me',to:['pet',''],txt:`${petName(petOf(S.evoP.i))} is changing`,short:'Pet evolving'});
+ if(ORun&&!ORun.claimed&&new Date(ORun.ends)<=new Date())L.push({k:'g'+ORun.id,g:'guild',to:['tab','guild'],txt:'The guild run is back',short:'Guild run back'});
+ if(newNote())L.push({k:'n'+NOTES[0][0],g:'news',to:['tab','news'],txt:'New update notes',short:'',quiet:1});
+ return L}
+let RL=[],ALIST=[];
+const badge=k=>{const[a,b]=k.split(':');return RL.some(i=>a==='g'?i.g===b:a==='c'?i.c===b:a==='p'?i.p===b:0)?'<i class="bdg" aria-label="needs you"></i>':''};
+/* refresh just the dots, never the page, so nothing you are typing is lost */
+function dots(){const nav=$('nav');if(nav&&!nav.hidden)nav.querySelectorAll('[data-a^="grp:"]').forEach(b=>setDot(b,'g:'+b.dataset.a.slice(4)));
+ document.querySelectorAll('#main .sub [data-a^="camp:"]').forEach(b=>setDot(b,'c:'+b.dataset.a.slice(5)));
+ document.querySelectorAll('#main .sub [data-a^="tab:"]').forEach(b=>setDot(b,'p:'+b.dataset.a.slice(4)))}
+function setDot(b,k){const on=!!badge(k),d=b.querySelector('.bdg');if(on&&!d)b.insertAdjacentHTML('beforeend','<i class="bdg" aria-label="needs you"></i>');if(!on&&d)d.remove()}
+function alertBar(){const el=$('alerts');if(!el)return;const L=RL.filter(i=>!i.quiet);if(!L.length){el.hidden=true;el.innerHTML='';return}
+ const h=`<button class="abar" data-a="alerts"><b>Ready</b> ${L.map(i=>esc(i.short)).join(' · ')} <span aria-hidden="true">›</span></button>`;if(el.innerHTML!==h)el.innerHTML=h;el.hidden=false}
+function readyGo(i){const it=ALIST[+i];if(!it)return;if($('dlg').open)$('dlg').close();const[a,b]=it.to;
+ if(a==='pet'){gSub='pet';A.tab('gear')}else if(a==='camp')A.camp(b);else A.tab(b);scrollTo({top:0,behavior:'smooth'})}
+function readyShow(L,title){ALIST=L;show(`<h2>${title}</h2>${L.map((it,n)=>`<div class="row"><div><h3>${esc(it.txt)}</h3></div><div class="act"><button class="go" data-a="rgo:${n}">Go see</button></div></div>`).join('')}
+ <div class="act"><button data-a="close">Later</button></div>`)}
+/* only what finished while you were not looking pops up; the rest just gets a dot */
+let SEEN=new Set();try{SEEN=new Set(JSON.parse(localStorage.getItem('ashwake.seen')||'[]'))}catch(e){}
+const seenSave=()=>{try{localStorage.setItem('ashwake.seen',JSON.stringify([...SEEN].slice(-60)))}catch(e){}};
+let lastAct=Date.now(),hidAt=0,welcomed=false;['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},true));
+const busyNow=()=>$('dlg').open||(tab==='fish'&&FG.st!=='idle'&&FG.st!=='done')||(tab==='shelter'&&shSub==='casino'&&S.cas&&(S.cas.rounds||[]).some(r=>r.status==='live'));
+function welcome(){if(!S||busyNow())return false;const L=readyList().filter(i=>!i.quiet&&!SEEN.has(i.k));L.forEach(i=>SEEN.add(i.k));seenSave();
+ if(L.length)readyShow(L,'While you were away');return true}
+function alertTick(){if(!S)return;RL=readyList();alertBar();
+ /* things that turn up while you are here and playing are not news when you come back */
+ if(document.visibilityState==='visible'&&Date.now()-lastAct<6e4&&welcomed===true){let ch=0;RL.forEach(i=>{if(!SEEN.has(i.k)){SEEN.add(i.k);ch=1}});if(ch)seenSave()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>12e4){hidAt=0;setTimeout(welcome,800)}});
 const TABS=[['missions','Missions'],['gear','Gear'],['shelter','Shelter'],['party','Party'],['people','Survivors'],['guild','Guild'],['market','Market'],['fish','Fishing'],['ranks','Ranks'],['news','Updates']];
 const dueToday=()=>!!S&&(S.d.op<dLim()||(JOBS.every(j=>S.d[j[0]]>=j[2])&&!S.d.crate));
 function stats(){$('stats').innerHTML=S?`<span><b>${esc(S.name)}</b> <span class="dim">${CLS[S.cls][0]}</span></span><span style="width:130px"><span class="dim">Level</span> <b>${S.lv}</b><div class="bar x" style="margin:0" title="${fmt(S.xp)} of ${fmt(need(S.lv))} XP"><i style="width:${S.xp/need(S.lv)*100}%"></i></div></span><span><span class="dim">${tp('Power',TIP.power)}</span> <b class="${hurt()?'down':''}">${myPow()}</b></span><span><span class="dim">Scrap</span> <b>${fmt(S.scrap)}</b></span><span><span class="dim">${tp('$ASH',TIP.ash)}</span> <b>${fmt(S.ash|0)}</b></span><button data-a="code" style="min-height:34px;padding:2px 12px;margin-right:6px" title="Redeem a code">Code</button><button data-a="today" style="min-height:34px;padding:2px 12px">Today${dueToday()?' <b class="up">\u2022</b>':''}</button>`:''}
@@ -2652,7 +2710,7 @@ function status(){const e=$('status');if(!S)return;const m=S.m;
 function pstatus(){const e=$('pstat');if(!e)return;if(!S||!S.party||!P){e.hidden=true;return}const H=hauls().length,on=inExp();
  if(!H&&!on){e.hidden=true;return}e.hidden=false;
  e.innerHTML=`<div><h3>${H?(H>1?H+' party hauls waiting':'The party is back'):'Out with the party'}</h3><p class="dim">${on?esc(EXP[P.exp.i][0])+', back in <span id="ptl">'+dur(P.exp.end-now())+'</span>':'Everything they carried home is yours to open.'}</p></div>${H?`<button class="go" data-a="pclaim">Open ${H>1?'them all':'it'}</button>`:`<button data-a="tab:party">See the party</button>`}`}
-function clock(){if(!S)return;if((S.sh.mine|0)>0&&!CAS.invited()&&!$('dlg').open)CAS.invite();
+function clock(){if(!S)return;if(!welcomed&&S.lv){welcomed='due';setTimeout(()=>{welcome();welcomed=true},1500)}if(Date.now()-(clock.at||0)>2000){clock.at=Date.now();alertTick();dots()}if((S.sh.mine|0)>0&&!CAS.invited()&&!$('dlg').open)CAS.invite();
  if(ORun){const t=$('otl'),u2=$('otl2'),left=new Date(ORun.ends)-now();
   if(left>0){const d=dur(left);if(t)t.textContent=d;if(u2)u2.textContent=d;
    const p=$('opb');if(p)p.style.width=clamp(0,100,(now()-new Date(ORun.started))/(new Date(ORun.ends)-new Date(ORun.started))*100)+'%'}
@@ -2673,8 +2731,8 @@ function clock(){if(!S)return;if((S.sh.mine|0)>0&&!CAS.invited()&&!$('dlg').open
   const b=$('fcb');if(b)b.disabled=p<1||(FG.st!=='idle'&&FG.st!=='done')}
  if(S.d.day!==day()){fresh();save();draw()}}
 function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
-function draw(){if(!S)return;draft=null;fresh();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=TABS.filter(t=>t[0]!=='fish'||(S.sh.dock|0)>0).map(t=>`<button data-a="tab:${t[0]}" aria-current="${t[0]===tab}">${t[1]}${t[0]==='party'&&S.party&&hauls().length?' <b class="up">'+hauls().length+'</b>':''}${t[0]==='news'&&newNote()?' <b class="up">\u2022</b>':''}</button>`).join('');
- const M=$('main');M.innerHTML=V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
+function draw(){if(!S)return;draft=null;fresh();RL=readyList();alertBar();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').firstElementChild.innerHTML=GROUPS.map(g=>`<button data-a="grp:${g[0]}" aria-current="${g[0]===grpOf(tab)}">${g[1]}${badge('g:'+g[0])}</button>`).join('');
+ const M=$('main');M.innerHTML=(tab==='fish'||tab==='market'?campStrip():tab==='party'||tab==='people'||tab==='ranks'?peopleStrip():'')+V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
 let fairyOk=false;const rnd=()=>({sex:draft&&draft.look.sex==='y'?'y':pick(Math.random,['m','f']),skin:Math.random()*5|0,hair:Math.random()*8|0,coat:Math.random()*8|0,style:pick(Math.random,Object.keys(STY)),face:pick(Math.random,Object.keys(FACE))});
@@ -2926,7 +2984,9 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/160)),LW=W/u,LH=H/u;
 function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);frame();if($('ocode')&&v)$('ocode').value=v}
 
 const A={
- tab(t){tab=t;frame();if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
+ grp(k){const g=GROUPS.find(x=>x[0]===k);if(!g)return;let t=lastIn[k];if(!t||!g[2].includes(t)||(t==='fish'&&!(S.sh.dock|0)))t=g[2][0];A.tab(t);scrollTo({top:0})},
+ camp(k){const[t,sub]=k.split('.');if(sub)shSub=sub;A.tab(t);scrollTo({top:0,behavior:'smooth'})},
+ tab(t){tab=t;lastIn[grpOf(t)]=t;frame();if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
  recall(){show('<h2>Call them back?</h2><p style="margin-top:10px">They drop everything and come home with nothing.</p><div class="act"><button class="go" data-a="recall2">Call back</button><button data-a="close">Let them work</button></div>')},
  recall2(){$('dlg').close();if(S.m&&now()<S.m.end){S.m=null;commit()}},
  eq(i){const it=find(i);if(it){wear(it);commit()}},sc(i){const it=S.bag.find(x=>x.i===i);if(it)junk([it])},
@@ -2989,6 +3049,8 @@ const A={
   <p style="margin-top:8px">${petLine(P)}</p><p class="dim" style="margin-top:6px">${esc(PETS[P.k][1])}</p>
   <div class="act" style="justify-content:center"><button class="go" data-a="pet:${P.i}">Take along</button><button data-a="close">Leave at camp</button></div></div>`)},
  gtab(k){gSub=k;draw()},
+ alerts(){ALIST=RL.filter(i=>!i.quiet);readyShow(ALIST,'Ready for you')},
+ rgo(i){readyGo(i)},
  evo(){evoPlay()},
  evodone(){S.evoP=(S.evoQ&&S.evoQ.shift())||null;save();if(S.evoP){evoPlay();return}$('dlg').close();draw()},
  today(){show(V.daily()+'<div class="act"><button data-a="close">Close</button></div>')},
