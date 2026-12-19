@@ -136,7 +136,7 @@ html.calm #cas *{animation:none!important;transition:none!important}
 header{background:#0c0e0d}header .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:10px}
 header h1{font-size:32px;margin-right:auto}header b{font:700 19px var(--ui);font-variant-numeric:tabular-nums}
 #scene{width:100%;height:clamp(230px,42vh,390px)}
-body.farming #scene{touch-action:none;cursor:pointer}
+body.farming #scene,body.fishing #scene{touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #strip{background:#0c0e0d}#strip .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:12px;min-height:76px}#strip .wrap>div{flex:1 1 260px}
 .bar{height:10px;background:#2a302b;margin-top:6px}.bar i{display:block;height:100%;background:var(--red)}.bar.x i{background:var(--sage)}
 </style>
@@ -165,7 +165,7 @@ body.farming #scene{touch-action:none;cursor:pointer}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b52 · 18 Dec 15:40</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b53 · 18 Dec 22:10</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1032,7 +1032,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b52 · 18 Dec 15:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b53 · 18 Dec 22:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1085,7 +1085,8 @@ const daily=()=>{const lv=S.lv,q=Math.max(1,Math.round(Math.pow(lv,1.9)));return
 const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upgrade any gear once',1]];
 function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.sh.farm==null)S.sh.farm=0;if(S.sh.pen==null)S.sh.pen=0;if(S.pen===undefined)S.pen=null;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
  (S.pets||[]).forEach(p=>{if(p.xp==null)p.xp=0});
- if(S.rod==null)S.rod=S.sh.dock?0:-1;if(S.fbest==null)S.fbest={};
+ if(!Array.isArray(S.rods)){S.rods=[];if((S.sh.dock|0)>0||S.rod>=0)S.rods.push({i:uid(),b:'aerial',r:0,t:[]})}
+ S.rods=S.rods.filter(rodOk).slice(0,RODMAX);S.rods.forEach(d=>{d.t=d.t.filter(k=>own(RTRAIT,k)).slice(0,3)});if(!S.rods.some(d=>d.i===S.rodOn))S.rodOn=S.rods[0]?S.rods[0].i:'';if(S.fbest==null)S.fbest={};
  if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
 const trader=()=>{const r=rng(hash(day()+S.cid));return[0,1,2].map(i=>{const it=loot(r,S.d.tl,.06,i===2?2:1);it.i='t'+i;return{it,cost:Math.round(20+base(it)*(4+it.r*1.5))}})};
 
@@ -1203,12 +1204,13 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
  if(db&&db.rpc&&ok)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
- let newPet='',newHat='',wal=0;
+ let newPet='',newHat='',wal=0,newRod=null;
  if(ok&&m.z!==DQ&&m.z>=4&&r()<.025){wal=2+Math.floor(r()*(3+m.z*1.4));S.ash=(S.ash|0)+wal}
  for(const g of got){if(!S.best||pow(g)>pow(S.best))S.best={...g};if(S.bag.length<slots())S.bag.push(g);else{lost+=scrapVal(g);S.scrap+=scrapVal(g)}
   if(!newHat&&r()<.05){const v=r();let q=Math.min(i.cap||5,v<.02?5:v<.07?4:v<.16?3:v<.33?2:v<.6?1:0);
    for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k));if(free.length)newHat=pick(r,free)}
    if(newHat){S.hats.push(newHat);if(!S.hat)S.hat=newHat}}
+  if(!newRod&&(S.sh.dock|0)>0&&r()<.03){const v=r();newRod=rodGive(rodRoll(Math.min(i.cap||5,v<.03?5:v<.09?4:v<.2?3:v<.4?2:v<.7?1:0)))}
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
  let broke='';if(!ok){S.hurt=now()+clamp(4,45,(m.end-m.s)/6e4*.2)*gearInj()/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
  if(m.z!==DQ&&m.z>=9&&S.cls!=='med'&&S.bag.length&&r()<(PB('heal')?.1:.2)*(1-OPL('med')*.03)*gearKeep()){const g=[...S.bag].sort((a,b)=>pow(a)-pow(b))[0];S.bag=S.bag.filter(x=>x!==g);broke=nm(g)}}
@@ -1221,6 +1223,7 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
  ${got.map(caseHTML).join('')||'<p class="dim">No gear this time.</p>'}
  ${newPet?`<div class="row" style="border-color:${RAR[newPet.r][1]}">${petIcon(newPet.i)}<div><h3>${isOdd(newPet)?'You are not going to believe this':esc(petName(newPet))+' followed you home'}</h3><p class="dim">${isOdd(newPet)?esc(petName(newPet))+', a ':''}${coatOf(newPet)[0].toLowerCase()} ${PETS[newPet.k][0]} · <b style="color:${RAR[newPet.r][1]}">${RAR[newPet.r][0]}</b>. ${PETS[newPet.k][1]}</p><div class="facts"><span>${petLine(newPet)}</span></div></div><div class="act">${S.pet===newPet.i?'<span class="dim">Out with you now</span>':`<button data-a="pet:${newPet.i}">Take them along</button>`}</div></div>`:''}
  ${newHat?`<div class="row" style="border-color:${RAR[HAT[newHat][1]][1]}">${hatIcon(newHat)}<div><h3>${HAT[newHat][0]}</h3><p class="dim">Something to wear · <b style="color:${RAR[HAT[newHat][1]][1]}">${RAR[HAT[newHat][1]][0]}</b>. Looks only.</p></div><div class="act">${S.hat===newHat?'<span class="dim">On your head</span>':`<button data-a="hat:${newHat}">Put it on</button>`}</div></div>`:''}
+ ${newRod?`<div class="row" style="border-color:${RAR[newRod.d.r][1]}"><div><h3 style="color:${RAR[newRod.d.r][1]}">${esc(rodName(newRod.d))}</h3><p class="dim">A rod, tangled in the wreckage. ${esc(RODB[newRod.d.b][1])}${newRod.auto?' It is in your hands now.':' It went on the rack at the dock.'}${newRod.note?' '+esc(newRod.note):''}</p>${newRod.d.t.length?`<div class="facts">${rodTraits(newRod.d)}</div>`:''}</div></div>`:''}
  ${raid?raidHTML(raid):''}${lost?`<p class="dim">Your stash was full, so some gear became ${fmt(lost)} scrap.</p>`:''}
  ${got.length?`<p style="margin-top:14px"><button class="txt" data-a="fast">${S.fast?'Turn the case animation back on':'Skip the case animation from now on'}</button> <button class="txt" data-a="mute" style="margin-left:14px">${S.mute?'Sound on':'Sound off'}</button></p>`:''}
  <div class="act">${m.z!==DQ?`<button class="go" data-a="again:${m.z}">Send out again</button>`:''}<button data-a="gear">See gear</button><button data-a="close">Close</button></div>`)}
@@ -1936,6 +1939,10 @@ function wsHTML(it){const st=stOf(it);if(!st)return'';const k=st[0],v=st[1],u=it
 function itemRow(it,act=''){const e=S.eq[IT[it.b][1]],df=pow(it)-pow(e),same=e&&e.i===it.i;
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${SLOT[IT[it.b][1]].toLowerCase()}</span><span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b53','Fishing, done properly',[
+  'Fishing is new. Tap the water and your Paddle tail lure drops into the lot. Tap to kick it up, stop to let it sink. Bigger fish live deeper, and so do the rebar, tyres, bags and eels.',
+  'When a fish comes at you, hold still, then tap the moment it grabs. Big ones grab two or three times. Glints on the bottom are sunken loot: gear, scrap, rods, and now and then something rarer.',
+  'Rods are loot now. Fourteen kinds, from the bent aerial to the deep rig and the grandfather, each with its own trick, a rarity and up to three traits. They turn up on missions and on the bottom. Your bent aerial carries over.']],
  ['b52','A home for everything',[
   'The game opens on a home page now: your run up top, then a tile for every part of camp, each with a dot when something is ready.',
   'Tap a tile to go there, and Home to come back. Camp and People still have their own tabs inside.',
@@ -2114,13 +2121,6 @@ const lastNote=()=>{try{return localStorage.getItem('ashwake.notes')||''}catch{r
 const newNote=()=>NOTES.length&&lastNote()!==NOTES[0][0];
 /* ---------- fishing: the dock ---------- */
 /* name, blurb, luck, line strength in kg, lure (bite wait multiplier) */
-const ROD=[['Bent aerial','A car aerial and fifty feet of fence wire',0,8,1],
- ['Fibreglass pole','Somebody looked after this one',.02,18,.92],
- ['Surfcaster','Long, heavy, meant for open water',.05,35,.85],
- ['Carbon blank','Light as a bone and twice as stiff',.09,60,.78],
- ['Deep rig','Built to pull up things that would rather stay down',.14,110,.7],
- ['The grandfather','Older than the ash, and it knows what it is doing',.2,9e9,.6]];
-const rodT=()=>clamp(0,ROD.length-1,(S&&S.rod>=0?S.rod:0)|0),hasRod=()=>!!S&&S.rod>=0;
 const FJUNK=['a boot','half a trolley','a bike frame','a bald tyre','a road cone','a sodden rucksack','a number plate','somebody\'s kettle','a folding chair','a bag of wet paper'];
 /* name, rarity, min kg, max kg, share of the table, pull, seconds of reeling, surge every, surge size, slip */
 const FSH=[
@@ -2141,178 +2141,266 @@ const fishCap=()=>8+(S.sh.dock|0)*2,fishRate=()=>8+(S.sh.dock|0)*2;
 function fishPool(){const t=now();if(S.fcT==null){S.fcT=t;S.fcast=fishCap()}
  S.fcast=Math.min(fishCap(),(S.fcast||0)+Math.max(0,t-S.fcT)/36e5*fishRate());S.fcT=t;return S.fcast}
 const fishNext=()=>{const p=fishPool();return p>=fishCap()?0:Math.ceil((Math.floor(p)+1-p)/fishRate()*36e5)};
-function fishRoll(){const lk=ROD[rodT()][2]+lbon()*.5;
- let tot=0;const w=FSH.map(f=>{const v=f[4]*(1+lk*f[1]*6);tot+=v;return v});
- let r=Math.random()*tot;for(let i=0;i<FSH.length;i++){if((r-=w[i])<=0)return FSH[i]}return FSH[0]}
 function fishPay(f,w,q){const lv=S.sh.dock|0,g=q>=.85?1.25:q>=.5?1:.8;
  return Math.max(1,Math.round((2.5+w*1.2)*RAR[f[1]][2]*(1+lv*.12)*g*(1+S.sh.press*.04)))}
 const fishSprite=(f,fr)=>{const c=FCOAT[f[1]];return HR.beast('fish',c[0],c[1],c[2],fr||0,f[1]>=4?{rim:RAR[f[1]][1]}:{})};
+/* ---------- rods: a base with its own trick, a rarity, and random traits ---------- */
+const RODB={
+ aerial:['Bent aerial','A car aerial and fifty feet of fence wire. It does the job.',{}],
+ wire:['Fence-wire handline','One cast in seven costs nothing.',{free:.15}],
+ glass:['Fibreglass pole','Steady. Big fish thrash for less time and the bite window is a touch wider.',{steady:1}],
+ whip:['Car whip antenna','Swims fast and kicks hard, but the bite window is tiny.',{whip:1}],
+ surf:['Surfcaster','A long line, and the bigger fish come to it.',{surf:1}],
+ magnet:['Magnet line','Pulls sunken loot toward the lure. Fish notice it less.',{magnet:1}],
+ harpoon:['Harpoon gun','Every fish comes in on one grab, but you get less time to tap.',{harpoon:1}],
+ glow:['Glowstick rod','Fish see it from far off, and at night they can come up glowing.',{glow:1}],
+ bone:['Bone rod','Every catch feeds the pet with you.',{bone:1}],
+ cue:['Pool cue','Bags and rubbish slide off it, and junk turns to scrap.',{cue:1}],
+ storm:['Storm rod','Lightning now and then. Land a fish in the flash and it counts twice.',{storm:1}],
+ signal:['Signal rod','Some catches come up with a transmission worth $ASH.',{signal:1}],
+ deep:['Deep rig','Reaches the very bottom, and eels cannot bite through it.',{deep:1}],
+ grand:['The grandfather','Older than the ash. Reaches the bottom, never gets cut, and gives second chances.',{deep:1,grand:1}]};
+/* key: name, what it does, curse? */
+const RTRAIT={
+ lucky:['Lucky','Rarer fish bite more'],treasure:['Treasure sense','More sunken loot on the bottom'],iron:['Iron line','Survives the first snag each cast'],
+ quick:['Quick bite','Fish notice the lure from further off'],steady:['Steady hands','A wider bite window'],double:['Double hook','Sometimes a second fish comes up with the first'],
+ monger:['Fishmonger','Fish sell for a quarter more'],recycler:['Recycler','Rubbish turns into compost and scrap'],thrifty:['Thrifty','One cast in five costs nothing'],
+ record:['Record hunter','Fish come up heavier'],glowlure:['Glow lure','Any fish might come up glowing, worth three times as much'],petpal:['Pet pal','The pet with you gets XP from each catch'],
+ owl:['Night owl','Wider window and better luck at night'],ash:['Ash-touched','A small chance of $ASH with a catch'],long:['Long line','More line, more time down there'],
+ second:['Second wind','One second chance on a missed bite each cast'],wild:['Wild','A random good trait every cast'],
+ frayed:['Frayed','Snags catch it more easily',1],noisy:['Noisy','Fish notice it less',1],butter:['Butterfingers','A narrower bite window',1],rusty:['Rusty','Finds no sunken loot',1]};
+const RGOOD=Object.keys(RTRAIT).filter(k=>!RTRAIT[k][2]),RBAD=Object.keys(RTRAIT).filter(k=>RTRAIT[k][2]);
+const RODMAX=8;
+const rodName=d=>d?RAR[d.r][0]+' '+RODB[d.b][0]:'No rod';
+const rodOn=()=>S&&(S.rods||[]).find(d=>d.i===S.rodOn)||null;
+const hasRod=()=>!!rodOn();
+function rodOk(d){return d&&own(RODB,d.b)&&Number.isInteger(d.r)&&d.r>=0&&d.r<=5&&Array.isArray(d.t)}
+function rodRoll(r,base){const rnd=Math.random;r=clamp(0,5,r|0);
+ let b=base||pick(rnd,Object.keys(RODB).filter(k=>k!=='grand'&&k!=='aerial'));
+ if(!base&&r===5&&rnd()<.25)b='grand';
+ const n=b==='grand'?3:[1,1,2,2,3,3][r],bad=[.6,.3,.1,0,0,0][r],t=[];
+ for(let i=0;i<n;i++){const pool=(rnd()<bad?RBAD:RGOOD).filter(k=>!t.includes(k));if(pool.length)t.push(pick(rnd,pool))}
+ return{i:uid(),b,r,t}}
+const rodScrap=d=>Math.round(40*Math.pow(d.r+1,2)*(d.b==='grand'?3:1));
+/* add a rod; equips it if it is rarer than what you hold; a full rack scraps the worst spare */
+function rodGive(d){S.rods=S.rods||[];const cur=rodOn();S.rods.push(d);let note='',auto=false;
+ if(!cur||d.r>cur.r){S.rodOn=d.i;auto=true}
+ if(S.rods.length>RODMAX){const spare=S.rods.filter(x=>x.i!==S.rodOn).sort((a,b)=>a.r-b.r||a.t.length-b.t.length)[0];
+  S.rods=S.rods.filter(x=>x!==spare);const v=rodScrap(spare);S.scrap+=v;note=`Your rack was full, so the ${rodName(spare)} went for ${fmt(v)} scrap.`}
+ return{d,auto,note}}
+const nightNow=()=>{const h=new Date().getHours();return h>=20||h<6};
+/* everything a rod does, as numbers the water reads */
+function rodStats(d,wild){d=d||{b:'aerial',r:0,t:[]};const B=RODB[d.b][2],T=new Set(d.t);if(wild)T.add(wild);
+ const r=d.r,night=nightNow(),owl=T.has('owl')&&night;
+ let win=520+45*r+(T.has('steady')?120:0)-(T.has('butter')?120:0)+(B.steady?50:0)+(owl?80:0);
+ if(B.whip)win*=.7;if(B.harpoon)win*=.8;if(B.grand)win+=100;
+ let notice=18*(1+.06*r)*(B.magnet?.75:1)*(B.glow?1.5:1)*(T.has('quick')?1.25:1)*(T.has('noisy')?.7:1);
+ return{win:Math.round(Math.max(260,win)),line:230*(1+.06*r)*(B.surf?1.3:1)*(T.has('long')?1.25:1),kick:24*(B.whip?1.2:1),sink:12.5*(B.deep?1.3:1),
+  spd:14*(1+.03*r)*(B.whip?1.35:1),notice,deep:B.deep?107:89,luck:.08*r+(T.has('lucky')?.25:0)+(owl?.15:0)+(B.surf?.12:0)+(B.glow&&night?.2:0),
+  second:(T.has('second')?1:0)+(B.grand?1:0),eelproof:!!B.deep,bagproof:!!B.cue,iron:T.has('iron')?1:0,hit:T.has('frayed')?1.4:1,
+  loot:T.has('rusty')?0:(B.magnet?2:1)*(T.has('treasure')?1.8:1),magnet:!!B.magnet,free:(B.free||0)+(T.has('thrifty')?.2:0),
+  pay:T.has('monger')?1.25:1,double:T.has('double')?.15:0,glowFish:(T.has('glowlure')?.12:0)+(B.glow&&night?.2:0),
+  record:T.has('record'),petxp:(B.bone?20:0)+(T.has('petpal')?12:0),ash:T.has('ash')?.03:0,signal:B.signal?.08:0,storm:!!B.storm,
+  onegrab:!!B.harpoon,thrash:B.steady?.6:1,recycler:T.has('recycler'),big:!!B.surf,T}}
+const rodTraits=d=>d.t.map(k=>`<span${RTRAIT[k][2]?' style="color:#e06060"':''} title="${esc(RTRAIT[k][1])}">${esc(RTRAIT[k][0])}</span>`).join('');
+/* what a rod table gives for sunken gear */
+const SUNK=[[50,30,15,4.5,.5,0],[35,33,22,8,1.8,.2],[20,32,30,14,3.5,.5],[10,25,33,22,8,2],[5,15,30,30,15,5],[0,10,25,35,22,8]];
+function sunkTier(r){const o=SUNK[r];let v=Math.random()*100,t=0;for(;t<5;t++){v-=o[t];if(v<=0)break}return t}
+function sunkRoll(d){const v=Math.random();
+ if(v<.02){const free=Object.keys(HAT).filter(k=>!S.hats.includes(k)&&HAT[k][1]<=Math.min(5,d.r+2));
+  if(free.length&&Math.random()<.6)return{k:'hat',hat:pick(Math.random,free)};return{k:'pet',r:Math.min(5,Math.max(1,d.r))}}
+ if(v<.10)return{k:'rod',r:Math.min(5,sunkTier(d.r))};
+ if(v<.30)return{k:'scrap',n:Math.round((40+Math.random()*120)*(1+d.r*.6)*(1+(S.sh.dock|0)*.1))};
+ return{k:'gear',t:sunkTier(d.r)}}
+const sunkTxt=l=>l.k==='hat'?'something to wear':l.k==='pet'?'something alive':l.k==='rod'?'a rod':l.k==='scrap'?'a scrap cache':'some gear';
 
-let FG={st:'idle',t:0,wait:0,nib:[],f:null,w:0,ten:45,prog:0,band:0,dur:0,sAt:0,surge:0,tele:0,slack:0,
-        hold:false,bx:0,bobY:0,flash:0,react:0,res:null,junk:'',rip:[],since:{c:0,sp:0,ms:0}};
-function fishReset(){Object.assign(FG,{st:'idle',t:0,bobY:0,hold:false,surge:0,tele:0,slack:0,flash:0})}
+/* ---------- the Paddle tail: cast, swim, sink, hold still, tap on the grab ---------- */
+const WH=120,SURF=7,FLOOR=113;
+const FBAND=[0,0,0,1,1,1,2,2,2,3],FGRAB=[1,1,1,1,1,2,2,2,3,3],FSZ=[10,10,12,13,13,15,16,16,19,22];
+const BANDS=[[11,36],[36,68],[68,94],[97,107]];
+const DK=(()=>{let G=null,res=null,pops=[],flash=0,T=0,lastKick=-9;
+ const buzz=v=>{try{navigator.vibrate&&navigator.vibrate(v)}catch(e){}};
+ const pop=(x,y,t,c)=>pops.push({x,y,t,c,a:1.3});
+ function cast(){
+  if(!hasRod())return toast('You have nothing to fish with.');
+  if(fishPool()<1)return toast('Nothing is moving down there. Casts come back over time.');
+  if(res&&res.f&&!res.done)A.fsell(1);
+  const d=rodOn(),wild=d.t.includes('wild')?pick(Math.random,RGOOD.filter(k=>k!=='wild')):'',R=rodStats(d,wild);
+  S.fcast-=1;let free=false;if(Math.random()<R.free){S.fcast+=1;free=true}save();
+  res=null;G={d,R,wild,cam:0,used:0,L:{x:22,y:SURF+3,vy:8,vx:R.spd},bite:null,thrash:0,hooked:null,grabs:0,clean:1,
+   loot:null,second:R.second,iron:R.iron,objs:[],fish:[],glints:[],gx:48,zip:0,end:null,stormT:4+Math.random()*4,flashOn:0,dbl:0,free,hint:!(S.fcasts>2)};
+  S.fcasts=(S.fcasts|0)+1;gen(G.L.x+180);drawFishPanel();
+  if(free)pop(G.L.x,SURF+10,'free cast','#79b85f');if(wild)pop(G.L.x,SURF+16,'wild: '+RTRAIT[wild][0].toLowerCase(),'#f0b43c')}
+ function gen(to){const R=G.R;while(G.gx<to){const x=G.gx,t=Math.random();
+   if(t<.34){const h=11+Math.random()*32;G.objs.push({k:'rebar',x,y:FLOOR-h,h,lean:Math.random()*.5-.25})}
+   else if(t<.52)G.objs.push({k:'tyre',x,y:50+Math.random()*(FLOOR-58),r:5});
+   else if(t<.72){const y=44+Math.random()*(FLOOR-54);G.objs.push({k:'eel',x,x0:x,y,y0:y,ph:Math.random()*6,range:9+Math.random()*12})}
+   else if(t<.86)G.objs.push({k:'bag',x,y:SURF+10+Math.random()*68,ph:Math.random()*6});
+   const n=1+(Math.random()<.5?1:0);for(let i=0;i<n;i++)spawnFish(x+Math.random()*22);
+   if(R.loot&&Math.random()<.2*R.loot)G.glints.push({x:x+3+Math.random()*16,y:FLOOR-2});
+   G.gx+=20+Math.random()*13}}
+ function spawnFish(x){const R=G.R;let tot=0;const w=FSH.map(f=>{const v=f[4]*(1+R.luck*f[1]*1.4+(R.big&&f[1]>=3?.3:0));tot+=v;return v});
+  let r=Math.random()*tot,i=0;for(;i<FSH.length-1;i++){if((r-=w[i])<=0)break}
+  const f=FSH[i],b=BANDS[FBAND[i]],y=b[0]+Math.random()*(b[1]-b[0]);
+  G.fish.push({f,i,x,y,y0:y,dir:Math.random()<.5?-1:1,ph:Math.random()*6,st:'idle',t:0,sz:FSZ[i]})}
+ function tap(){if(!S||!(S.sh.dock|0))return;
+  if(!G){cast();return}if(G.zip||G.end)return;
+  const now_=performance.now();
+  if(G.bite){if(now_-G.bite.t0<=G.R.win)hook();return}
+  if(G.thrash>0)return;
+  const L=G.L;L.vy=-G.R.kick;L.vx=G.R.spd*1.25;lastKick=now_;G.hint=false;
+  for(const f of G.fish)if(f.st==='chase'&&Math.hypot(f.x-L.x,f.y-L.y)<10){f.st='flee';f.t=0;pop(f.x,f.y-5,'spooked','#9ba294')}}
+ function startBite(f){G.bite={f,t0:performance.now()};f.st='bite';flash=1;buzz(40);if(still.matches)setTimeout(()=>{if(G&&G.bite&&G.bite.f===f)hook()},200)}
+ function hook(){const b=G.bite,f=b.f;G.bite=null;G.hooked=f;G.grabs++;buzz(15);
+  const need=G.R.onegrab?1:FGRAB[f.i];
+  if(G.grabs<need){G.thrash=(.8+Math.random()*.5)*G.R.thrash;pop(f.x,f.y-6,'hooked. again','#f0b43c')}
+  else{G.zip=1;if(G.flashOn>0&&G.R.storm)G.dbl=1;pop(f.x,f.y-6,G.dbl?'in the flash!':'got it','#f0b43c')}}
+ function miss(){const f=G.bite.f;
+  if(G.second>0){G.second--;G.bite.t0=performance.now();flash=1;buzz(40);pop(f.x,f.y-6,'second chance','#79b85f');return}
+  G.bite=null;G.clean=0;if(G.hooked===f)G.hooked=null;G.grabs=0;G.thrash=0;f.st='flee';f.t=0;S.fmiss=(S.fmiss|0)+1;pop(f.x,f.y-6,'it spat the lure','#e05c3c')}
+ const hit=(o,L)=>{const k=G.R.hit;
+  if(o.k==='rebar'){const cx=o.x+(L.y-o.y)*-o.lean;return L.y>o.y-1&&Math.abs(L.x-cx)<1.6*k}
+  if(o.k==='tyre')return Math.hypot(o.x-L.x,o.y-L.y)<(o.r+1)*k;
+  if(o.k==='eel')return Math.abs(o.x-L.x)<6*k&&Math.abs(o.y-L.y)<2*k;
+  return Math.abs(o.x-L.x)<3*k&&Math.abs(o.y-L.y)<3*k};
+ function end(kind,why){if(G.end)return;G.end={kind,why,t:kind==='fish'?.05:.75};G.bite=null;
+  if(kind==='snag'||kind==='cut')buzz([50,30,50])}
+ function step(dt){if(!S||!(S.sh.dock|0))return;T+=dt;
+  for(const p of pops){p.a-=dt;p.y-=5*dt}pops=pops.filter(p=>p.a>0);if(flash>0)flash-=dt*3;
+  if(!G)return;const L=G.L,R=G.R;
+  if(R.storm){G.stormT-=dt;if(G.flashOn>0)G.flashOn-=dt;if(G.stormT<=0){G.flashOn=.7;G.stormT=5+Math.random()*4;flash=.8}}
+  if(G.end){G.end.t-=dt;if(G.end.t<=0)finish();return}
+  if(G.zip){G.zip+=dt*1.6;const k=Math.min(1,G.zip-1);L.x+=(G.cam+6-L.x)*k*.2;L.y+=(SURF-L.y)*k*.25;if(G.hooked){G.hooked.x=L.x+2;G.hooked.y=L.y+1}
+   if(G.zip>=2)end('fish');return}
+  if(G.bite){const f=G.bite.f;f.x=L.x+2;f.y=L.y;if(performance.now()-G.bite.t0>R.win)miss();return}
+  if(G.thrash>0){G.thrash-=dt;L.x+=Math.sin(T*23)*16*dt+5*dt;L.y=clamp(SURF+2,R.deep,L.y+Math.cos(T*17)*21*dt);
+   if(G.hooked){G.hooked.x=L.x+2;G.hooked.y=L.y}
+   if(G.thrash<=0&&G.hooked){G.bite={f:G.hooked,t0:performance.now()};flash=1;buzz(40)}return}
+  L.vy=Math.min(R.sink,L.vy+36*dt);L.vx+=(R.spd-L.vx)*dt*2;L.y+=L.vy*dt;L.x+=L.vx*dt;G.used+=L.vx*dt;
+  if(L.y<SURF+2){L.y=SURF+2;L.vy=Math.max(0,L.vy)}if(L.y>R.deep){L.y=R.deep;L.vy=0}
+  const vw=(C.width/(C.height/WH));G.cam+=((L.x-vw*.33)-G.cam)*Math.min(1,dt*4);gen(G.cam+vw+40);
+  if(G.used>=R.line)return end('empty');
+  for(const o of G.objs){if(o.k==='eel'){o.x=o.x0+Math.sin(T*.9+o.ph)*o.range;o.y=o.y0+Math.sin(T*2.3+o.ph)*2.6}
+   if(o.k==='bag'){o.y+=Math.sin(T*1.3+o.ph)*3*dt;o.x-=2*dt}
+   if(o.gone||!hit(o,L))continue;
+   if(o.k==='eel'&&R.eelproof){if(!o.w){o.w=1;pop(o.x,o.y-5,'eel bounced off','#9ba294')}continue}
+   if(o.k==='bag'&&R.bagproof){o.gone=1;pop(o.x,o.y-5,'slid off','#9ba294');continue}
+   if((o.k==='rebar'||o.k==='tyre')&&G.iron>0){G.iron--;o.gone=1;pop(L.x,L.y-6,'the line held','#79b85f');L.vy=-R.kick*.6;continue}
+   if(o.k==='rebar')return end('snag','Snagged on rebar. The lure stayed down there.');
+   if(o.k==='tyre')return end('snag','Caught in a tyre. The lure stayed down there.');
+   if(o.k==='eel')return end('cut','An eel bit through the line.');
+   return end('junk','Tangled in a bag. You reel up rubbish.')}
+  for(const g of G.glints){if(g.got)continue;if(R.magnet&&!G.loot&&Math.abs(g.x-L.x)<14&&L.y>FLOOR-32){g.x+=(L.x-g.x)*dt*2;g.y+=(L.y-g.y)*dt*2}
+   if(!G.loot&&Math.hypot(g.x-L.x,g.y-L.y)<3.5){g.got=1;G.loot=sunkRoll(G.d);pop(L.x,L.y-6,'grabbed something','#f0b43c');buzz(20)}}
+  for(const f of G.fish){f.t+=dt;
+   if(f.st==='idle'){f.x+=f.dir*3*dt;f.y=f.y0+Math.sin(T*1.6+f.ph)*1.5;
+    if(!G.hooked&&Math.hypot(f.x-L.x,f.y-L.y)<R.notice*(f.f[1]>=3?.85:1)&&performance.now()-lastKick>350&&Math.random()<dt*2.5){f.st='chase';f.t=0;pop(f.x,f.y-5,'?','#dad8c9')}}
+   else if(f.st==='chase'){const dx=L.x-f.x,dy=L.y-f.y,dd=Math.hypot(dx,dy)||1,sp=18+f.f[1]*2.6;f.dir=dx>0?1:-1;f.x+=dx/dd*sp*dt;f.y+=dy/dd*sp*dt;
+    if(dd<2.2){startBite(f);return}if(f.t>4.5){f.st='idle';f.y0=f.y}}
+   else if(f.st==='flee'){f.x-=f.dir*36*dt;f.y+=Math.sin(f.t*9)*10*dt}}
+  G.fish=G.fish.filter(f=>f.x>G.cam-20&&!(f.st==='flee'&&f.t>2));G.objs=G.objs.filter(o=>o.x>G.cam-30);G.glints=G.glints.filter(g=>g.x>G.cam-10)}
+ function finish(){const{kind,why}=G.end,R=G.R,d=G.d,keepLoot=kind!=='snag'&&kind!=='cut';const notes=[];
+  let out={kind,why};
+  if(kind==='fish'){const f=G.hooked.f,i=G.hooked.i,u=Math.random();let w=f[2]+(f[3]-f[2])*(R.record?Math.pow(u,.6):u);w=+w.toFixed(1);
+   const glow=Math.random()<R.glowFish,q=G.clean?1:.7;let pay=Math.round(fishPay(f,w,q)*R.pay*(glow?3:1));
+   const two=Math.random()<R.double;if(two)pay*=2;if(G.dbl)pay*=2;
+   S.fbest=S.fbest||{};const best=!(S.fbest[f[0]]>=w);if(best)S.fbest[f[0]]=w;
+   out={kind,f,w,q,pay,best,glow,two,storm:G.dbl,grade:G.clean?'Clean':'Landed'};
+   if(R.petxp&&S.pet){const P=petOf(S.pet);if(P){const s0=petStage(P);P.xp=(P.xp|0)+R.petxp;if(petStage(P)>s0){S.evoQ=S.evoQ||[];S.evoQ.push({i:P.i,from:s0,to:petStage(P)});if(!S.evoP)S.evoP=S.evoQ.shift()}notes.push(`${petName(P)} +${R.petxp} XP`)}}
+   if(Math.random()<R.ash+R.signal){const a=1+Math.floor(Math.random()*(R.signal?4:5));S.ash=(S.ash|0)+a;notes.push(`+${a} $ASH${R.signal?' from a transmission':''}`)}}
+  else if(kind==='junk'){const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)*(R.recycler?2:1)));S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;
+   const heap=FARM.rubbish();if(R.recycler)FARM.rubbish();out={kind,pay,txt:pick(Math.random,FJUNK),heap}}
+  else if(kind==='snag'||kind==='cut'){S.flost=(S.flost|0)+1}
+  if(G.loot&&keepLoot)out.loot=giveSunk(G.loot,d);else if(G.loot)out.lostLoot=1;
+  out.notes=notes;res=out;flog(kind,out.f,out.w||0,out.q||0,out.pay||0,kind==='fish'?'pending':'');
+  G=null;save();drawFishPanel();
+  if(kind==='fish')toast(`${out.f[0]}, ${out.w} kg`+(out.loot?' · '+out.loot.txt:''));
+  else if(kind==='junk')toast(`Rubbish: ${out.txt}. +${out.pay} scrap`+(out.loot?' · '+out.loot.txt:''));
+  else if(kind==='empty')toast(out.loot?'The line ran out. You kept '+out.loot.txt+'.':'Nothing bit before the line ran out.');
+  else toast(why+(out.lostLoot?' What you grabbed went with it.':''))}
+ function giveSunk(l,d){
+  if(l.k==='scrap'){S.scrap+=l.n;return{txt:fmt(l.n)+' scrap from a sunken cache',c:'#f0b43c'}}
+  if(l.k==='gear'){const ids=Object.keys(IT);let b=pick(Math.random,ids);if(l.t===5)while(!LEG[b])b=pick(Math.random,ids);
+   const it=mk(b,l.t,Math.max(1,S.lv+Math.floor(Math.random()*3)-1));if(!S.best||pow(it)>pow(S.best))S.best={...it};
+   if(S.bag.length<slots()){S.bag.push(it);return{txt:RAR[l.t][0]+' '+nm(it)+' off the bottom',c:RAR[l.t][1],it}}
+   S.scrap+=scrapVal(it);return{txt:RAR[l.t][0]+' '+nm(it)+', scrapped (stash full)',c:RAR[l.t][1]}}
+  if(l.k==='rod'){const g=rodGive(rodRoll(l.r));return{txt:'a '+rodName(g.d)+(g.auto?', now in your hands':', on the rack'),c:RAR[g.d.r][1],note:g.note}}
+  if(l.k==='hat'){S.hats.push(l.hat);if(!S.hat)S.hat=l.hat;return{txt:HAT[l.hat][0]+' to wear',c:RAR[HAT[l.hat][1]][1]}}
+  const P=mkPet(Math.random,l.r);S.pets.push(P);if(!S.pet)S.pet=P.i;return{txt:petName(P)+', a '+PETS[P.k][0]+', climbed out after the lure',c:RAR[P.r][1]}}
+ function draw(x,W,H){const sc=H/WH,VW=W/sc,cam=G?G.cam:0;x.imageSmoothingEnabled=false;
+  const F=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a*sc),Math.round(b*sc),Math.max(1,Math.round(w*sc)),Math.max(1,Math.round(h*sc)))};
+  const AL=(v,fn)=>{x.globalAlpha=Math.max(0,Math.min(1,v));fn();x.globalAlpha=1};
+  const fp=Math.max(1,Math.round(sc*.55)),txt=(s,px,py,c,big)=>tiny(x,String(s).toUpperCase(),px*sc,py*sc,big?fp*2:fp,c);
+  const g=x.createLinearGradient(0,SURF*sc,0,H);g.addColorStop(0,'#2e5b5a');g.addColorStop(.32,'#1f4244');g.addColorStop(.62,'#132a2d');g.addColorStop(1,'#0a1517');
+  F(0,0,VW,SURF,'#1a2224');x.fillStyle=g;x.fillRect(0,Math.round(SURF*sc),W,H);
+  for(let i=0;i<24;i++){const rx=((i*37+T*40)%VW),ry=((i*13+T*60)%SURF);F(rx,ry,.6,1.2,'#5e7478')}
+  AL(.07,()=>{for(let i=0;i<5;i++){const bx=((i*47-cam*.3)%(VW+40)+VW+40)%(VW+40)-20;x.fillStyle='#bfe';x.beginPath();x.moveTo(bx*sc,SURF*sc);x.lineTo((bx+8)*sc,SURF*sc);x.lineTo((bx+24)*sc,70*sc);x.lineTo((bx+14)*sc,70*sc);x.fill()}});
+  for(let i=0;i<40;i++){const z=.2+(i%5)*.18,mx=((i*53-cam*z)%(VW+10)+VW+10)%(VW+10),my=SURF+((i*29)%(FLOOR-SURF));F(mx,my+Math.sin(T+i)*1,.6,.6,z>.7?'#3f6b6a':'#28494b')}
+  F(0,SURF-.6,VW,.6,'#5d8b86');F(0,FLOOR,VW,WH-FLOOR,'#1b1712');
+  for(let i=0;i<VW+8;i+=3)F(i-(cam%3),FLOOR+((i*7)%2),2,.6,'#2a231a');
+  txt('the murk',VW-14,40,'#3d5f5f');txt('the deep',VW-14,72,'#3d5f5f');
+  if(!G){/* between casts: still water and a prompt */
+   txt(hasRod()?(fishPool()>=1?'tap to cast':'no casts left'):'no rod',VW/2,WH*.45,'#dad8c9',1);
+   if(res)txt(res.kind==='fish'?res.f[0]+' · '+res.w+' kg':res.kind==='junk'?'rubbish':res.kind==='empty'?'nothing bit':'line lost',VW/2,WH*.45+10,res.kind==='fish'?RAR[res.f[1]][1]:'#9ba294');
+   for(const p of pops)AL(p.a,()=>txt(p.t,p.x,p.y,p.c));if(flash>0)AL(flash*.25,()=>F(0,0,VW,WH,'#f0b43c'));return}
+  for(const gl of G.glints){if(gl.got)continue;const px=gl.x-cam,s=(Math.sin(T*5+gl.x)+1)/2;F(px-1,gl.y-.6,2,1,'#6b5a2a');if(s>.6){F(px,gl.y-1.6,.6,.6,'#fff6c0');F(px-.6,gl.y-1,1.6,.6,'#f0b43c')}}
+  for(const o of G.objs){if(o.gone)continue;const px=o.x-cam;
+   if(o.k==='rebar'){for(let i=0;i<o.h;i+=1)F(px+i*-o.lean-.8,o.y+i,1.6,1,i%5<1?'#6b3a22':'#8a4b2a');F(px-1.2,o.y-.6,2.6,.6,'#a35a33')}
+   else if(o.k==='tyre'){x.fillStyle='#0d0d0d';x.beginPath();x.arc(px*sc,o.y*sc,o.r*sc,0,7);x.fill();x.fillStyle='#1f2a2b';x.beginPath();x.arc(px*sc,o.y*sc,(o.r-1.6)*sc,0,7);x.fill()}
+   else if(o.k==='eel'){for(let i=0;i<12;i++)F(px-6+i,o.y+Math.sin(T*6+i*.6)*1,1,1.1,i<2?'#4c5a1f':'#2f3d18');F(px-5.4,o.y-.4,.6,.6,'#e8d84a')}
+   else AL(.55,()=>{F(px-2,o.y-1.6,4,3,'#cfd3c6');F(px-1,o.y+1.4,1,1.6,'#cfd3c6')})}
+  for(const f of G.fish){const px=f.x-cam,w=f.sz,h=Math.max(3,w*.5),fr=Math.floor(T*(f.st==='chase'?10:4)+f.ph)%2;
+   try{const sp=fishSprite(f.f,fr);x.save();x.translate(Math.round(px*sc),Math.round((f.y-h/2)*sc));if(f.dir<0){x.scale(-1,1)}x.drawImage(sp,f.dir<0?-Math.round(w/2*sc):-Math.round(w/2*sc),0,Math.round(w*sc),Math.round(h*sc));x.restore()}
+   catch(e){F(px-w/2,f.y-h/2,w,h,FCOAT[f.f[1]][0])}
+   if(f.f[1]>=3)AL(.1+.07*Math.sin(T*4),()=>F(px-w/2-1,f.y-h/2,w+2,h,RAR[f.f[1]][1]))}
+  const L=G.L,lx=L.x-cam;
+  x.strokeStyle='rgba(220,220,200,.55)';x.lineWidth=Math.max(1,sc*.35);x.beginPath();x.moveTo((lx-26)*sc,(SURF-.5)*sc);x.quadraticCurveTo((lx-11)*sc,L.y*.6*sc,(lx-1.6)*sc,L.y*sc);x.stroke();
+  const wg=Math.sin(T*18)*.8;F(lx-1.6,L.y-.6,2.8,1.6,'#e2573a');F(lx-1,L.y-1.1,1.6,.6,'#f08a4a');F(lx+.6,L.y-.4,.6,.6,'#111');F(lx-2.8,L.y-.6+wg,1.2,1.8,'#f0b43c');
+  if(RODB[G.d.b][2].glow)AL(.22+.1*Math.sin(T*5),()=>F(lx-4,L.y-2.6,6.4,5.2,'#9effa0'));if(G.loot)F(lx-.6,L.y+1,1.6,1,'#f0b43c');
+  /* hud */
+  const left=1-G.used/G.R.line;F(3,2,32,1.6,'#0b0d0c');F(3,2,32*Math.max(0,left),1.6,left<.25?'#d9492f':'#dad8c9');txt('line',42,3.4,'#9ba294');
+  txt(Math.round((L.y-SURF)*1.2)+' ft',VW-10,3.4,'#9ba294');if(G.loot)txt('carrying '+sunkTxt(G.loot),VW/2,10,'#f0b43c');
+  if(L.y>=G.R.deep-.5&&G.R.deep<100)txt('line is taut',lx,L.y+8,'#9ba294');
+  if(G.hint)txt('tap to kick up · stop to sink',VW/2,WH-13,'#dad8c9');
+  if(G.bite){const k=1-(performance.now()-G.bite.t0)/G.R.win,by=Math.max(14,L.y-10);txt('!',lx,by-5,'#f0b43c',1);F(lx-6,by+2,12,1.2,'#0b0d0c');F(lx-6,by+2,12*Math.max(0,k),1.2,'#f0b43c');txt('tap',lx,by+7,'#f0b43c')}
+  if(G.thrash>0)txt('thrashing',lx,Math.max(14,L.y-7),'#dad8c9');
+  for(const p of pops)AL(p.a,()=>txt(p.t,p.x-cam,p.y,p.c));
+  if(G.R.storm&&G.flashOn>0)AL(G.flashOn*.18,()=>F(0,0,VW,WH,'#dfe7ff'));
+  if(flash>0)AL(flash*.22,()=>F(0,0,VW,WH,'#f0b43c'))}
+ return{tap,step,draw,cast,get busy(){return !!G},get res(){return res},set res(v){res=v},get G(){return G}}})();
 
-/* one row per catch, with what happened since the last one so the hook rate survives */
-function flog(kind,f,w,q,pay,act){
- if(!S.flog)S.flog=[];
- S.flog.push({v:BUILD,sp:'dock',rod:rodT(),lv:S.lv,dl:S.sh.dock|0,k:kind==='junk'?'junk':f[0],r:kind==='junk'?-1:f[1],
-  w:+w.toFixed(2),q:Math.round(q*100),ms:FG.react|0,fs:+FG.dur.toFixed(1),pay,act,
-  c:FG.since.c,sp2:FG.since.sp,ms2:FG.since.ms,at:now()});
- if(S.flog.length>60)S.flog.splice(0,S.flog.length-60);
- FG.since={c:0,sp:0,ms:0}}
 
-function fishStep(dt){
- if(!S||tab!=='fish'||!S.sh.dock)return;
- const G=FG;G.t+=dt;if(G.flash>0)G.flash=Math.max(0,G.flash-dt*5);
- for(const r of G.rip){r.r+=dt*16;r.a-=dt*1.4}
- if(G.rip.length)G.rip=G.rip.filter(r=>r.a>0);
- if(G.st==='cast'&&G.t>=.5){G.st='wait';G.t=0;
-  G.wait=(WAITMIN+Math.random()*(WAITMAX-WAITMIN))*ROD[rodT()][4];G.nib=[];
-  if(Math.random()<NIBCH)for(let i=0,k=1+(Math.random()<.4?1:0);i<k;i++)G.nib.push(.4+Math.random()*Math.max(.3,G.wait-.7));
-  G.rip.push({x:G.bx,y:0,r:1,a:.8})}
- else if(G.st==='wait'){G.bobY=Math.max(0,G.bobY-dt*9);
-  for(let i=G.nib.length-1;i>=0;i--)if(G.t>=G.nib[i]){G.nib.splice(i,1);G.bobY=1.6;G.rip.push({x:G.bx,y:0,r:1,a:.5})}
-  if(G.t>=G.wait){G.st='bite';G.t=0;G.bobY=4;G.flash=.5;G.rip.push({x:G.bx,y:0,r:1,a:1});
-   try{navigator.vibrate&&navigator.vibrate(26)}catch(e){}
-   if(still.matches)setTimeout(()=>{if(FG.st==='bite')fishHook()},260)}}
- else if(G.st==='bite'){G.bobY=4;if(G.t*1000>=STRIKE){FG.since.ms++;fishEnd('Got away','It let go before you did.','')}}
- else if(G.st==='fight'){const f=G.f,hard=1+Math.max(0,G.w/ROD[rodT()][3]-1)*2;
-  G.dur+=dt;
-  if(G.t>=G.sAt&&G.surge<=0){G.tele=.3;G.sAt=G.t+Math.max(.4,f[7])*(.75+Math.random()*.6)}
-  if(G.tele>0){G.tele-=dt;if(G.tele<=0){G.surge=.45;G.flash=.3;try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}}}
-  if(G.surge>0){G.surge-=dt;G.ten+=f[8]*hard*dt}
-  if(still.matches){G.ten=54;G.band+=dt;G.prog+=100/Math.max(.5,f[6])*dt}
-  else if(G.hold){G.ten+=f[5]*hard*dt;G.prog+=100/Math.max(.5,f[6])*dt}
-  else{G.ten-=SLACKR*dt;G.prog-=f[9]*dt}
-  G.ten=Math.min(102,G.ten);G.prog=Math.max(0,Math.min(100,G.prog));
-  if(G.ten>=BLO&&G.ten<=BHI)G.band+=dt;
-  if(G.ten<=1.5){G.slack+=dt;if(G.slack>1.5)return fishLose('Slack line','It shook the hook. Keep some weight on it.')}else G.slack=0;
-  if(G.ten>=100)return fishLose('Snap',G.w>ROD[rodT()][3]?'Too big for '+ROD[rodT()][0].toLowerCase()+'. The line went.':'Too much pull. The line went.');
-  if(G.prog>=100)return fishLand()}
-}
-function fishCast(){
- if(!hasRod())return toast('You have nothing to fish with.');
- if(fishPool()<1)return toast('Nothing is moving down there.');
- S.fcast-=1;FG.since.c++;save();
- Object.assign(FG,{st:'cast',t:0,bobY:0,ten:45,prog:0,band:0,dur:0,slack:0,surge:0,tele:0,res:null,junk:'',
-  bx:.4+Math.random()*.18,hold:false});
- drawFishPanel()}
-function fishHook(){
- FG.react=Math.round(FG.t*1000);
- if(Math.random()<.22){FG.junk=pick(Math.random,FJUNK);const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)));
-  FG.res={junk:1,pay,txt:FG.junk,heap:FARM.rubbish()};S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;flog('junk',null,0,0,pay,'sell');commit();
-  FG.st='done';FG.t=0;drawFishPanel();fishShow();return}
- const f=fishRoll();FG.f=f;FG.w=+(f[2]+Math.random()*(f[3]-f[2])).toFixed(1);
- Object.assign(FG,{st:'fight',t:0,ten:45,prog:0,band:0,dur:0,sAt:.7,hold:false});
- try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}
- drawFishPanel()}
-function fishLose(title,sub){FG.since.sp+=0;fishEnd(title,sub,'')}
-function fishLand(){
- const f=FG.f,q=FG.band/Math.max(.2,FG.dur),pay=fishPay(f,FG.w,q);
- S.fbest=S.fbest||{};const best=!(S.fbest[f[0]]>=FG.w);if(best)S.fbest[f[0]]=FG.w;
- FG.res={f,w:FG.w,q,pay,best,grade:q>=.85?'Perfect':q>=.5?'Landed':'Scrappy'};
- FG.st='done';FG.t=0;commit();drawFishPanel();fishShow();
- try{navigator.vibrate&&navigator.vibrate(q>=.85?[30,40,30]:45)}catch(e){}}
-function fishEnd(title,sub,quiet){FG.st='done';FG.t=0;if(!FG.res)FG.res={lost:1,title,sub};
- drawFishPanel();if(!quiet&&FG.res.lost)toast(title+' — '+sub)}
-
-function fishCatchHTML(){
- const r=FG.res;if(!r)return'';
- if(r.junk)return`<h2>Rubbish</h2><p style="margin-top:12px">You pulled up ${esc(r.txt)}. It went straight to the press for <b>${fmt(r.pay)}</b> scrap${r.heap?', and what was left went on the compost heap':''}.</p>
-  <div class="act"><button class="go" data-a="fagain">Cast again</button><button data-a="close">Done</button></div>`;
- const f=r.f;
- return`<h2>${esc(r.grade)}</h2>
-  <div class="row" style="margin-top:14px"><canvas class="fsp" width="96" height="52" style="width:96px;height:52px;background:none"></canvas><div>
-   <h3 style="color:${RAR[f[1]][1]}">${esc(f[0])}</h3>
-   <p class="dim">${RAR[f[1]][0]} · ${r.w} kg${r.best?' · <b style="color:var(--gold,#f0b43c)">your best yet</b>':''}</p>
-   <div class="facts"><span><b>${Math.round(r.q*100)}%</b> in the band</span><span>${r.q>=.85?'Clean work':r.q>=.5?'It fought':'It nearly had you'}</span></div></div></div>
-  <div class="act"><button class="go" data-a="fsell">Sell for ${fmt(r.pay)}</button><button data-a="fkeep">Keep it</button></div>`}
-function fishShow(){show(fishCatchHTML());try{fishArt($('dlg'))}catch(e){}}
-function fishRowHTML(){
- const r=FG.res;if(!r)return'';
- if(r.lost)return`<div class="row"><div><h3>${esc(r.title)}</h3><p class="dim">${esc(r.sub)}</p></div></div>`;
- if(r.junk)return`<div class="row"><div><h3>Rubbish</h3><p class="dim">You pulled up ${esc(r.txt)}. Straight to the press for ${fmt(r.pay)} scrap.</p></div></div>`;
- const f=r.f,best=(S.fbest||{})[f[0]];
- return`<div class="row" id="fcatch"><canvas class="fsp" width="72" height="40" data-fish="${f[1]}" style="background:none"></canvas><div>
-  <h3 style="color:${RAR[f[1]][1]}">${esc(f[0])}</h3>
-  <p class="dim">${RAR[f[1]][0]} · ${r.w} kg${best&&best>r.w?'':' · your best'}</p>
-  <div class="facts"><span>${r.grade} <b>${Math.round(r.q*100)}%</b> in the band</span><span>Worth <b>${fmt(r.pay)}</b> scrap</span></div></div>
+/* one row per cast, so the hook rate and the rods can be tuned later */
+function flog(kind,f,w,q,pay,act){if(!S.flog)S.flog=[];const d=rodOn();
+ S.flog.push({v:BUILD,sp:'paddle',rod:d?d.b+':'+d.r:'',lv:S.lv,dl:S.sh.dock|0,k:f?f[0]:kind,r:f?f[1]:-1,w:+(+w||0).toFixed(2),q:Math.round((q||0)*100),pay,act,at:now()});
+ if(S.flog.length>60)S.flog.splice(0,S.flog.length-60)}
+function fishRowHTML(){const r=DK.res;if(!r)return'';
+ const loot=r.loot?`<p class="dim" style="margin-top:4px">Off the bottom: <b style="color:${r.loot.c}">${esc(r.loot.txt)}</b>.${r.loot.note?' '+esc(r.loot.note):''}</p>`:r.lostLoot?'<p class="dim" style="margin-top:4px">You had something from the bottom, but it went down with the lure.</p>':'';
+ const notes=(r.notes||[]).length?`<p class="dim" style="margin-top:4px">${r.notes.map(esc).join(' · ')}</p>`:'';
+ if(r.kind==='fish'&&!r.done){const f=r.f;return`<div class="row" id="fcatch"><canvas class="fsp" width="72" height="40" style="background:none"></canvas><div>
+  <h3 style="color:${RAR[f[1]][1]}">${r.glow?'Glowing ':''}${esc(f[0])}</h3><p class="dim">${RAR[f[1]][0]} · ${r.w} kg${r.best?' · <b style="color:#f0b43c">your best yet</b>':''}</p>
+  <div class="facts"><span>${r.grade}</span>${r.two?'<span>Two on the hook</span>':''}${r.storm?'<span>Landed in the flash</span>':''}<span>Worth <b>${fmt(r.pay)}</b> scrap</span></div>${notes}${loot}</div>
   <div class="act"><button class="go" data-a="fsell">Sell for ${fmt(r.pay)}</button><button data-a="fkeep">Keep</button></div></div>`}
+ const h=r.kind==='fish'?(r.done==='sold'?'Sold':'Kept')+': '+esc(r.f[0]):r.kind==='junk'?'Rubbish':r.kind==='empty'?'Nothing bit':esc(r.why||'Line lost');
+ const p=r.kind==='fish'?`${r.w} kg${r.done==='sold'?', '+fmt(r.pay)+' scrap':', on the slab'}.`:r.kind==='junk'?`You reeled up ${esc(r.txt)}. ${fmt(r.pay)} scrap${r.heap?', and the rest went on the compost heap':''}.`:r.kind==='empty'?'The line ran out before anything grabbed.':'Cast again.';
+ return`<div class="row"><div><h3>${h}</h3><p class="dim">${p}</p>${notes}${loot}</div></div>`}
 function drawFishPanel(){const el=$('fbody');if(tab!=='fish'||!el)return;el.innerHTML=fishBody();art(el);fishArt(el)}
-function fishArt(el){el.querySelectorAll('canvas.fsp').forEach(c=>{const f=FSH.find(x=>x[1]==c.dataset.fish)||FSH[0];
- const sp=fishSprite(FG.res&&FG.res.f?FG.res.f:f,0);if(!sp)return;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
- x.clearRect(0,0,72,40);x.drawImage(sp,0,0,sp.width,sp.height,0,4,72,32)})}
+function fishArt(el){el.querySelectorAll('canvas.fsp').forEach(c=>{const r=DK.res;if(!r||!r.f)return;const sp=fishSprite(r.f,0);if(!sp)return;
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,72,40);x.drawImage(sp,0,0,sp.width,sp.height,0,4,72,32)})}
+function rodRow(d,on){const B=RODB[d.b];return`<div class="row" style="border-left:4px solid ${RAR[d.r][1]};padding-left:10px"><div>
+ <h3 style="color:${RAR[d.r][1]}">${esc(rodName(d))}${on?' <span class="dim" style="font-weight:500">in your hands</span>':''}</h3><p class="dim">${esc(B[1])}</p>
+ ${d.t.length?`<div class="facts">${rodTraits(d)}</div>`:''}</div>
+ <div class="act">${on?'':`<button data-a="rodon:${d.i}">Use it</button><button data-a="rodscrap:${d.i}">Scrap ${fmt(rodScrap(d))}</button>`}</div></div>`}
 function fishBody(){
- const p=fishPool(),cap=fishCap(),nx=fishNext(),rd=ROD[rodT()];
+ const p=fishPool(),cap=fishCap(),nx=fishNext(),d=rodOn(),spare=(S.rods||[]).filter(x=>!d||x.i!==d.i);
  return`<div class="row"><div><h3 id="fcn">Casts ${Math.floor(p)} of ${cap}</h3>
    <p class="dim" id="fnx">${Math.floor(p)<cap?'One more in '+dur(nx)+'. The dock holds '+cap+'.':'The dock is full. Go and use them.'}</p></div>
-  <div class="act"><button class="go" id="fcb" data-a="fcast" ${Math.floor(p)<1||FG.st!=='idle'&&FG.st!=='done'?'disabled':''}>Cast</button></div></div>
+  <div class="act"><button class="go" id="fcb" data-a="fcast" ${Math.floor(p)<1||DK.busy||!d?'disabled':''}>Cast</button></div></div>
+ <p class="dim" style="margin:6px 0 2px">Tap the water to cast. Each tap kicks the lure up and forward; stop and it sinks. Bigger fish live deeper, and so do the snags. When a fish comes at you, hold still, then tap the moment it grabs. Big ones grab more than once. Glints on the bottom are sunken loot: swim into one and get home without snagging to keep it.</p>
  <div id="fres">${fishRowHTML()}</div>
- <div class="row"><div><h3>${esc(rd[0])}</h3><p class="dim">${esc(rd[1])}</p>
-  <div class="facts"><span>Line <b>${rd[3]>1e3?'anything':rd[3]+' kg'}</b></span>${rd[2]?`<span>Luck <b>+${Math.round(rd[2]*100)}%</b></span>`:''}</div></div></div>`}
-
-/* the pier, drawn into the main scene canvas */
-function fishScene(x,W,H){
- const u=Math.max(2,Math.round(Math.min(W/150,H/95))),LW=W/u,LH=H/u,G=FG,T=still.matches?0:tick*1.4;
- const wl=Math.round(Math.max(LH*.4,Math.min(LH*.62,36)));
- x.imageSmoothingEnabled=false;
- const F=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a*u),Math.round(b*u),Math.max(1,Math.round(w*u)),Math.max(1,Math.round(h*u)))};
- const AL=(v,fn)=>{x.globalAlpha=v;fn();x.globalAlpha=1},TWd=Math.max(1,Math.round(u/4));
- const LN=(x0,y0,x1,y1,c,bow)=>{const n=Math.max(2,Math.ceil(Math.hypot((x1-x0)*u,(y1-y0)*u)/Math.max(1,TWd*.7)));x.fillStyle=c;
-  for(let i=0;i<=n;i++){const t=i/n;x.fillRect(Math.round((x0+(x1-x0)*t)*u),Math.round((y0+(y1-y0)*t)*u-(bow?Math.sin(t*Math.PI)*bow*u:0)),TWd,TWd)}};
- const rn=s=>{let h=2166136261;s=String(s);for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return((h>>>0)%1000)/1000};
- F(0,0,LW,LH,'#0f1518');
- for(let i=0;i<Math.ceil(LW/9)+2;i++){const bw=6+((i*7)%10),bh=10+((i*13)%26);F(i*9-4,wl-bh,bw,bh,i%3?'#1b2320':'#212b26');
-  for(let w=3;w<bh-3;w+=6)if((i*w)%5<2)F(i*9-2,wl-bh+w,1,2,((i*17+w*5+((T/40)|0))%19)===0?'#c89a3c':'#2e3a33')}
- for(let r=0;r<LH-wl;r++){const p=r/(LH-wl);F(0,wl+r,LW,1,p<.25?'#132026':p<.55?'#101c22':'#0d171c')}
- for(let i=0;i<22;i++){const y=wl+2+((i*269)%Math.max(1,LH-wl-3))|0,ph=Math.sin(T/26+i)*5;
-  AL(.22,()=>F((rn('r'+i)*LW+ph+LW)%LW,y,4+((i*5)%9),1,'#2b4a53'))}
- (()=>{/* a half-sunk hull, pylons and a buoy, so the far side is not bare water */
-  const hx2=Math.round(LW*.74),hy2=wl+1;
-  F(hx2,hy2-6,30,7,'#1a211f');F(hx2+2,hy2-8,22,2,'#222b27');F(hx2,hy2+1,30,2,'#141b19');
-  F(hx2+5,hy2-9,2,4,'#222b27');F(hx2+18,hy2-16,1,11,'#2a332e');F(hx2+13,hy2-13,6,1,'#2a332e');
-  for(let i=0;i<4;i++)AL(.5,()=>F(hx2+3+i*7,hy2+3,5,1,'#24414a'));
-  const pz=Math.round(LW*.93);for(const[a,b]of[[0,7],[5,4],[9,9]])F(pz+a,wl-b,2,b+3,'#1d2522');
-  const by2=Math.round(LW*.6);F(by2,wl-3,3,4,'#6b3a2c');F(by2,wl-5,3,2,'#8d4a34');
-  AL(Math.floor(T/22)%3?.25:.9,()=>F(by2+1,wl-7,1,2,'#f0b43c'))})();
- const px=Math.round(LW*.17);
- F(0,wl-7,px+10,7,'#3a3024');F(0,wl-8,px+10,2,'#54452f');F(0,wl-2,px+10,2,'#241d16');
- for(let i=3;i<px+10;i+=9){F(i,wl,3,LH-wl,'#241d16');AL(.3,()=>F(i,wl,3,6,'#0a0f11'))}
- for(let i=0;i<px+10;i+=8)F(i,wl-7,1,7,'#2e2619');
- const bend=G.st==='fight'?Math.min(1,G.ten/100):G.st==='bite'?.55:.12,ax=px-9,ay=wl-8;
- try{const sp=hero({look:S.look,cls:S.cls,eq:{},hat:S.hat||''},0,0);
-  x.drawImage(sp,Math.round((ax-3)*u),Math.round((ay-26)*u),Math.round(13*u),Math.round(27*u))}catch(e){}
- const hx=ax+11,hy=ay-17,rl=Math.max(7,Math.min(20,hy-3)),
-  rtx=hx+26-bend*7,rty=Math.max(2,hy-rl+bend*rl*1.1),
-  bow=Math.max(0,Math.min(7,(hy-rty)*.35)-bend*9);
- LN(hx,hy,rtx,rty,'#6b4f2b',bow);F(hx-1,hy-1,3,3,'#4a3a22');
- const bx=LW*(G.bx||.62),by=wl+3+Math.sin(T/18)*.8+G.bobY;
- if(G.st==='cast'){const t=Math.min(1,G.t/.45),qx=rtx+(bx-rtx)*t,qy=rty+(by-rty)*t-Math.sin(t*Math.PI)*16;
-  AL(.7,()=>LN(rtx,rty,qx,qy,'#8c998d',0));F(qx-1,qy-1,3,3,'#d9492f')}
- else if(G.st!=='idle'){
-  const col=G.st==='fight'&&G.ten>82?'#e05c3c':G.st==='fight'?'#8e998c':'#7d8a7f',
-   sag=G.st==='fight'?-(1-Math.min(1,G.ten/95))*3:-4;
-  AL(.8,()=>LN(rtx,rty,bx,by,col,sag));
-  if((G.st==='wait'||G.st==='done')&&G.bobY<2){F(bx-2,by-3,4,3,'#d9492f');F(bx-2,by,4,2,'#eceadc');F(bx-2,by+2,4,1,'#1b3840')}}
- for(const r of G.rip)AL(Math.max(0,r.a),()=>{F(bx-r.r,wl+4,r.r*2,1,'#4e7d84');F(bx-r.r*.6,wl+3,r.r*1.2,1,'#2f5a62')});
- if(G.flash>0)AL(G.flash*.45,()=>F(0,0,LW,LH,'#dfe7dd'));
- if(G.st==='fight'){
-  /* slimmer bars when the water is shallow, so the fish always has room above them */
-  const tight=LH-wl<40,h1=tight?5:7,h2=tight?3:4,bw2=LW-16,bx2=8,byy=LH-h1-(tight?2:4),py=byy-h2-(tight?2:4),top=py-1;
-  F(bx2-2,byy-1,bw2+4,h1+2,'#0a0e0c');F(bx2,byy,bw2,h1,'#1e2622');
-  const lo=bx2+bw2*BLO/100,hi=bx2+bw2*BHI/100;
-  F(lo,byy,hi-lo,h1,'#2d4a2c');F(lo,byy,1,h1,'#49764a');F(hi-1,byy,1,h1,'#49764a');
-  const m=bx2+bw2*clamp(0,100,G.ten)/100,out=G.ten>BHI||G.ten<BLO;
-  F(m-2,byy-2,4,h1+4,G.ten>90?'#ff6a44':out?'#e0b23a':'#9ede7a');
-  F(bx2-2,py-1,bw2+4,h2+2,'#0a0e0c');F(bx2,py,bw2,h2,'#1e2622');F(bx2,py,bw2*Math.max(0,G.prog)/100,h2,'#f0b43c');
-  /* the fish on the line, drawn last and kept clear of the bars */
-  const fh=7,fx=bx+Math.sin(T/9)*7,fy=Math.max(wl-3,Math.min(by+4+Math.sin(T/13)*2,top-fh-2));
-  if(G.surge>0)AL(.4,()=>F(fx-8,fy-3,17,fh+1,'#447f84'));
-  try{const sp=fishSprite(G.f,Math.floor(T/6)%2);if(sp)AL(.95,()=>x.drawImage(sp,Math.round((fx-7)*u),Math.round(fy*u),Math.round(14*u),Math.round(fh*u)))}
-  catch(e){AL(.85,()=>F(fx-4,fy,8,3,'#27505a'))}}
- const msg=G.st==='idle'?'Tap the water to cast':G.st==='cast'?'':G.st==='wait'?'Watch the bobber':
-  G.st==='bite'?'NOW':G.st==='fight'?(still.matches?'Reeling it in':'Hold to reel · let go to give line'):'Tap to cast again';
- if(msg){const fp=clamp(1,4,Math.round(W/340));tiny(x,msg.toUpperCase(),W/2,Math.round(2.5*u*Math.min(1,150/LW)),fp,G.st==='bite'?'#f0b43c':'#cfd3c6')}}
+ <h2 style="margin-top:16px">Your rod</h2>${d?rodRow(d,1):'<p class="dim">No rod. Build the dock and one comes with it.</p>'}
+ ${spare.length?`<h2 style="margin-top:16px">The rack <span class="dim" style="font:500 14px var(--ui)">${(S.rods||[]).length} of ${RODMAX}</span></h2>${spare.map(x=>rodRow(x,0)).join('')}`:''}
+ <p class="dim" style="margin-top:10px">Rods turn up on missions and on the bottom of the lot. Rarer ones get a wider bite window, more line and better luck, and every rod carries its own trick and up to three traits. A full rack scraps the worst spare.</p>`}
 
 /* ---------- the ash rig: runs on time, not on scrap ---------- */
 const ashRate=l=>l?6+6*l:0,ashCapH=l=>6+l;   /* $ASH an hour, and hours it can bank */
@@ -2781,7 +2869,7 @@ function readyShow(L,title){ALIST=L;show(`<h2>${title}</h2>${L.map((it,n)=>`<div
 let SEEN=new Set();try{SEEN=new Set(JSON.parse(localStorage.getItem('ashwake.seen')||'[]'))}catch(e){}
 const seenSave=()=>{try{localStorage.setItem('ashwake.seen',JSON.stringify([...SEEN].slice(-60)))}catch(e){}};
 let lastAct=Date.now(),hidAt=0,welcomed=false;['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},true));
-const busyNow=()=>$('dlg').open||(tab==='fish'&&FG.st!=='idle'&&FG.st!=='done')||(tab==='shelter'&&shSub==='casino'&&S.cas&&(S.cas.rounds||[]).some(r=>r.status==='live'));
+const busyNow=()=>$('dlg').open||(tab==='fish'&&DK.busy)||(tab==='shelter'&&shSub==='casino'&&S.cas&&(S.cas.rounds||[]).some(r=>r.status==='live'));
 function welcome(){if(!S||busyNow())return false;const L=readyList().filter(i=>!i.quiet&&!SEEN.has(i.k));L.forEach(i=>SEEN.add(i.k));seenSave();
  if(L.length)readyShow(L,'While you were away');return true}
 function alertTick(){if(!S)return;RL=readyList();alertBar();
@@ -2821,10 +2909,10 @@ function clock(){if(!S)return;if(!welcomed&&S.lv){welcomed='due';setTimeout(()=>
  if(tab==='fish'&&$('fcn')){const p=Math.floor(fishPool()),cap=fishCap();
   $('fcn').textContent='Casts '+p+' of '+cap;
   const n=$('fnx');if(n)n.textContent=p<cap?'One more in '+dur(fishNext())+'. The dock holds '+cap+'.':'The dock is full. Go and use them.';
-  const b=$('fcb');if(b)b.disabled=p<1||(FG.st!=='idle'&&FG.st!=='done')}
+  const b=$('fcb');if(b)b.disabled=p<1||DK.busy||!hasRod()}
  if(S.d.day!==day()){fresh();save();draw()}}
 function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
-function draw(){if(!S)return;draft=null;fresh();RL=readyList();alertBar();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').classList.add('hubbar');$('nav').firstElementChild.innerHTML=hubBar();
+function draw(){if(!S)return;draft=null;fresh();RL=readyList();alertBar();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);document.body.classList.toggle('fishing',tab==='fish'&&(S.sh.dock|0)>0);crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').classList.add('hubbar');$('nav').firstElementChild.innerHTML=hubBar();
  const M=$('main');if(tab==='home'){M.innerHTML=homeView();return}M.innerHTML=backBar()+(tab==='fish'||tab==='market'?campStrip():tab==='party'||tab==='people'||tab==='ranks'?peopleStrip():'')+V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
@@ -2913,8 +3001,8 @@ function obody(){if(!S)return'';
  ${board.length?board.map((b,i)=>`<div class="row"><div><h3>${i+1}. ${esc(b.name)}${b.id===me?' <span class="dim">you</span>':''}${b.id===O.leader?' <span class="dim">leads</span>':off.includes(b.id)?' <span class="dim">officer</span>':''}</h3><div class="facts"><span><b>${fmt(b.wk)}</b> this week</span><span><b>${fmt(b.all)}</b> all time</span></div></div><div class="act">${isLead()&&b.id!==me?`<button data-a="ooff:${b.id}">${off.includes(b.id)?'Demote':'Make officer'}</button><button data-a="olead:${b.id}">Hand over</button>`:''}</div></div>`).join(''):'<p class="dim">Nobody has paid in yet.</p>'}
  <p class="dim haul" style="margin-top:10px">Leaving does not give anything back.</p>
  <div class="act" style="margin-top:10px"><button data-a="oleave">Leave the outpost</button></div></section>`}
-const FKEY="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'-_";
-const FGLY=[11245,27566,14627,27502,31143,31140,14699,23533,29847,4714,23469,18727,24557,24573,11114,27556,11123,27565,14478,29842,23403,23402,23549,27499,23186,29351,31599,11415,25255,29391,23497,31118,14762,29330,10922,10958,2,9216,448,7];
+const FKEY="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.'-_!?:";
+const FGLY=[11245,27566,14627,27502,31143,31140,14699,23533,29847,4714,23469,18727,24557,24573,11114,27556,11123,27565,14478,29842,23403,23402,23549,27499,23186,29351,31599,11415,25255,29391,23497,31118,14762,29330,10922,10958,2,9216,448,7,9346,29314,1040];
 /* drawn in canvas pixels, not scene units, so a name stays small beside a survivor */
 function tiny(x,t,cx,cy,p,col){const w=(t.length*4-1)*p;let ox=Math.round(cx-w/2);
  x.fillStyle='#10140f';x.fillRect(ox-2,cy-2,w+4,5*p+4);x.fillStyle=col;
@@ -3092,14 +3180,11 @@ const A={
   S.ash=(S.ash|0)+got;S.mined=(S.mined|0)+got;
   S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-ashCapH(l)*36e5)+got/ashRate(l)*36e5);
   commit();toast('+'+got+' $ASH out of the rig.')},
- fcast(){fishCast()},
- fsell(){const r=FG.res;if(!r||!r.f)return;S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('fish',r.f,r.w,r.q,r.pay,'sell');
-  FG.res={lost:1,title:'Sold',sub:r.f[0]+' went for '+fmt(r.pay)+' scrap.'};fishReset();commit();drawFishPanel();
-  if($('dlg').open)$('dlg').close();toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
- fkeep(){const r=FG.res;if(!r||!r.f)return;flog('fish',r.f,r.w,r.q,0,'keep');
-  FG.res={lost:1,title:'Kept',sub:r.f[0]+', '+r.w+' kg, on the slab.'};fishReset();commit();drawFishPanel();
-  if($('dlg').open)$('dlg').close();toast(r.f[0]+' kept, '+r.w+' kg.')},
- fagain(){if($('dlg').open)$('dlg').close();fishCast()},
+ fcast(){DK.cast()},
+ fsell(quiet){const r=DK.res;if(!r||!r.f||r.done)return;S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('sold',r.f,r.w,r.q,r.pay,'sell');r.done='sold';commit();drawFishPanel();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
+ fkeep(){const r=DK.res;if(!r||!r.f||r.done)return;flog('kept',r.f,r.w,r.q,0,'keep');r.done='kept';commit();drawFishPanel();toast(r.f[0]+' kept, '+r.w+' kg.')},
+ rodon(i){if(!(S.rods||[]).some(d=>d.i===i)||DK.busy)return;S.rodOn=i;commit();toast('Now fishing with the '+rodName(rodOn())+'.')},
+ rodscrap(i){const d=(S.rods||[]).find(x=>x.i===i);if(!d||d.i===S.rodOn)return;const v=rodScrap(d);S.rods=S.rods.filter(x=>x!==d);S.scrap+=v;commit();toast('+'+fmt(v)+' scrap for the '+rodName(d)+'.')},
  shtab(k){shSub=k;draw();frame()},
  code(){codeAsk()},
  pmsg(id){const m=PC.find(x=>x.id===id);if(!m||!m.by||m.by===me)return;
@@ -3337,7 +3422,7 @@ bkcopy(){const el=$('bkcode');if(!el)return;el.select();
  buy2(k){const c=COSM[k];if(!c||(S.cos&&S.cos[k])||S.scrap<c[2])return;S.scrap-=c[2];S.cos=S.cos||{};S.cos[k]=1;commit();toast(c[0]+' is up at camp.')},
  rig(){const p=pool();if(!p)return;S.scrap+=p;S.rigT=now();commit()},
  sh(k){const c=shCost(k);if(S.sh[k]>=MAXU||S.scrap<c)return;if(k==='rig'||k==='stash'){S.scrap+=pool();S.rigT=now()}S.scrap-=c;S.sh[k]++;
-  if(k==='dock'&&S.sh.dock===1){S.rod=0;S.fcast=fishCap();S.fcT=now();toast('The dock is up, and there is a bent aerial leaning on it. Fishing is open.')}
+  if(k==='dock'&&S.sh.dock===1){if(!(S.rods||[]).length){S.rods=[{i:uid(),b:'aerial',r:0,t:[]}];S.rodOn=S.rods[0].i}S.fcast=fishCap();S.fcT=now();toast('The dock is up, and there is a bent aerial leaning on it. Fishing is open.')}
   if(k==='pen'&&S.sh.pen===1)toast('The pen is up. Two animals in, one out.');
   if(k==='farm'&&S.sh.farm===1){FARM.tick();toast('The garden is dug. Six ashcorn and three beet seeds to start.')}
   if(k==='mine'&&S.sh.mine===1){S.mineT=now();toast('The rig is turning. It fills on its own from here.')}
@@ -3587,7 +3672,7 @@ function frame(){if(tab==='shelter'&&shSub==='rig'&&S){X.clearRect(0,0,LO.width,
  if(tab==='shelter'&&shSub==='pen'&&S){X.clearRect(0,0,LO.width,LO.height);penScene(CX,C.width,C.height);pframe();return}
  if(tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0){X.clearRect(0,0,LO.width,LO.height);FARM.draw(performance.now());return}
  if(tab==='shelter'&&shSub==='casino'&&S&&CAS.invited()){X.clearRect(0,0,LO.width,LO.height);CAS.scene(CX,C.width,C.height);pframe();return}
- if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);fishScene(CX,C.width,C.height);pframe();return}
+ if(tab==='fish'&&S&&(S.sh.dock|0)>0){X.clearRect(0,0,LO.width,LO.height);DK.draw(CX,C.width,C.height);pframe();return}
  if(tab==='party'&&S&&P){X.clearRect(0,0,LO.width,LO.height);partyScene();return}
  if(tab==='guild'&&S&&S.op&&O){X.clearRect(0,0,LO.width,LO.height);
   if(oView==='road'&&ORun)opRoad(CX,C.width,C.height);else opScene(CX,C.width,C.height);
@@ -3640,22 +3725,17 @@ const ro=new ResizeObserver(size);ro.observe(C);
 let last=0,flast=0;const loop=t=>{
  if(tab==='shelter'&&shSub==='casino'&&S){try{CAS.raf(t)}catch(e){console.warn('ledger',e)}}else CAS.away();
  if(tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0){try{FARM.raf(t)}catch(e){console.warn('garden',e)}}
- if(tab==='fish'&&S&&(S.sh.dock|0)>0){const dt=Math.min(.05,(t-flast)/1000||0);flast=t;try{fishStep(dt)}catch(e){console.warn('fish',e)}
-  if(t-last>33){last=t;tick++;frame()}}
+ if(tab==='fish'&&S&&(S.sh.dock|0)>0){const dt=Math.min(.05,(t-flast)/1000||0);flast=t;try{DK.step(dt)}catch(e){console.warn('fish',e)}
+  if(t-last>15){last=t;tick++;frame()}}
  else if(tab==='shelter'&&(shSub==='rig'||shSub==='pen'||shSub==='casino')&&S){flast=t;if(t-last>50){last=t;tick++;frame();
    const n=$('ashnum');if(n){const p=ashPool();n.textContent=p.toFixed(3);const bb=$('ashbar');if(bb)bb.style.width=Math.min(100,p/ashFull()*100)+'%'}}}
  else{flast=t;if(t-last>80&&!still.matches){last=t;tick++;frame()}}
  requestAnimationFrame(loop)};requestAnimationFrame(loop);
-C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0)||$('dlg').open)return;e.preventDefault();
- const G=FG;if(G.st==='idle'||G.st==='done')fishCast();
- else if(G.st==='wait'){G.since.sp++;fishEnd('Spooked','You struck at nothing and it went.','')}
- else if(G.st==='bite')fishHook();
- else if(G.st==='fight')G.hold=true});
+C.addEventListener('pointerdown',e=>{if(tab!=='fish'||!S||!(S.sh.dock|0)||$('dlg').open)return;e.preventDefault();DK.tap();if(!DK.busy)return;const b=$('fcb');if(b)b.disabled=true});
 C.addEventListener('contextmenu',e=>{if(tab==='fish')e.preventDefault()});
 const inFarm=()=>tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0&&!$('dlg').open;
 C.addEventListener('pointerdown',e=>{if(inFarm()){e.preventDefault();FARM.pd(e)}});C.addEventListener('pointermove',e=>{if(inFarm())FARM.pm(e)});
 C.addEventListener('pointerup',e=>{if(inFarm())FARM.pu(e)});C.addEventListener('pointercancel',e=>{if(inFarm())FARM.pu(e)});C.addEventListener('pointerleave',()=>FARM.leave());
-addEventListener('pointerup',()=>{FG.hold=false});addEventListener('pointercancel',()=>{FG.hold=false});
 setInterval(()=>{clock();if(still.matches)frame()},1000);
 
 /* ---------- boot ---------- */
