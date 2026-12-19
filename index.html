@@ -196,7 +196,7 @@ body.farming #scene,body.fishing #scene{touch-action:none;cursor:pointer;-webkit
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b59 · 19 Dec 11:20</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b60 · 19 Dec 12:10</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -655,7 +655,7 @@ const SH={rig:['Salvage rig','Makes scrap all the time, even while you are gone'
  stash:['Stash room','More room for gear, and the rig holds more hours',l=>(20+l*6)+' slots, '+(4+Math.round(l*1.2))+'h of storage',80],
  tower:['Radio tower','Better routes make missions shorter',l=>Math.round((1-Math.pow(.978,l))*100)+'% faster',120],
  bay:['Med bay','Injuries heal faster',l=>'heal '+Math.round((1-1/(1+l*.4))*100)+'% faster',70],
- shop:['Workshop','Raises the upgrade cap on gear, and cuts the cost',l=>'+'+(5+(l>>1))+' max, '+Math.round((1-Math.pow(.97,l))*100)+'% cheaper',150],
+ shop:['Workshop','Raises the upgrade cap on gear, and cuts the cost',l=>'+'+(8+l)+' max, '+Math.round((1-Math.pow(.97,l))*100)+'% cheaper',150],
  beacon:['Signal beacon','Sweeps the band for the good stuff. Better loot everywhere',l=>'+'+(l*.4).toFixed(1)+'% rare odds',200],
  wall:['Barricades','Fewer losses when raiders come, and better odds of driving them off',l=>'+'+(l*9)+' defence',130],
 
@@ -1298,7 +1298,7 @@ const TIP={
  upgr:"Upgrading grows what a piece is good at by 4% a level, and wears its penalty down a quarter as fast. A penalty never falls below half of what it started at.",
  spd:"Speed changes how long missions take: 2% quicker for each pip above three, 2% slower for each pip below.",
  rng:"Range changes how long injuries last: 12% shorter for each pip above three, 12% longer for each pip below.",
- upg:"Each upgrade adds 10% of the item's power and costs more than the last. The limit starts at +5 and rises with the workshop, up to +17.",
+ upg:"Each upgrade adds 6% of the item's power and costs about 18% more than the last. The limit starts at +8 and rises with the workshop, up to +33.",
  chores:"Finish all three in one day to open a crate: scrap, and one item that is Rare or better.",
  exp:"Everyone rolls their own result from this chance. If yours goes badly you still get 40% of the XP, 35% of the scrap and one fewer find. Nobody gets hurt on expeditions.",
  crew:"Crew are snapshots of friends you added by code. A crew trip is yours alone: your survivor cannot run a solo mission until it is back, and each extra crew member improves the odds.",
@@ -1310,10 +1310,10 @@ const TIP={
  stash:"How many items your stash holds, and how many hours of scrap the salvage rig can store before it stops filling.",
  beacon:"Nudges every loot roll toward better rarities by this much, and raises Legendary odds by 2% of their value per level.",
  wall:"While you are out for half an hour or more, raiders may hit the camp. If your defence beats their attack you keep everything and loot them. If not, they take up to half the scrap sitting uncollected in the salvage rig. Defence comes from barricades, your power and your pet.",
- shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
+ shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b59 · 19 Dec 11:20';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b60 · 19 Dec 12:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1327,13 +1327,13 @@ const runCap=()=>OPL('truck')?6:4;
 const runHours=i=>GRUN[i][1]*(OPL('truck')&&OFuel>=Math.ceil(GRUN[i][1]*(1-OPL('truck')*.04))?(1-OPL('truck')*.04):1);
 const KEY='ashwake.save';
 const uid=()=>Math.random().toString(36).slice(2,10);
-const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.1)*(1+mod(it))*stPow(it))):0;
+const mk=(b,r,l,p=0,sf=0)=>({i:uid(),b,r,l,u:0,p,s:sf,g6:1}),base=it=>Math.round((3+it.l*1.6)*RAR[it.r][2]),mod=it=>PRE[it.p||0][1]+SUF[it.s||0][1],pow=it=>it?Math.max(1,Math.round(base(it)*(1+it.u*.06)*(1+mod(it))*stPow(it))):0;
 const nm=it=>(PRE[it.p||0][0]?PRE[it.p||0][0]+' ':'')+(it.r===5&&LEG[it.b]?LEG[it.b]:IT[it.b][0])+(SUF[it.s||0][0]?' '+SUF[it.s||0][0]:'')+(it.u?' +'+it.u:'');
 const need=l=>Math.round(45*Math.pow(l,1.72));
 const hurt=()=>S.hurt>now();
 const power=h=>Math.round((6+h.lv*3+handPow(h.eq||{})+armPow(h.eq||{})+pow((h.eq||{}).g))*(h.cls==='enf'?1.08:1)*(1+(h.lg||0)*.1)*(1+(h===S?PB('pow'):0)));
 const myPow=()=>Math.round(power(S)*(hurt()?.85:1)),healCost=()=>Math.max(5,Math.round((S.hurt-now())/6e4*(2+S.lv*.6)));
-const chance=(p,n)=>clamp(.08,.97,.75*Math.pow(p/n,1.3)+(S&&S.cls==='ghost'?.06:0)+(S&&S.eq?gearCh():0));
+const chance=(p,n)=>clamp(.06,.95,.62*Math.pow(p/n,1.3)+(S&&S.cls==='ghost'?.06:0)+(S&&S.eq?gearCh():0));
 const week=()=>Math.floor(now()/6048e5);
 const cosPool=(lo,hi)=>[...Object.keys(HAT).filter(k=>HAT[k][1]>=lo&&HAT[k][1]<=hi&&!S.hats.includes(k)&&!FHAT[k]).map(k=>['hat',k]),
  ...Object.keys(COSM).filter(k=>!(S.cos&&S.cos[k])&&(lo>=4?COSM[k][2]>=10000:COSM[k][2]<10000)).map(k=>['cos',k])];
@@ -1342,7 +1342,7 @@ const crCan=k=>{const c=CRATE[k];if(!c||!crLeft(k))return 0;if(c.ash&&!cosPool(c
 const crRoll=o=>{let v=Math.random();for(let i=0;i<6;i++){v-=o[i];if(v<0)return i}return 0};
 const crLoot=q=>q>=5?loot(Math.random,S.lv,0,4,5,1):loot(Math.random,S.lv,0,q,q,0);
 const slots=()=>20+S.sh.stash*6,rate=()=>S.sh.rig?8+S.sh.rig*9:8,capH=()=>4+Math.round(S.sh.stash*1.2);
-const capU=()=>5+(S.sh.shop>>1),veh=k=>!!(S.v&&S.v[k]),legacy=()=>1+(S.lg||0)*.1;
+const capU=()=>8+(S.sh.shop|0),veh=k=>!!(S.v&&S.v[k]),legacy=()=>1+(S.lg||0)*.1;
 const petSlots=()=>Math.min(3,1+((S&&S.lg)|0));
 const withMe=()=>S?[S.pet,...(S.pf||[])].filter((i,n,a)=>i&&a.indexOf(i)===n).map(i=>(S.pets||[]).find(p=>p.i===i)).filter(Boolean):[];
 const isWith=i=>!!(S&&i&&(S.pet===i||(S.pf||[]).includes(i)));
@@ -1352,7 +1352,7 @@ const PB=k=>{const L=withMe();if(!L.length)return 0;
  let v=0;for(const P of L)v+=petBonus(P,k);return k==='heal'?(v?1+v:0):v};
 const defence=()=>Math.round(S.sh.wall*9+power(S)*.12+withMe().reduce((a,P)=>a+8+P.r*6,0));
 const pool=()=>Math.floor(Math.min(capH(),(now()-S.rigT)/36e5)*rate());
-const scrapVal=it=>Math.round((3+pow(it)*.8)*(1+S.sh.press*.04)),upCost=it=>Math.round((10+pow(it)*(1.2+it.u*.9))*(S.cls==='mech'?.7:1)*Math.pow(.97,S.sh.shop)*(1-OPL('mech')*.01)),shCost=k=>Math.round(SH[k][3]*Math.pow(1.62,S.sh[k]));
+const scrapVal=it=>Math.round((3+pow(it)*.8)*(1+S.sh.press*.04)),upCost=it=>Math.round((10+pow(it)*1.1*Math.pow(1.18,it.u|0))*(S.cls==='mech'?.7:1)*Math.pow(.97,S.sh.shop)*(1-OPL('mech')*.01)),shCost=k=>Math.round(SH[k][3]*Math.pow(1.62,S.sh[k]));
 const legZ=z=>{const r=ZREG[z]|0;return r===0?(z===8?.004:0):r===1?.008:r===2?.013:z===20||z===29?.03:.02},lbon=()=>S.sh.beacon*.004+(S.cls==='sig'?.03:0)+PB('luck')+OPL('sig')*.004+gearSig(),legOdds=z=>legZ(z)*(1+lbon()*5);
 function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefined)leg=legOdds(topZ());
  let q=v<.03?4:v<.09?3:v<.24?2:v<.56?1:0;q=Math.min(cap+(S.cls==='sig'?1:0),4,Math.max(q,Math.min(min,cap,4)));
@@ -1364,7 +1364,8 @@ function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefin
 const dLim=()=>S.sh.tower>=5?2:1;
 const daily=()=>{const lv=S.lv,q=Math.max(1,Math.round(Math.pow(lv,1.9)));return{name:OPS[Math.abs(hash(day()))%OPS.length],min:10,need:Math.round(9+lv*11),xp:60+q*9,scrap:40+Math.round(q*2.4),z:Math.abs(hash(day()+'z'))%Z.length}};
 const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upgrade any gear once',1]];
-function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.sh.farm==null)S.sh.farm=0;if(S.sh.pen==null)S.sh.pen=0;if(S.pen===undefined)S.pen=null;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
+const up6=it=>{if(it&&!it.g6){it.u=Math.round((it.u|0)*10/6);it.g6=1}};
+function fresh(){S.bag.forEach(up6);EQK.forEach(k=>up6(S.eq[k]));if(S.best)up6(S.best);if(S.sh.dock==null)S.sh.dock=0;if(S.sh.farm==null)S.sh.farm=0;if(S.sh.pen==null)S.sh.pen=0;if(S.pen===undefined)S.pen=null;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
  (S.pets||[]).forEach(p=>{if(p.xp==null)p.xp=0});
  gear2(S);
  if(S.dg&&(!dgDef(S.dg.k)||!S.dg.bank||!Array.isArray(S.dg.bank.items)))S.dg=null;
@@ -1390,7 +1391,7 @@ const good=s=>{if(!s||!s.cid||!CLS[s.cls]||!s.look)return null;s=JSON.parse(JSON
 function adopt(c){S=good(c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}fresh();draw()}
 const num=(v,m)=>Number.isFinite(v)?clamp(0,m,Math.floor(v)):0;
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
-function cleanItem(i){return i&&own(IT,i.b)?{b:i.b,r:num(i.r,5),l:num(i.l,9999),u:num(i.u,30),p:num(i.p,PRE.length-1),s:num(i.s,SUF.length-1)}:null}
+function cleanItem(i){return i&&own(IT,i.b)?{b:i.b,r:num(i.r,5),l:num(i.l,9999),u:num(i.u,40),p:num(i.p,PRE.length-1),s:num(i.s,SUF.length-1),...(i.g6?{g6:1}:{})}:null}
 function clean(id,d){if(!d||!own(CLS,d.cls)||!d.look)return null;const L=d.look,eq=d.eq||{};
  return{id,name:String(d.name||'Nameless').slice(0,16),cls:d.cls,lv:num(d.lv,999),pow:num(d.pow,99999),runs:num(d.runs,1e6),best:cleanItem(d.best),z:Number.isInteger(d.z)&&(d.z<Z.length||d.z===DQ)?d.z:-1,lg:num(d.lg,999),pet:d.pet&&own(PETS,d.pet.k)?{i:'o',k:d.pet.k,r:num(d.pet.r,5),c:num(d.pet.c,2),n:num(d.pet.n,17),xp:Math.max(0,Math.floor(num(d.pet.xp,1e9))||0),...(cvOk(d.pet.cv)?{cv:d.pet.cv.slice(0,4)}:{})}:null,hat:own(HAT,d.hat)?d.hat:'',ct:num(d.ct,36),ht:num(d.ht,12),wn:num(d.wn,1e6),rg:num(d.rg,4),end:num(d.end,9e15),
  look:{sex:L.sex==='f'?'f':L.sex==='y'?'y':'m',skin:num(L.skin,4),hair:num(L.hair,7),coat:num(L.coat,7),style:own(STY,L.style)?L.style:'messy',face:own(FACE,L.face)?L.face:'none'},eq:{w:cleanItem(eq.w),a:cleanItem(eq.a),g:cleanItem(eq.g)}}}
@@ -2233,6 +2234,11 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b60','Upgrades go further, missions bite back',[
+  'Each upgrade now adds 6% power instead of 10%, and every step costs about 18% more than the one before. The first few stay cheap; the last ones on good gear are a real scrap sink.',
+  'The upgrade cap is now 8 plus your workshop level, up to 33. Old upgrades past that still count; you just cannot go higher until the workshop catches up.',
+  'Nothing you already upgraded lost power: old upgrades were converted, so a +10 piece is now about +17.',
+  'Missions fail more often. The right place for your level now sits around 80% success, so protection, gear and backup matter again.']],
  ['b59','Christmas drops',[
   'Until 2 January, any mission or dungeon can drop something festive. It is rare, and the harder the region, the better the odds.',
   'Eight festive hats: the pom-pom beanie, elf cap, reindeer headband, Santa hat, candy-cane crown, star topper, and two legendaries, the Krampus horns and the North Star halo. The star, the horns and the halo glow, and the halo leaves sparkles behind you as you walk.',
@@ -3739,7 +3745,7 @@ veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v
    <div class="act"><button data-a="close">Close</button></div>`)},
  async psend(id,ii){const it=S.bag.find(x=>x.i===ii),m=PM.find(x=>x.id===id);if(!it||!m||!db)return;
   S.bag=S.bag.filter(x=>x!==it);commit();$('dlg').close();
-  try{await db.doc('parties/'+S.party+'/trades/'+uid()).set({from:me,fromName:S.name,to:id,toName:m.name||'',item:{b:it.b,r:it.r,l:it.l,u:it.u,p:it.p||0,s:it.s||0},t:now()});toast(nm(it)+' is on its way.')}
+  try{await db.doc('parties/'+S.party+'/trades/'+uid()).set({from:me,fromName:S.name,to:id,toName:m.name||'',item:{b:it.b,r:it.r,l:it.l,u:it.u,p:it.p||0,s:it.s||0,...(it.g6?{g6:1}:{})},t:now()});toast(nm(it)+' is on its way.')}
   catch{S.bag.push(it);commit();toast('Could not send that.')}},
  async ptake(tid){const t=PT.find(x=>x.id===tid),c=cleanItem(t&&t.item);if(!t||!c||!db||TAKING.has(tid))return;if(S.bag.length>=slots())return toast('Your stash is full.');
   /* claim the parcel first: only whoever actually removes it from the post gets the item */
