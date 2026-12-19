@@ -345,16 +345,22 @@ const IT={
  snowboots:['Snow boots','f',0,0,'3,3,5,6,b;2,3,7,2,p'],
  blades:['Rollerblades','f',0,0,'2,5,8,3,k;3,8,1,1,o;6,8,1,1,o;9,8,1,1,o'],
  radpills:['Rad pill tin','g',0,0,'3,4,6,5,r;3,4,6,1,p'],
+ candy:['Candy-cane club','w',5,9,'5,2,2,9,r;6,1,3,2,r;8,2,1,2,r'],
+ sweater:['Ugly sweater','a',0,0,'2,1,8,10,r;3,4,6,1,p'],
+ present:['Wrapped present','g',0,0,'3,3,6,6,r;5,3,2,6,y'],
 };
-const WS={crowbar:[3,3,3],baton:[2,5,2],wrench:[4,3,2],cleaver:[4,4,1],bat:[5,2,2],sign:[3,2,4],axe:[5,3,1],machete:[3,4,2],pan:[3,5,1],pistol:[2,3,4],sawn:[5,1,3],nailgun:[1,5,3],rifle:[3,1,5],xbow:[4,1,4],saw:[5,2,2],
+/* Christmas: festive pieces only drop while the event is on, never from ordinary loot */
+const FEST={candy:1,sweater:1,present:1},FHAT={pompom:1,elf:1,rudolph:1,santa:1,ccrown:1,startop:1,krampus:1,nstar:1};
+function xmasOn(){const d=new Date(),m=d.getMonth(),day=d.getDate();return(m===11&&day>=19)||(m===0&&day<=2)}
+const WS={candy:[3,4,2],crowbar:[3,3,3],baton:[2,5,2],wrench:[4,3,2],cleaver:[4,4,1],bat:[5,2,2],sign:[3,2,4],axe:[5,3,1],machete:[3,4,2],pan:[3,5,1],pistol:[2,3,4],sawn:[5,1,3],nailgun:[1,5,3],rifle:[3,1,5],xbow:[4,1,4],saw:[5,2,2],
  greatsword:[5,2,3],sledge:[5,1,1],pick:[4,2,2],lance:[3,2,5],pump:[5,2,2],cbow:[4,2,5],harpoon:[4,1,4],flamer:[5,3,1],rail:[4,2,5],knife:[2,5,1],shiv:[2,5,1],hatchet:[3,4,1],revolver:[3,3,3],flaregun:[2,3,3],tknives:[2,4,3]};
 /* armour: plate, weight, cover · gadget: signal, haul, care */
-const AS={hoodie:[1,1,2],haz:[2,2,4],biker:[3,3,3],pads:[4,3,3],vest:[4,4,5],tire:[5,5,4],parka:[2,3,3],lead:[4,5,3],kevlar:[5,3,4],
+const AS={sweater:[1,1,2],hoodie:[1,1,2],haz:[2,2,4],biker:[3,3,3],pads:[4,3,3],vest:[4,4,5],tire:[5,5,4],parka:[2,3,3],lead:[4,5,3],kevlar:[5,3,4],
  binlid:[2,2,3],cardoor:[3,4,4],riotshield:[4,3,5],flare:[1,1,1],lantern:[1,2,1],
  hardhat:[2,2,2],hockey:[2,1,2],moto:[3,3,3],riothelm:[4,3,4],welder:[3,3,2],trapper:[1,1,3],mask:[1,2,3],diving:[4,5,3],goggles:[1,1,2],hood:[1,1,3],
  cargo:[1,1,2],shins:[2,2,2],chaps:[3,3,2],greaves:[4,4,3],hazpants:[2,2,3],snowpants:[2,3,3],
  sandals:[1,1,1],sneakers:[1,1,2],steeltoe:[3,3,2],rubber:[2,2,2],waders:[2,4,3],snowboots:[2,3,3],blades:[1,1,1]};
-const GS={geiger:[5,2,1],walkie:[4,3,1],drone:[3,5,1],lamp:[2,4,2],flask:[2,3,4],radpills:[1,2,4]};
+const GS={present:[2,3,2],geiger:[5,2,1],walkie:[4,3,1],drone:[3,5,1],lamp:[2,4,2],flask:[2,3,4],radpills:[1,2,4]};
 const stOf=it=>!it?null:Object.hasOwn(WS,it.b)?['w',WS[it.b]]:Object.hasOwn(AS,it.b)?['a',AS[it.b]]:Object.hasOwn(GS,it.b)?['g',GS[it.b]]:null;
 /* upgrading grows what the piece is good at, and wears the penalty down a quarter as fast, never past half */
 const dev=(v,u,hi)=>{const d=v-3;return d*(((hi?d>0:d<0))?1+(u|0)*.04:Math.max(.5,1-(u|0)*.01))};
@@ -397,7 +403,7 @@ function setsOn(eq){eq=eq||{};const have=new Set(EQK.map(k=>eq[k]&&eq[k].b).filt
  for(const[k,[,ps]]of Object.entries(SETS)){const n=ps.filter(b=>have.has(b)).length;if(n>=2)o[k]=n}return o}
 function protAll(eq){eq=eq||{};const t=[0,0,0];EQK.forEach(k=>{const p=protOf(eq[k]);t[0]+=p[0];t[1]+=p[1];t[2]+=p[2]});
  const st=setsOn(eq);if(st.haz>=2)t[2]+=15;if(st.haz>=4){t[2]+=25;t[0]+=20}if(st.arctic>=2)t[1]+=15;if(st.arctic>=4)t[1]+=35;
- if(eq.a&&eq.a.b==='parka'&&eq.a.r===5)t[1]+=100;return t}
+ if(eq.a&&eq.a.b==='parka'&&eq.a.r===5)t[1]+=100;if(eq.a&&eq.a.b==='sweater'&&eq.a.r===5)t[1]+=10;return t}
 const legOn=(eq,b)=>EQK.some(k=>eq&&eq[k]&&eq[k].b===b&&eq[k].r===5);
 /* hands as power: a two-hander counts 30% more; the off hand counts by what it is */
 function handPow(eq){const w=eq.w,o=eq.o;if(isTwo(w))return pow(w)*1.3;
@@ -411,7 +417,7 @@ function gear2(h){h.eq=h.eq||{};if(h.eq.g&&h.eq.g.b==='mask'){if(!h.eq.h)h.eq.h=
  if(h.eq.o&&!own(IT,h.eq.o.b))delete h.eq.o;
  if(h.v&&h.v.g2)return;h.v=h.v||{};h.v.g2=1;const l=Math.max(1,(h.lv|0)-2);
  if(!h.eq.h)h.eq.h=mk(STARTH[h.cls]||'hardhat',0,l);if(!h.eq.l)h.eq.l=mk('cargo',0,l);if(!h.eq.f)h.eq.f=mk('sneakers',0,l)}
-const LEG={pan:'Last Breakfast',sign:'Full Stop',bat:'Seventh Inning',axe:'Break Glass',saw:'Quiet Neighbor',pistol:'Plan B',rifle:'Long Goodbye',haz:'Glow Season',vest:'Nobody Moves',pads:'Friday Night',mask:'Last Clean Air',drone:'Little Vulture',walkie:'Is Anyone There',machete:'Garden Work',xbow:'Hush',greatsword:'Curb Appeal',knife:'Twin Sisters',blades:'Rush Hour',parka:'Snow Day',riotshield:'Lights Out',sledge:'Last Word',rail:'Overdue',flamer:'Housewarming',diving:'Deep End',lead:'Background Count',kevlar:'Second Skin',pump:'House Call'};
+const LEG={candy:'Sugar Rush',sweater:'Grandma Knows Best',present:'Do Not Open Until',pan:'Last Breakfast',sign:'Full Stop',bat:'Seventh Inning',axe:'Break Glass',saw:'Quiet Neighbor',pistol:'Plan B',rifle:'Long Goodbye',haz:'Glow Season',vest:'Nobody Moves',pads:'Friday Night',mask:'Last Clean Air',drone:'Little Vulture',walkie:'Is Anyone There',machete:'Garden Work',xbow:'Hush',greatsword:'Curb Appeal',knife:'Twin Sisters',blades:'Rush Hour',parka:'Snow Day',riotshield:'Lights Out',sledge:'Last Word',rail:'Overdue',flamer:'Housewarming',diving:'Deep End',lead:'Background Count',kevlar:'Second Skin',pump:'House Call'};
 const COL={m:'#a5aeaa',d:'#5d6664',w:'#805a3b',r:'#b8432f',k:'#2c3030',y:'#c2a03e',g:'#6d8358',b:'#4d687c',s:'#564638',p:'#d0cbb6',o:'#c86b2d',f:'#f7e6a0'};
 const SLOT={w:'Main hand',o:'Off hand',h:'Head',a:'Chest',l:'Legs',f:'Feet',g:'Gadget'};
 /* name, minutes, level, power needed, xp, scrap, items, palette[sky top, sky low, far, mid, near, ground], blurb */
@@ -579,7 +585,7 @@ function dgResolve(){const D=S.dg;if(!D||now()<D.end)return;const d=dgDef(D.k),g
  if(!ok){const lost=Math.floor(D.bank.scrap/2);D.bank.scrap-=lost;S.hurt=now()+clamp(5,60,g.ms/6e4*.35*(D.pm||1))*gearInj()/(S.cls==='med'?3:1)*6e4;
   dgPay(D);const msg=`<h2>${d.n}: stage ${D.st} went wrong</h2><p>You got out, hurt.${lost?' You dropped '+fmt(lost)+' scrap on the way.':''}</p>${dgBankHTML(D)}<div class="act"><button class="go" data-a="close">Patch up</button></div>`;S.dg=null;commit();show(msg);return}
  const q=Math.min(g.cap,Math.max(0,g.cap-2+Math.floor(Math.random()*3))),it=loot(Math.random,Math.max(S.lv,d.lv),.01*D.st,q,q,q>=5?1:0);
- D.bank.scrap+=g.scrap;D.bank.items.push(it);if(D.st===DSTAGES){const q2=Math.min(5,g.cap+(Math.random()<.25?1:0));D.bank.items.push(loot(Math.random,Math.max(S.lv,d.lv),.05,q2,q2,q2>=5?1:0))}
+ D.bank.scrap+=g.scrap;D.bank.items.push(it);if(xmasOn()&&Math.random()<.05){const fr=festRoll(g.cap,Math.max(S.lv,d.lv));if(fr.item)D.bank.items.push(fr.item);else if(fr.hat&&!S.hats.includes(fr.hat)){S.hats.push(fr.hat);toast('Festive find: '+HAT[fr.hat][0])}}if(D.st===DSTAGES){const q2=Math.min(5,g.cap+(Math.random()<.25?1:0));D.bank.items.push(loot(Math.random,Math.max(S.lv,d.lv),.05,q2,q2,q2>=5?1:0))}
  D.cleared=D.st;commit();dgShow()}
 function dgBankHTML(D){return`<div class="facts"><span><b>${fmt(D.bank.scrap)}</b> scrap</span>${D.bank.items.map(it=>`<span style="color:${RAR[it.r][1]}">${RAR[it.r][0]} ${esc(nm(it))}</span>`).join('')}</div>`}
 function dgPay(D){S.scrap+=D.bank.scrap;S.d.scr=(S.d.scr|0)+D.bank.scrap;for(const it of D.bank.items){if(!S.best||pow(it)>pow(S.best))S.best={...it};if(S.bag.length<slots())S.bag.push(it);else S.scrap+=scrapVal(it)}}
@@ -645,7 +651,15 @@ const HAT={
  antlers:['Antlers',4,'4,-1,8,2,#5b4a33;3,-6,1,5,#9a8a6a;2,-7,1,2,#9a8a6a;0,-5,2,1,#9a8a6a;12,-6,1,5,#9a8a6a;13,-7,1,2,#9a8a6a;14,-5,2,1,#9a8a6a'],
  forks:['Crown of forks',4,'4,-2,8,2,#8a9088;4,-6,1,4,#a5aeaa;7,-6,1,4,#a5aeaa;10,-6,1,4,#a5aeaa;3,-6,1,2,#a5aeaa;11,-6,1,2,#a5aeaa'],
  nest:['Pigeon nest',5,'3,-3,10,3,#6b5536;4,-5,8,2,#7d6540;6,-6,3,2,#9aa09c;8,-6,1,1,#c43a2a;5,-5,1,1,#8a8f8b'],
- halo:['Halo of bottle caps',5,'3,-6,10,1,#c2a03e;3,-7,2,2,#d9492f;6,-7,2,2,#4d687c;9,-7,2,2,#a7c47e;11,-6,2,2,#c2a03e']};
+ halo:['Halo of bottle caps',5,'3,-6,10,1,#c2a03e;3,-7,2,2,#d9492f;6,-7,2,2,#4d687c;9,-7,2,2,#a7c47e;11,-6,2,2,#c2a03e'],
+ pompom:['Pom-pom beanie',1,'4,-4,7,4,#c83a30;4,-1,7,1,#ece8d8;5,-3,1,1,#ece8d8;8,-3,1,1,#ece8d8;6,-6,3,2,#ece8d8'],
+ elf:['Elf cap',2,'4,-3,8,3,#3a8c4a;3,-1,10,1,#c83a30;8,-5,4,2,#3a8c4a;11,-6,3,2,#3a8c4a;14,-6,2,2,#e8c020'],
+ rudolph:['Reindeer headband',2,'4,-1,8,1,#6a4a2c;4,-5,1,4,#a07a48;3,-6,1,1,#a07a48;5,-6,1,1,#a07a48;11,-5,1,4,#a07a48;10,-6,1,1,#a07a48;12,-6,1,1,#a07a48;7,-2,2,1,#e83c3c'],
+ santa:['Santa hat',3,'4,-3,8,3,#c83a30;3,-1,10,2,#ece8d8;9,-5,4,2,#c83a30;12,-4,2,2,#c83a30;13,-3,2,2,#ece8d8'],
+ ccrown:['Candy-cane crown',4,'4,-2,8,2,#ece8d8;4,-1,8,1,#e83c3c;4,-5,1,3,#e83c3c;5,-6,1,1,#e83c3c;7,-5,1,3,#ece8d8;8,-6,1,1,#e83c3c;10,-5,1,3,#e83c3c;11,-6,1,1,#ece8d8'],
+ startop:['Star topper',4,'7,-6,2,6,#e8c020;5,-4,6,2,#e8c020;6,-2,1,1,#e8c020;9,-2,1,1,#e8c020;7,-7,2,1,#fff6c8'],
+ krampus:['Krampus horns',5,'3,-2,2,2,#1c1a24;2,-4,2,2,#1c1a24;1,-6,2,2,#2c2a34;2,-7,1,1,#e83c3c;11,-2,2,2,#1c1a24;12,-4,2,2,#1c1a24;13,-6,2,2,#2c2a34;13,-7,1,1,#e83c3c'],
+ nstar:['North Star halo',5,'3,-5,10,1,#fff6c8;2,-4,1,1,#fff6c8;13,-4,1,1,#fff6c8;7,-7,2,2,#ffe680']};
 const SKIN=['#f4c69c','#d89a5c','#a8683a','#74401e','#4a2812'],HAIR=['#1c1820','#5a3418','#a0622a','#e8c060','#c8442c','#b8bcc8','#3aa89c','#9a50c0'],COAT=['#6c8428','#b04a1c','#5c50d8','#c8a020','#9c4cc4','#40404e','#d43c3c','#8c90a0'];
 const STY={buzz:['Buzz',[[5,1,6,2]]],messy:['Messy',[[4,0,7,3],[4,3,1,2],[10,-1,2,2],[6,-1,2,1]]],hawk:['Mohawk',[[6,-2,3,4],[5,-1,1,3]]],bob:['Bob',[[4,0,7,3],[3,2,2,6]]],long:['Long',[[4,0,7,3],[3,2,2,10]]],pony:['Ponytail',[[4,0,7,3],[2,1,2,2],[1,3,2,6]]],bun:['Bun',[[4,0,7,3],[3,-2,3,3]]],bald:['Bald',[]]};
 const FACE={none:'Clean',stub:'Stubble',beard:'Beard',scar:'Scar',paint:'War paint',glass:'Glasses',glam:'Glam',doll:'Doll'};
@@ -717,7 +731,7 @@ function heroR(h,f,walk){
  const part=(ox,oy,rows,col,o={})=>{const sh=o.sh===undefined?.34:o.sh,d=o.dark||dk(col),on=(i,j)=>j>=0&&j<rows.length&&rows[j][i]==='#';
   for(let j=0;j<rows.length;j++){const r=rows[j],a=r.indexOf('#'),z=r.lastIndexOf('#'),dx=o.dx?o.dx(j):0;for(let i=a;i<=z;i++){if(r[i]!=='#')continue;const rel=(i-a)/Math.max(1,z-a);
    P(ox+i+dx,oy+j,rel<sh||(!on(i,j+1)&&o.under!==0)?d:col)}}};
- const OUT={none:{c:COAT[L.coat],p:'#3c3c50',b:'#201a1c',sl:1},hoodie:{c:'#7c9434',p:'#6a5a34',b:'#201a1c',sl:1},biker:{c:'#2c2c38',p:'#242430',b:'#141218',sl:1},vest:{c:'#5c50d8',p:'#34304c',b:'#141218',sl:0},haz:{c:'#e0b820',p:'#e0b820',b:'#2c2c38',sl:1},tire:{c:'#34343e',p:'#6a4a2c',b:'#201a1c',sl:0},pads:{c:'#d43c3c',p:'#e8e4d4',b:'#201a1c',sl:0},parka:{c:'#5c88b8',p:'#3c3c50',b:'#201a1c',sl:1},lead:{c:'#5a5e68',p:'#3c3c50',b:'#201a1c',sl:1},kevlar:{c:'#2a2e34',p:'#242430',b:'#141218',sl:1}}[ar||'none'];
+ const OUT={sweater:{c:'#b8302c',p:'#3c3c50',b:'#201a1c',sl:1},none:{c:COAT[L.coat],p:'#3c3c50',b:'#201a1c',sl:1},hoodie:{c:'#7c9434',p:'#6a5a34',b:'#201a1c',sl:1},biker:{c:'#2c2c38',p:'#242430',b:'#141218',sl:1},vest:{c:'#5c50d8',p:'#34304c',b:'#141218',sl:0},haz:{c:'#e0b820',p:'#e0b820',b:'#2c2c38',sl:1},tire:{c:'#34343e',p:'#6a4a2c',b:'#201a1c',sl:0},pads:{c:'#d43c3c',p:'#e8e4d4',b:'#201a1c',sl:0},parka:{c:'#5c88b8',p:'#3c3c50',b:'#201a1c',sl:1},lead:{c:'#5a5e68',p:'#3c3c50',b:'#201a1c',sl:1},kevlar:{c:'#2a2e34',p:'#242430',b:'#141218',sl:1}}[ar||'none'];
  const LEGC={cargo:'#5e5c3e',shins:'#3c3c50',chaps:'#4a4038',greaves:'#26262e',hazpants:'#e0b820',snowpants:'#8cb8e0'},FTC={sneakers:'#ece8d8',steeltoe:'#6a4a2c',rubber:'#4c7a3c',waders:'#6a4a2c',snowboots:'#8cb8e0',sandals:'#5a3418',blades:'#1c1a24'};
  const co=OUT.c,cd=dk(co),pa=lg?LEGC[lg]||OUT.p:OUT.p,pd=dk(pa),bo=ft?FTC[ft]||OUT.b:OUT.b,trim=arR>=3?RARC[arR]:null;
  /* a six-frame stride, facing right. Per leg: knee and ankle offsets from the hip, and how far the foot is off the ground.
@@ -790,6 +804,7 @@ function heroR(h,f,walk){
  if(ar==='tire'){T(2,2,12,11,co);for(let j=0;j<5;j++)T(2,3+j*2,12,1,K);for(let i=0;i<4;i++)T(4+i*3,2,1,11,'#585868');T(1,5,14,1,'#c8a060');T(1,9,14,1,'#c8a060');T(2,13,12,1,K);T(2,14,12,6,sk);T(2,14,4,6,skd);T(7,15,1,3,skd);T(2,17,12,3,pa);T(2,17,12,1,K);T(-1,1,5,4,co);T(-1,1,5,1,'#585868');T(0,3,3,1,K);T(12,1,5,4,co);T(12,1,5,1,'#585868');T(13,3,3,1,K)}
  if(ar==='pads'){part(21,31+Y,["....################....","..####################..",".######################.","########################","########################","########################",".######################."],'#ece8d8');B(21,36+Y,24,1,'#d43c3c');B(22,35+Y,22,1,K);B(30,31+Y,6,3,co);T(2,6,12,8,co);T(2,6,4,8,cd);T(5,7,2,6,'#ece8d8');T(8,7,4,1,'#ece8d8');T(11,7,1,6,'#ece8d8');T(8,9,4,1,'#ece8d8');T(8,12,4,1,'#ece8d8');T(2,13,12,1,K);T(2,14,12,3,sk);T(2,14,4,3,skd);T(2,17,12,3,pa);T(2,17,12,1,K)}
  
+ if(ar==='sweater'){T(2,6,12,2,'#ece8d8');for(let i=0;i<12;i+=2){t(2+i,5,'#3a8c4a');t(3+i,8,'#3a8c4a')}T(7,10,2,4,'#3a8c4a');T(6,12,4,2,'#3a8c4a');t(7,9,'#e8c020');t(8,9,'#e8c020');T(2,18,12,1,'#ece8d8');T(1,6,1,9,K)}
  if(ar==='parka'){T(1,0,14,3,'#ece4cc');T(1,2,14,1,'#c8bea4');for(let j=6;j<19;j+=4)T(2,j,12,1,cd);T(8,3,1,16,'#d8dce4');T(2,17,12,3,co);T(2,19,12,1,K)}
  if(ar==='lead'){T(2,1,12,18,'#7a7e88');T(2,1,3,18,'#5e626c');T(3,0,2,1,K);T(11,0,2,1,K);T(6,6,4,4,'#e8c020');T(7,7,2,2,K);t(6,6,'#e8c020');T(2,18,12,1,K)}
  if(ar==='kevlar'){T(4,0,3,6,lt(co,.15));T(8,0,2,8,'#484858');for(let j=5;j<19;j+=5)T(2,j,12,1,'#3c424a');T(9,10,4,3,'#3c424a');T(1,19,6,6,co);T(9,19,6,6,co);T(1,24,6,1,K);T(9,24,6,1,K);T(1,6,1,13,K)}
@@ -808,7 +823,8 @@ function heroR(h,f,walk){
  if(cls==='mech'){T(2,16,12,3,'#a8743c');T(2,16,12,1,K);T(4,15,1,5,'#d8dce4');T(4,14,2,2,'#d8dce4');T(7,17,2,4,'#6a4a20');T(11,15,1,4,'#d8dce4');t(11,14,'#f04c3c')}
  if(cls==='sig'){for(let i=0;i<10;i++)t(2+(i>>1),1+i,K);T(10,3,3,4,K);t(11,4,'#5cf08c')}
  if(gd==='geiger'){T(2,15,5,6,'#e0b820');T(2,15,5,1,K);T(3,17,3,2,K);t(4,17,'#5cf08c');t(6,20,'#f04c3c')}
- if(gd==='radpills'){T(2,15,5,4,'#d43c3c');T(2,15,5,1,'#ece8d8');T(4,16,1,2,'#ece8d8');T(3,17,3,1,'#ece8d8')}
+ if(gd==='present'){T(2,15,5,5,'#c83a30');T(4,15,1,5,'#e8c020');T(2,17,5,1,'#e8c020');T(3,14,1,1,'#e8c020');T(5,14,1,1,'#e8c020')}
+if(gd==='radpills'){T(2,15,5,4,'#d43c3c');T(2,15,5,1,'#ece8d8');T(4,16,1,2,'#ece8d8');T(3,17,3,1,'#ece8d8')}
  if(gd==='flask'){T(1,14,4,8,'#d43c3c');T(1,14,1,8,'#8c2424');T(2,12,2,2,'#d8dce4');T(1,17,4,1,'#ece8d8')}
  if(gd==='walkie'){T(3,1,3,7,K);T(4,2,1,2,'#585868');T(4,-5,1,6,'#b8bcc8');t(4,5,'#5cf08c')}
  /* ---- neck and head ---- */
@@ -833,7 +849,7 @@ function heroR(h,f,walk){
  else if(false){S(1,2,9,7,'#5cf0dc');S(1,2,9,1,'#c8fff4');S(1,2,1,7,K);S(10,2,1,7,K);S(1,1,10,1,K);S(1,9,10,1,K);x.globalAlpha=.6;S(3,3,7,6,sk);x.globalAlpha=1;s(5,4,K);s(8,4,K);S(3,10,3,2,K);S(7,10,3,2,K);s(4,10,'#8c90a0')}
  /* ---- head piece, then the hat. small hats float on any helmet; brimmed hats replace an open one and are hidden by a full one ---- */
  const HK2={hardhat:'open',trapper:'open',goggles:'thin',hood:'open',hockey:'mask',mask:'mask',moto:'full',riothelm:'full',welder:'full',diving:'full'},HLIFT={hardhat:3,trapper:2,goggles:0,hood:2,hockey:0,mask:0,moto:3,riothelm:3,welder:6,diving:4};
- const HATSM={halo:1,antlers:1,forks:1,nest:1,paper:1},hat=hv&1?'':h.hat||'',hk=hd?HK2[hd]:'';
+ const HATSM={halo:1,antlers:1,forks:1,nest:1,paper:1,rudolph:1,ccrown:1,startop:1,krampus:1,nstar:1},hat=hv&1?'':h.hat||'',hk=hd?HK2[hd]:'';
  const showHat=hat&&!(hk==='full'&&!HATSM[hat]),hatOver=hat&&showHat&&(hk==='open')&&!HATSM[hat],lift=hd&&showHat&&!hatOver?HLIFT[hd]:0;
  if(hd&&!hatOver){
   if(hd==='hood'){part(hx-2,hy-2,["...########...",".############.","##############","######....####","#####.......##","####........##","####.........#","####..........","####..........","#####.........",".#####....###.","..##########.."],'#34343e');S(3,7,8,3,'#484858');S(3,7,8,1,K)}
@@ -847,7 +863,9 @@ function heroR(h,f,walk){
   if(hd==='welder'){part(hx-1,hy-2,["..########..",".##########.","############"],'#585c66',{dark:'#3c4048'});S(-1,1,12,1,'#2c2c38');part(hx+3,hy-7,["..######",".#######","########","########",".#######"],'#7a7e88',{dark:'#5a5e68',sh:.25});S(5,-5,5,2,'#1c1a24');s(9,-5,'#5cf0dc');S(4,-7,4,1,'#a5aeaa')}
   if(hd==='diving'){part(hx-3,hy-4,[".....######.....","...##########...","..############..",".##############.","################","################","################","################","################","################","################","################",".##############.","..############..","...##########..."],'#c8962c',{dark:'#8a6420',sh:.3});
    part(hx+5,hy+1,[".####.","######","######","######","######",".####."],'#5c9cf0',{dark:'#3c6cb8',sh:.2,under:0});s(7,2,'#c8e8ff');s(4,0,'#e8d8a0');s(11,6,'#e8d8a0');s(4,10,'#e8d8a0')}}
- if(showHat){if(!hatDraw(x,hat,hx,hy-lift)&&typeof HAT!=='undefined'&&HAT[hat]){for(const q of HAT[hat][2].split(';')){const[a,d2,w,e,cc]=q.split(',');B(hx-1+(+a-5)*2,hy-lift+(+d2)*2,+w*2,+e*2,cc)}}}
+ if(showHat){if(!hatDraw(x,hat,hx,hy-lift)&&typeof HAT!=='undefined'&&HAT[hat]){for(const q of HAT[hat][2].split(';')){const[a,d2,w,e,cc]=q.split(',');B(hx-1+(+a-5)*2,hy-lift+(+d2)*2,+w*2,+e*2,cc)}}
+  const GL={startop:'#fff2a0',krampus:'#ff5a3c',nstar:'#fff6c8'}[hat];if(GL){post.push(()=>{x.fillStyle=GL;const ff=f|0;for(let i=0;i<3;i++){const k2=(ff*5+i*7)%12;if(k2<7)x.fillRect(hx-2+((ff*3+i*9)%22),hy-lift-14+((i*5+ff)%8),1,1)}
+   if(hat==='nstar'&&walk){x.fillStyle='#ffffff';for(let i=0;i<4;i++){const k3=(ff*3+i*5)%16;x.fillRect(hx-6-i*3,hy-lift-8+k3*2,1,1)}}})}}
  if(gd==='lamp'){S(0,2,10,1,K);S(0,1,10,1,'#8a6430');S(7,0,4,3,'#585868');S(8,0,2,2,'#fff2a0');post.push(()=>{x.fillStyle='#fff2a0';for(let i=0;i<14;i++){const hw=1+(i>>2);for(let j=-hw;j<=hw;j++)if((i+j)%2===0&&(i<9||(i+j)%4===0))x.fillRect(hx+12+i,hy+1+j,1,1)}})}
  if(GUN_[of]){const gx=36+Math.round(sw/2),gy=52+Y;weapon(x,of,g.o.r,gx,gy);B(gx,gy-1,3,3,skd);P(gx,gy+1,dk(skd,.85))}
  if(SHIELD_[of]){const sx=of==='riotshield'?31:30,sy=38+Y;
@@ -925,7 +943,8 @@ const WCOL={m:'#8c90a0',M:'#d8dce4',n:'#585868',p:'#ffffff',w:'#8a5a2c',W:'#b880
 /* weapons, drawn from the hand outward. hx,hy is the top-left of the gripping hand */
 function weapon(x,b,r,hx,hy){const R=(a,d,w,e,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(d),Math.round(w),Math.round(e))},M='#d8dce4',m='#8c90a0',n='#585868',W1='#b88048',W2='#8a5a2c',W3='#5a3418',RD='#d43c3c',RL='#ff7a60',BK='#1c1a24',BL='#484858',YL='#e8c020',YD='#b08c10',OR='#e8702c',rc=r>=3?RARC[r]:null;
  const cx=hx+1,lean=k=>Math.floor(k/7),seg=(a,z,w,c,hl)=>{for(let k=a;k<=z;k++){const X=cx-Math.floor(w/2)+lean(k);R(X,hy-k,w,1,c);if(hl)R(X+w-1,hy-k,1,1,hl)}},top=k=>[cx+lean(k),hy-k];
- if(b==='crowbar'){seg(-8,30,3,RD,RL);const[tx,ty]=top(30);R(tx-1,ty-3,8,3,RD);R(tx+5,ty-3,3,8,RD);R(tx+5,ty+4,3,2,RL);const[bx,by2]=top(-8);R(bx-3,by2,3,3,RD);R(bx-4,by2+2,2,3,RD)}
+ if(b==='candy'){const WH='#f4f0e4';seg(-8,30,3,WH,'#ffffff');for(let k=-8;k<=30;k+=4)seg(k,k+1,3,RD,RL);const[tx,ty]=top(30);R(tx-1,ty-3,8,3,WH);R(tx+1,ty-3,2,3,RD);R(tx+5,ty-3,3,8,WH);R(tx+5,ty+1,3,2,RD);R(tx+5,ty+5,3,1,RD)}
+ else if(b==='crowbar'){seg(-8,30,3,RD,RL);const[tx,ty]=top(30);R(tx-1,ty-3,8,3,RD);R(tx+5,ty-3,3,8,RD);R(tx+5,ty+4,3,2,RL);const[bx,by2]=top(-8);R(bx-3,by2,3,3,RD);R(bx-4,by2+2,2,3,RD)}
  else if(b==='baton'){seg(-5,28,3,BK,BL);seg(-5,3,3,n,m);R(cx+2,hy-9,6,3,BK);R(cx+6,hy-9,2,6,BK)}
  else if(b==='wrench'){seg(-6,22,3,RD,RL);const[tx,ty]=top(22);R(tx-4,ty-8,3,9,M);R(tx+2,ty-8,3,9,M);R(tx-4,ty-1,9,3,m);R(tx-4,ty-8,3,2,'#ffffff');const[bx,by2]=top(-6);R(bx-3,by2,7,5,M);R(bx-1,by2+1,3,2,BK)}
  else if(b==='cleaver'){seg(-6,5,3,W1,W2);const[tx,ty]=top(6);R(tx-2,ty-18,12,19,M);R(tx-2,ty-18,12,2,'#ffffff');R(tx+8,ty-18,2,19,'#ffffff');R(tx-2,ty-18,3,19,m);R(tx+1,ty-14,2,2,BK);R(tx-2,ty,12,1,n)}
@@ -959,7 +978,7 @@ const WHT2='#ece8d8';
 /* a 40x40 icon for any item: weapons on their own, armor and gadgets worn by a dummy */
 const icons={};
 function icon(id){if(icons[id])return icons[id];const c=document.createElement('canvas');c.width=56;c.height=40;const x=c.getContext('2d');
- const guns={pistol:[20,22],sawn:[20,22],nailgun:[19,24],rifle:[16,22],xbow:[22,20],saw:[13,23],pump:[18,22],cbow:[22,20],harpoon:[16,22],flamer:[20,24],rail:[12,22],revolver:[20,22],flaregun:[20,22]},mel={crowbar:[24,33],baton:[24,33],wrench:[24,33],cleaver:[25,30],bat:[24,33],sign:[24,33],axe:[24,33],machete:[24,33],pan:[25,31],greatsword:[22,36],sledge:[22,32],pick:[24,32],lance:[24,38],knife:[26,26],shiv:[26,24],hatchet:[25,28]};
+ const guns={pistol:[20,22],sawn:[20,22],nailgun:[19,24],rifle:[16,22],xbow:[22,20],saw:[13,23],pump:[18,22],cbow:[22,20],harpoon:[16,22],flamer:[20,24],rail:[12,22],revolver:[20,22],flaregun:[20,22]},mel={candy:[24,33],crowbar:[24,33],baton:[24,33],wrench:[24,33],cleaver:[25,30],bat:[24,33],sign:[24,33],axe:[24,33],machete:[24,33],pan:[25,31],greatsword:[22,36],sledge:[22,32],pick:[24,32],lance:[24,38],knife:[26,26],shiv:[26,24],hatchet:[25,28]};
  if(guns[id]||mel[id]){const p=guns[id]||mel[id];weapon(x,id,0,p[0],p[1]);
   const d=x.getImageData(0,0,56,40),o=new Uint8ClampedArray(d.data),kc=rgb(K);for(let j=0;j<40;j++)for(let i=0;i<56;i++){const q=(j*56+i)*4;if(o[q+3])continue;if((i<55&&o[q+7])||(i>0&&o[q-1])||(j<39&&o[q+227])||(j>0&&o[q-221])){d.data[q]=kc[0];d.data[q+1]=kc[1];d.data[q+2]=kc[2];d.data[q+3]=255}}x.putImageData(d,0,0)}
  else{const ty=typeof IT!=='undefined'&&IT[id]?IT[id][1]:'g',sl=ty==='a'?'a':ty==='o'?'o':ty==='h'?'h':ty==='l'?'l':ty==='f'?'f':'g',eq={};eq[sl]={b:id,r:0};
@@ -1268,7 +1287,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b58 · 19 Dec 09:40';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b59 · 19 Dec 11:20';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1290,7 +1309,7 @@ const power=h=>Math.round((6+h.lv*3+handPow(h.eq||{})+armPow(h.eq||{})+pow((h.eq
 const myPow=()=>Math.round(power(S)*(hurt()?.85:1)),healCost=()=>Math.max(5,Math.round((S.hurt-now())/6e4*(2+S.lv*.6)));
 const chance=(p,n)=>clamp(.08,.97,.75*Math.pow(p/n,1.3)+(S&&S.cls==='ghost'?.06:0)+(S&&S.eq?gearCh():0));
 const week=()=>Math.floor(now()/6048e5);
-const cosPool=(lo,hi)=>[...Object.keys(HAT).filter(k=>HAT[k][1]>=lo&&HAT[k][1]<=hi&&!S.hats.includes(k)).map(k=>['hat',k]),
+const cosPool=(lo,hi)=>[...Object.keys(HAT).filter(k=>HAT[k][1]>=lo&&HAT[k][1]<=hi&&!S.hats.includes(k)&&!FHAT[k]).map(k=>['hat',k]),
  ...Object.keys(COSM).filter(k=>!(S.cos&&S.cos[k])&&(lo>=4?COSM[k][2]>=10000:COSM[k][2]<10000)).map(k=>['cos',k])];
 const crLeft=k=>{const c=CRATE[k];return !c?1:c.lim==='day'?((S.d.cr|0)?0:1):c.lim==='week'?(S.wk===week()?0:1):1};
 const crCan=k=>{const c=CRATE[k];if(!c||!crLeft(k))return 0;if(c.ash&&!cosPool(c.lo,c.hi).length)return 0;return (c.ash?S.ash|0:S.scrap)>=c.p?1:0};
@@ -1312,7 +1331,7 @@ const legZ=z=>{const r=ZREG[z]|0;return r===0?(z===8?.004:0):r===1?.008:r===2?.0
 function loot(r,l,luck,min=0,cap=5,leg){const v=r()-luck-lbon();if(leg===undefined)leg=legOdds(topZ());
  let q=v<.03?4:v<.09?3:v<.24?2:v<.56?1:0;q=Math.min(cap+(S.cls==='sig'?1:0),4,Math.max(q,Math.min(min,cap,4)));
  if(cap>=5&&leg>0&&r()<leg)q=5;
- const ids=Object.keys(IT);let b=pick(r,ids);if(q===5)while(!LEG[b])b=pick(r,ids);
+ const ids=Object.keys(IT).filter(k=>!FEST[k]);let b=pick(r,ids);if(q===5)while(!LEG[b])b=pick(r,ids);
  const P=q<2?(r()<.55?pick(r,[1,2,3]):0):q<4?(r()<.5?pick(r,[4,5]):r()<.3?pick(r,[1,2,3]):0):(r()<.7?pick(r,[6,7,8,9]):pick(r,[4,5]));
  const Sx=r()<.18+q*.07?1+Math.floor(r()*(SUF.length-1)):0;
  return mk(b,q,Math.max(1,l+Math.floor(r()*3)-1),P,Sx)}
@@ -1438,19 +1457,25 @@ function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;
  return{won:0,d,atk,took:take}}
 const raidHTML=R=>`<div class="row" style="border-color:${R.won?'var(--sage)':'var(--red)'}">${ic(R.won?'vest':'tire',44)}<div><h3 style="color:${R.won?'#a7c47e':'#e0806a'}">${R.won?'Raiders came. They left with nothing.':'Raiders came while you were out.'}</h3><p class="dim">${R.won?`Your barricades held at ${R.d} against ${R.atk}.`:`They got past ${R.d} of defence with ${R.atk}. They took <b>${fmt(R.took)}</b> scrap that was still sitting in the rig${S.sh.wall<3?'. Barricades would have kept most of it.':'.'}`}</p>${R.won?`<div class="facts"><span>+<b>${fmt(R.sc)}</b> scrap off the bodies</span>${R.it?`<span>and <b style="color:${RAR[R.it.r][1]}">${esc(nm(R.it))}</b></span>`:''}</div>`:'<p class="dim">Nothing you had earned or carried was touched.</p>'}</div></div>`;
 function story(m){const r=rng(m.seed),n=clamp(3,8,3+Math.floor((m.end-m.s)/36e5*1.5)+1),zl=ZL[m.z===DQ?m.info.pal:m.z]||GEN,a=[...GEN,...zl,...zl,...CL[S.cls]],o=[];if(m.w)o.push(m.w+' met me at the corner. Good.');while(o.length<n){const l=pick(r,a);if(!o.includes(l))o.push(l)}return o}
+function festRoll(cap,lv){const need=Object.keys(FHAT).filter(k=>!S.hats.includes(k)),v=Math.random();let t=v<1/40?5:v<.12?4:v<.3?3:v<.6?2:1;t=Math.min(t,cap);
+ if(need.length&&Math.random()<.5){let o=need.filter(k=>HAT[k][1]===t);for(let d=1;!o.length&&d<6;d++)o=need.filter(k=>HAT[k][1]===t-d||HAT[k][1]===t+d&&t+d<=Math.max(cap,1));if(!o.length)o=need;return{hat:pick(Math.random,o)}}
+ return{item:mk(pick(Math.random,Object.keys(FEST)),Math.min(t,cap),lv)}}
 function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);const r=rng(m.seed+9),i=m.info,ok=r()<m.ch,S0=S.lv;let xp=Math.round(i.xp*(ok?1:.35)),sc=Math.round(i.scrap*(.8+r()*.5)*(ok?1:.3)*(S.cls==='scav'?1.25:1)),n=ok?Math.floor(i.n+r()):0;
  if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01)*gearHaul()*(1+((m.meal&&FARM.MEAL[m.meal]&&FARM.MEAL[m.meal].scrap)||0)));
  const STY=eqStyle(S.eq),SET=setsOn(S.eq),lit=DARKZ[m.z]&&(STY==='torch'||(S.eq.w&&S.eq.w.b==='flaregun'))?.05:0;
  if(ok&&COASTZ[m.z]&&SET.diver>=3)sc=Math.round(sc*1.1);let crit=0;if(ok&&SET.sports>=2&&r()<(SET.sports>=4?.12:.05)){sc*=2;crit=1}
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck+lit,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
+ const fest=ok&&m.z!==DQ&&xmasOn()&&Math.random()<.025+.006*(ZREG[m.z]|0)?festRoll(i.cap,Math.max(i.lv,Math.min(S.lv,i.lv+3))):null;if(fest&&fest.item)got.push(fest.item);
+ let gift=0;if(ok&&S.eq.g&&S.eq.g.b==='present'&&Math.random()<.12+S.eq.g.r*.03){gift=Math.round(sc*.3);sc+=gift}
  if(db&&db.rpc&&ok)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
  let newPet='',newHat='',wal=0,newRod=null;
  if(ok&&m.z!==DQ&&m.z>=4&&r()<.025){wal=2+Math.floor(r()*(3+m.z*1.4));S.ash=(S.ash|0)+wal}
  for(const g of got){if(!S.best||pow(g)>pow(S.best))S.best={...g};if(S.bag.length<slots())S.bag.push(g);else{lost+=scrapVal(g);S.scrap+=scrapVal(g)}
   if(!newHat&&r()<.05){const v=r();let q=Math.min(i.cap||5,v<.02?5:v<.07?4:v<.16?3:v<.33?2:v<.6?1:0);
-   for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k));if(free.length)newHat=pick(r,free)}
+   for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k)&&!FHAT[k]);if(free.length)newHat=pick(r,free)}
    if(newHat){S.hats.push(newHat);if(!S.hat)S.hat=newHat}}
+ if(fest&&fest.hat&&!newHat&&!S.hats.includes(fest.hat)){newHat=fest.hat;S.hats.push(newHat)}
   if(!newRod&&(S.sh.dock|0)>0&&r()<.03){const v=r();newRod=rodGive(rodRoll(Math.min(i.cap||5,v<.03?5:v<.09?4:v<.2?3:v<.4?2:v<.7?1:0)))}
   if(!newPet&&r()<(S.pets.length?.055:.15)){const v=r()-(i.luck||0);const q=Math.min(i.cap||5,v<.03?5:v<.08?4:v<.17?3:v<.34?2:v<.62?1:0);newPet=mkPet(r,q);S.pets.push(newPet);if(!S.pet)S.pet=newPet.i}}
  let broke='';if(!ok){S.hurt=now()+clamp(4,60,(m.end-m.s)/6e4*.2*(m.pm||1))*gearInj()/(1+S.sh.bay*.4)/(S.cls==='med'?3:1)/(PB('heal')||1)/(1+OPL('med')*.03)*6e4;
@@ -1460,7 +1485,7 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);co
  if(!S.evoP&&S.evoQ&&S.evoQ.length)S.evoP=S.evoQ.shift();
  S.runs++;S.d.runs++;S.m=null;save();draw();
  show(`<h2>${ok?'Back in one piece':'Back, barely'}</h2><p class="dim">${esc(m.name)}</p><ol>${lines.map(l=>`<li>“${esc(l)}”</li>`).join('')}</ol>
- <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${crit?' <b class="up">(double, thanks to the sports kit)</b>':''}${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${PW.map(o=>`<p class="dim" style="margin-top:6px">${esc(petName(o.P))} picked up <b>${fmt(o.g)}</b> XP${o.w1>o.w0?` and is <b class="up">level ${o.w1}</b> now`:''}.</p>`).join('')}${PW.some(o=>o.s1>o.s0)?`<p style="margin-top:10px;color:#f0b43c"><b>Something is happening to ${esc(PW.filter(o=>o.s1>o.s0).map(o=>petName(o.P)).join(' and '))}.</b></p><div class="act" style="margin-top:8px"><button class="go" data-a="evo">Watch</button></div>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
+ <p><b>+${fmt(xp)} XP</b> and <b>+${fmt(sc)} scrap</b>${crit?' <b class="up">(double, thanks to the sports kit)</b>':''}${gift?` <b class="up">(${fmt(gift)} of it was in the present)</b>`:''}${wal?` and <b class="up">+${wal} $ASH</b>`:''}${S.lv>S0?`. <b class="up">Level ${S.lv}!</b>`:''}</p>${PW.map(o=>`<p class="dim" style="margin-top:6px">${esc(petName(o.P))} picked up <b>${fmt(o.g)}</b> XP${o.w1>o.w0?` and is <b class="up">level ${o.w1}</b> now`:''}.</p>`).join('')}${PW.some(o=>o.s1>o.s0)?`<p style="margin-top:10px;color:#f0b43c"><b>Something is happening to ${esc(PW.filter(o=>o.s1>o.s0).map(o=>petName(o.P)).join(' and '))}.</b></p><div class="act" style="margin-top:8px"><button class="go" data-a="evo">Watch</button></div>`:''}${!ok?`<p class="down">${tp('Hurt',TIP.hurt)}: 15% less power for ${dur(S.hurt-now())}.${broke?' Dropped the '+esc(broke)+' running for it.':''}</p>`:''}
  ${got.map(caseHTML).join('')||'<p class="dim">No gear this time.</p>'}
  ${newPet?`<div class="row" style="border-color:${RAR[newPet.r][1]}">${petIcon(newPet.i)}<div><h3>${isOdd(newPet)?'You are not going to believe this':esc(petName(newPet))+' followed you home'}</h3><p class="dim">${isOdd(newPet)?esc(petName(newPet))+', a ':''}${coatOf(newPet)[0].toLowerCase()} ${PETS[newPet.k][0]} · <b style="color:${RAR[newPet.r][1]}">${RAR[newPet.r][0]}</b>. ${PETS[newPet.k][1]}</p><div class="facts"><span>${petLine(newPet)}</span></div></div><div class="act">${S.pet===newPet.i?'<span class="dim">Out with you now</span>':`<button data-a="pet:${newPet.i}">Take them along</button>`}</div></div>`:''}
  ${newHat?`<div class="row" style="border-color:${RAR[HAT[newHat][1]][1]}">${hatIcon(newHat)}<div><h3>${HAT[newHat][0]}</h3><p class="dim">Something to wear · <b style="color:${RAR[HAT[newHat][1]][1]}">${RAR[HAT[newHat][1]][0]}</b>. Looks only.</p></div><div class="act">${S.hat===newHat?'<span class="dim">On your head</span>':`<button data-a="hat:${newHat}">Put it on</button>`}</div></div>`:''}
@@ -1879,7 +1904,7 @@ function codeGive(rw){const got=[];if(!rw||typeof rw!=='object')return got;
  const sc=n(rw.scrap,1e7);if(sc){S.scrap+=sc;got.push('<b>'+fmt(sc)+'</b> scrap')}
  const as=n(rw.ash,1e6);if(as){S.ash=(S.ash|0)+as;got.push('<b>'+fmt(as)+'</b> $ASH')}
  for(const it0 of[].concat(rw.item||[],rw.items||[]).slice(0,10)){if(!it0||typeof it0!=='object')continue;
-  const r=n(it0.r,5),ids=Object.keys(IT).filter(k=>r<5||LEG[k]);let b=own(IT,it0.b)&&(r<5||LEG[it0.b])?it0.b:ids[Math.floor(Math.random()*ids.length)];
+  const r=n(it0.r,5),ids=Object.keys(IT).filter(k=>(r<5||LEG[k])&&!FEST[k]);let b=own(IT,it0.b)&&(r<5||LEG[it0.b])?it0.b:ids[Math.floor(Math.random()*ids.length)];
   const it=mk(b,r,Math.max(1,n(it0.l,9999)||S.lv),0,0);
   if(S.bag.length>=slots()){S.scrap+=scrapVal(it);got.push(nm(it)+' (your stash was full, so it was scrapped for '+fmt(scrapVal(it))+')')}
   else{S.bag.push(it);got.push('<b style="color:'+RAR[r][1]+'">'+esc(nm(it))+'</b>')}}
@@ -2182,6 +2207,11 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b59','Christmas drops',[
+  'Until 2 January, any mission or dungeon can drop something festive. It is rare, and the harder the region, the better the odds.',
+  'Eight festive hats: the pom-pom beanie, elf cap, reindeer headband, Santa hat, candy-cane crown, star topper, and two legendaries, the Krampus horns and the North Star halo. The star, the horns and the halo glow, and the halo leaves sparkles behind you as you walk.',
+  'Three festive pieces with real stats, at every rarity: the candy-cane club (one hand), the ugly sweater (its legendary adds +10 cold), and the wrapped present gadget, which sometimes turns out to have bonus scrap in it after a run.',
+  'Everything you find is yours to keep. It snows in the city and on the coast while it lasts.']],
  ['b58','Short runs in every region',[
   'Every region now starts with short runs again: 1, 5, 10, 15, 30 and 60 minutes, so reaching the coast, the north or the relay no longer means waiting hours for your first trip. Nine new places fill the gaps: the ferry terminal, the lighthouse, the ski lodge, the weather station, mission control and the tether.',
   'Each region also has one optional long run (Bunker 9, the container port, the frozen dam and the deep orbit), marked LONG RUN. It pays about 30% more per hour and finds a little more, for when you are away or asleep.',
@@ -2476,7 +2506,7 @@ const rodTraits=d=>d.t.map(k=>`<span${RTRAIT[k][2]?' style="color:#e06060"':''} 
 const SUNK=[[50,30,15,4.5,.5,0],[35,33,22,8,1.8,.2],[20,32,30,14,3.5,.5],[10,25,33,22,8,2],[5,15,30,30,15,5],[0,10,25,35,22,8]];
 function sunkTier(r){const o=SUNK[r];let v=Math.random()*100,t=0;for(;t<5;t++){v-=o[t];if(v<=0)break}return t}
 function sunkRoll(d){const v=Math.random();
- if(v<.02){const free=Object.keys(HAT).filter(k=>!S.hats.includes(k)&&HAT[k][1]<=Math.min(5,d.r+2));
+ if(v<.02){const free=Object.keys(HAT).filter(k=>!S.hats.includes(k)&&!FHAT[k]&&HAT[k][1]<=Math.min(5,d.r+2));
   if(free.length&&Math.random()<.6)return{k:'hat',hat:pick(Math.random,free)};return{k:'pet',r:Math.min(5,Math.max(1,d.r))}}
  if(v<.10)return{k:'rod',r:Math.min(5,sunkTier(d.r))};
  if(v<.30)return{k:'scrap',n:Math.round((40+Math.random()*120)*(1+d.r*.6)*(1+(S.sh.dock|0)*.1))};
@@ -2912,7 +2942,7 @@ wearing(){const eqs=S.eq,st=eqStyle(eqs),sets=setsOn(eqs),pr=protAll(eqs),top=Ma
  let det='';const k=gSel;
  if(k==='pet')det=P?`<div class="gdet" style="--c:${RAR[P.r][1]}"><div class="row" style="border:0;padding:0">${petIcon(P.i,68)}<div><h3>${esc(petName(P))}</h3><p class="dim">${RAR[P.r][0]} ${esc(petKind(P))} · level ${petLv(P)}</p><div class="facts"><span>${petLine(P)}</span></div></div></div><div class="act" style="margin-top:10px"><button class="go" data-a="gtab:pet">Pets</button></div></div>`:`<div class="gdet"><p class="dim">No pet with you. Pets follow you home from missions.</p><div class="act"><button data-a="gtab:pet">Pets</button></div></div>`;
  else if(k==='rod')det=rd?`<div class="gdet" style="--c:${RAR[rd.r][1]}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${esc(rodName(rd))}</h2><span class="tag">${RAR[rd.r][0]}</span></div><p class="dim">${esc(RODB[rd.b][1])}</p>${rd.t.length?`<div class="facts">${rodTraits(rd)}</div>`:''}<div class="act" style="margin-top:10px"><button class="go" data-a="hub:fish">The rack · ${(S.rods||[]).length} of ${RODMAX}</button></div></div>`:`<div class="gdet"><p class="dim">${(S.sh.dock|0)?'No rod in your hands.':'Build the fishing dock and a rod comes with it.'}</p></div>`;
- else if(k==='hat')det=`<div class="gdet"><div class="top" style="margin:0"><h2 style="margin:0">Hats</h2><span class="dim">${S.hats.length} of ${Object.keys(HAT).length} found. Looks only.</span></div>
+ else if(k==='hat')det=`<div class="gdet"><div class="top" style="margin:0"><h2 style="margin:0">Hats</h2><span class="dim">${S.hats.filter(k=>!FHAT[k]).length} of ${Object.keys(HAT).filter(k=>!FHAT[k]).length} found, ${S.hats.filter(k=>FHAT[k]).length} of ${Object.keys(FHAT).length} festive. Looks only.</span></div>
   <div class="facts" style="margin:8px 0"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" data-hv="1" ${(S.hv|0)&1?'':'checked'}> Show hat</label><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" data-hv="2" ${(S.hv|0)&2?'':'checked'}> Show helmet</label></div>
   <p class="dim" style="margin:0 0 6px">Small hats sit on any helmet. A brimmed hat replaces an open helmet, and hides under a full one.</p>
   ${S.hats.length?[...S.hats].sort((a,b)=>HAT[b][1]-HAT[a][1]).map(h=>`<div class="row">${hatIcon(h)}<div><h3>${HAT[h][0]}${S.hat===h?' <span class="dim">on</span>':''}</h3><p class="dim"><b style="color:${RAR[HAT[h][1]][1]}">${RAR[HAT[h][1]][0]}</b></p></div><div class="act"><button class="${S.hat===h?'':'go'}" data-a="hat:${h}">${S.hat===h?'Take it off':'Put it on'}</button></div></div>`).join(''):'<p class="dim">Nothing yet. Hats turn up on missions and on the bottom of the lot.</p>'}</div>`;
@@ -3130,7 +3160,8 @@ function tickItems(){const L=RL.filter(i=>!i.quiet).map(i=>({h:'Ready',p:i.txt,g
 function tickHtml(){const L=tickItems(),i=tickI%L.length,it=L[i];return`<button class="tick" data-a="htick:${i}">${pxi(it.note?'news':'ready',it.note?'#ddd6b4':'#e2573a')}<div><h3>${esc(it.h)}</h3><p>${esc(it.p)}</p>${L.length>1?`<div class="dts">${L.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`:''}</div></button>`}
 function hubGo(){const m=S.m,t=now();if(m&&t>=m.end)return['See what they found','claim',''];if(m)return['On the road · '+dur(m.end-t),'hub:missions','wait'];if(S.ce&&t>=S.ce.end)return['Claim your crew share','tab:party',''];return['Send them out','hub:missions','']}
 function hubGoHtml(){const[l,a,c]=hubGo();return`<button id="hubgo" class="go ${c}" data-a="${a}">${esc(l)}</button>`}
-function homeView(){return`<div class="hub">${hubTiles()}</div><div id="htick">${tickHtml()}</div>${hubGoHtml()}`}
+function xmasCard(){const got=Object.keys(FHAT).filter(k=>S.hats.includes(k)).length;return`<div class="row" style="border-color:#c83a30;margin-bottom:10px">${ic('present',44)}<div><h3 style="color:#e8706a">Christmas drops are on</h3><p class="dim">Until 2 January, any run or dungeon can turn up festive hats and gear. You have ${got} of ${Object.keys(FHAT).length} festive hats.</p></div></div>`}
+function homeView(){return(xmasOn()?xmasCard():'')+`<div class="hub">${hubTiles()}</div><div id="htick">${tickHtml()}</div>${hubGoHtml()}`}
 function hubTick(){if(tab!=='home')return;const g=$('hubgo');if(g){const[l,a,c]=hubGo();if(g.textContent!==l){g.textContent=l;g.dataset.a=a;g.className='go '+c}}
  const box=document.querySelector('.hub');if(box){const tmp=document.createElement('div');tmp.innerHTML=hubTiles();tmp.querySelectorAll('[data-hs]').forEach(n=>{const o=box.querySelector(`[data-hs="${n.dataset.hs}"]`);if(o&&o.textContent!==n.textContent)o.textContent=n.textContent})}
  if(Date.now()-(hubTick.r||0)>6000){hubTick.r=Date.now();tickI++;const h=$('htick');if(h)h.innerHTML=tickHtml()}}
@@ -3213,7 +3244,7 @@ function clock(){if(!S)return;if(!welcomed&&S.lv){welcomed='due';setTimeout(()=>
  if(S.d.day!==day()){fresh();save();draw()}}
 function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
 function draw(){if(!S)return;draft=null;fresh();RL=readyList();alertBar();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);document.body.classList.toggle('fishing',tab==='fish'&&(S.sh.dock|0)>0);document.body.classList.toggle('shorts',tab!=='home'&&tab!=='fish'&&!(tab==='shelter'&&(shSub==='farm'||shSub==='casino')));crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').classList.add('hubbar');$('nav').firstElementChild.innerHTML=hubBar();
- const M=$('main');if(tab==='home'){M.innerHTML=homeView();return}M.innerHTML=backBar()+(tab==='fish'||tab==='market'?campStrip():tab==='party'||tab==='people'||tab==='ranks'?peopleStrip():'')+V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
+ const M=$('main');if(tab==='home'){M.innerHTML=homeView();art(M);return}M.innerHTML=backBar()+(tab==='fish'||tab==='market'?campStrip():tab==='party'||tab==='people'||tab==='ranks'?peopleStrip():'')+V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
 let fairyOk=false;const rnd=()=>({sex:draft&&draft.look.sex==='y'?'y':pick(Math.random,['m','f']),skin:Math.random()*5|0,hair:Math.random()*8|0,coat:Math.random()*8|0,style:pick(Math.random,Object.keys(STY)),face:pick(Math.random,Object.keys(FACE))});
@@ -3958,7 +3989,7 @@ function camp(x,W,H,t,st){const CW=Math.max(W,CAMPW),k=CW+'_'+H+JSON.stringify(s
  x.fillStyle=AMB;[[-9,-52],[6,-60],[-2,-70],[10,-48]].forEach(([a,b],i)=>{const k2=(t+i*5)%14;if(k2<9)x.fillRect(fx+a+(k2>>2)*(i%2?1:-1),G+b-k2*2,2,2)});
  glow(x,fx,G-40,52,'#f89048');glow(x,fx,G-40,26,'#ffd080');
  return fx}
-function weather(x,W,H,z,t){const kd=kind(z);if(kd==='city'||kd==='coast'){x.fillStyle='#b8d0e8';for(let i=0;i<W*H/900;i++){const px=(i*97+t*7*(1+i%3*.3))%(W+60),py=(i*61+t*17*(1+i%3*.2))%H;x.globalAlpha=.25+(i%4)*.08;for(let q=0;q<5+i%3;q++)x.fillRect(Math.round(W-px-q*.5+30),Math.round(py+q),1,1)}x.globalAlpha=1}
+function weather(x,W,H,z,t){const kd0=kind(z),kd=xmasOn()&&(kd0==='city'||kd0==='coast')?'north':kd0;if(kd==='city'||kd==='coast'){x.fillStyle='#b8d0e8';for(let i=0;i<W*H/900;i++){const px=(i*97+t*7*(1+i%3*.3))%(W+60),py=(i*61+t*17*(1+i%3*.2))%H;x.globalAlpha=.25+(i%4)*.08;for(let q=0;q<5+i%3;q++)x.fillRect(Math.round(W-px-q*.5+30),Math.round(py+q),1,1)}x.globalAlpha=1}
  else if(kd==='north'){x.fillStyle='#ffffff';for(let i=0;i<W*H/1400;i++){const px=(i*83+t*2*(1+i%3*.5)+Math.sin((t+i*9)/14)*8)%(W+20),py=(i*47+t*3*(1+i%2*.6))%H;x.fillRect(Math.round(W-px),Math.round(py),i%5?1:2,i%5?1:2)}}}
 return{paint,weather,camp,cam,glow,disc,outline,pal,kind,kit,setZ:p=>{ZP=p},K,TW}})();
 const thumbs={},thumb=z=>{if(!thumbs[z]){const c=cv(270,198),x=c.getContext('2d');SC.paint(x,270,198,z,40,z*70+60,{});SC.weather(x,270,198,z,33);thumbs[z]=c}return thumbs[z]};
