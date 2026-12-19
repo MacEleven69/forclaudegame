@@ -191,7 +191,7 @@ body.farming #scene,body.fishing #scene{touch-action:none;cursor:pointer;-webkit
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b55 · 18 Dec 23:45</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b56 · 19 Dec 02:10</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1219,7 +1219,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b55 · 18 Dec 23:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b56 · 19 Dec 02:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1273,6 +1273,7 @@ const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upg
 function fresh(){if(S.sh.dock==null)S.sh.dock=0;if(S.sh.farm==null)S.sh.farm=0;if(S.sh.pen==null)S.sh.pen=0;if(S.pen===undefined)S.pen=null;if(S.mineV!==2){S.mineV=2;S.mineT=now()}
  (S.pets||[]).forEach(p=>{if(p.xp==null)p.xp=0});
  gear2(S);
+ S.fbox=(Array.isArray(S.fbox)?S.fbox:[]).filter(f=>f&&typeof f.i==='string'&&FSH.some(x=>x[0]===f.k&&x[1]===f.r)&&f.w>0&&f.w<200&&Number.isFinite(f.pay)&&f.pay>=0&&f.pay<1e6).slice(0,FBOX);
  if(!Array.isArray(S.rods)){S.rods=[];if((S.sh.dock|0)>0||S.rod>=0)S.rods.push({i:uid(),b:'aerial',r:0,t:[]})}
  S.rods=S.rods.filter(rodOk).slice(0,RODMAX);S.rods.forEach(d=>{d.t=d.t.filter(k=>own(RTRAIT,k)).slice(0,3)});if(!S.rods.some(d=>d.i===S.rodOn))S.rodOn=S.rods[0]?S.rods[0].i:'';if(S.fbest==null)S.fbest={};
  if(S.d.day!==day())S.d={day:day(),tl:S.lv,sup:0,op:0,buy:[],runs:0,scr:0,ups:0,crate:0}}
@@ -2131,6 +2132,10 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b56','Fish you keep stay kept',[
+  'Kept fish now go in a catch box at the dock (it holds 30), and you can sell them from there whenever you like.',
+  'Casting again no longer sells a catch you had not decided on. It keeps it instead.',
+  'Rare, exotic and legendary fish get their own popup, and they are worth a lot more now. A big one with teeth can pay thousands.']],
  ['b55','A new gear page',[
   'The Survivor page is a card now: you in your gear, framed in your best rarity, with your power, style and protection on it.',
   'Ten slot tiles underneath. Tap one to see what is there, upgrade it, take it off, or swap in something better from your stash.',
@@ -2344,7 +2349,7 @@ function fishPool(){const t=now();if(S.fcT==null){S.fcT=t;S.fcast=fishCap()}
  S.fcast=Math.min(fishCap(),(S.fcast||0)+Math.max(0,t-S.fcT)/36e5*fishRate());S.fcT=t;return S.fcast}
 const fishNext=()=>{const p=fishPool();return p>=fishCap()?0:Math.ceil((Math.floor(p)+1-p)/fishRate()*36e5)};
 function fishPay(f,w,q){const lv=S.sh.dock|0,g=q>=.85?1.25:q>=.5?1:.8;
- return Math.max(1,Math.round((2.5+w*1.2)*RAR[f[1]][2]*(1+lv*.12)*g*(1+S.sh.press*.04)))}
+ return Math.max(1,Math.round((2.5+w*1.2)*RAR[f[1]][2]*[1,1,1.5,2.5,5,12][f[1]]*(1+lv*.12)*g*(1+S.sh.press*.04)))}
 const fishSprite=(f,fr)=>{const c=FCOAT[f[1]];return HR.beast('fish',c[0],c[1],c[2],fr||0,f[1]>=4?{rim:RAR[f[1]][1]}:{})};
 /* ---------- rods: a base with its own trick, a rarity, and random traits ---------- */
 const RODB={
@@ -2372,7 +2377,7 @@ const RTRAIT={
  second:['Second wind','One second chance on a missed bite each cast'],wild:['Wild','A random good trait every cast'],
  frayed:['Frayed','Snags catch it more easily',1],noisy:['Noisy','Fish notice it less',1],butter:['Butterfingers','A narrower bite window',1],rusty:['Rusty','Finds no sunken loot',1]};
 const RGOOD=Object.keys(RTRAIT).filter(k=>!RTRAIT[k][2]),RBAD=Object.keys(RTRAIT).filter(k=>RTRAIT[k][2]);
-const RODMAX=8;
+const RODMAX=8,FBOX=30;
 const rodName=d=>d?RAR[d.r][0]+' '+RODB[d.b][0]:'No rod';
 const rodOn=()=>S&&(S.rods||[]).find(d=>d.i===S.rodOn)||null;
 const hasRod=()=>!!rodOn();
@@ -2426,7 +2431,7 @@ const DK=(()=>{let G=null,res=null,pops=[],flash=0,T=0,lastKick=-9;
  function cast(){
   if(!hasRod())return toast('You have nothing to fish with.');
   if(fishPool()<1)return toast('Nothing is moving down there. Casts come back over time.');
-  if(res&&res.f&&!res.done)A.fsell(1);
+  if(res&&res.f&&!res.done)A.fkeep(1);
   const d=rodOn(),wild=d.t.includes('wild')?pick(Math.random,RGOOD.filter(k=>k!=='wild')):'',R=rodStats(d,wild);
   S.fcast-=1;let free=false;if(Math.random()<R.free){S.fcast+=1;free=true}save();
   res=null;G={d,R,wild,cam:0,used:0,L:{x:22,y:SURF+3,vy:8,vx:R.spd},bite:null,thrash:0,hooked:null,grabs:0,clean:1,
@@ -2516,7 +2521,8 @@ const DK=(()=>{let G=null,res=null,pops=[],flash=0,T=0,lastKick=-9;
   if(G.loot&&keepLoot)out.loot=giveSunk(G.loot,d);else if(G.loot)out.lostLoot=1;
   out.notes=notes;res=out;flog(kind,out.f,out.w||0,out.q||0,out.pay||0,kind==='fish'?'pending':'');
   G=null;save();drawFishPanel();
-  if(kind==='fish')toast(`${out.f[0]}, ${out.w} kg`+(out.loot?' · '+out.loot.txt:''));
+  if(kind==='fish'&&out.f[1]>=3){S.fbig=(S.fbig|0)+1;show(`<h2 style="color:${RAR[out.f[1]][1]}">${out.glow?'Glowing ':''}${esc(out.f[0])}!</h2><p>${RAR[out.f[1]][0]} · <b>${out.w} kg</b>${out.best?' · <b style="color:#f0b43c">your best yet</b>':''}</p><p class="dim">Worth <b>${fmt(out.pay)}</b> scrap. Keep it and it goes in your catch box at the dock; you can sell it from there any time.</p><div class="act"><button class="go" data-a="fkeep">Keep it</button><button data-a="fsell">Sell for ${fmt(out.pay)}</button></div>`)}
+  else if(kind==='fish')toast(`${out.f[0]}, ${out.w} kg`+(out.loot?' · '+out.loot.txt:''));
   else if(kind==='junk')toast(`Rubbish: ${out.txt}. +${out.pay} scrap`+(out.loot?' · '+out.loot.txt:''));
   else if(kind==='empty')toast(out.loot?'The line ran out. You kept '+out.loot.txt+'.':'Nothing bit before the line ran out.');
   else toast(why+(out.lostLoot?' What you grabbed went with it.':''))}
@@ -2584,7 +2590,7 @@ function fishRowHTML(){const r=DK.res;if(!r)return'';
   <div class="facts"><span>${r.grade}</span>${r.two?'<span>Two on the hook</span>':''}${r.storm?'<span>Landed in the flash</span>':''}<span>Worth <b>${fmt(r.pay)}</b> scrap</span></div>${notes}${loot}</div>
   <div class="act"><button class="go" data-a="fsell">Sell for ${fmt(r.pay)}</button><button data-a="fkeep">Keep</button></div></div>`}
  const h=r.kind==='fish'?(r.done==='sold'?'Sold':'Kept')+': '+esc(r.f[0]):r.kind==='junk'?'Rubbish':r.kind==='empty'?'Nothing bit':esc(r.why||'Line lost');
- const p=r.kind==='fish'?`${r.w} kg${r.done==='sold'?', '+fmt(r.pay)+' scrap':', on the slab'}.`:r.kind==='junk'?`You reeled up ${esc(r.txt)}. ${fmt(r.pay)} scrap${r.heap?', and the rest went on the compost heap':''}.`:r.kind==='empty'?'The line ran out before anything grabbed.':'Cast again.';
+ const p=r.kind==='fish'?`${r.w} kg${r.done==='sold'?', '+fmt(r.pay)+' scrap':', in your catch box'}.`:r.kind==='junk'?`You reeled up ${esc(r.txt)}. ${fmt(r.pay)} scrap${r.heap?', and the rest went on the compost heap':''}.`:r.kind==='empty'?'The line ran out before anything grabbed.':'Cast again.';
  return`<div class="row"><div><h3>${h}</h3><p class="dim">${p}</p>${notes}${loot}</div></div>`}
 function drawFishPanel(){const el=$('fbody');if(tab!=='fish'||!el)return;el.innerHTML=fishBody();art(el);fishArt(el)}
 function fishArt(el){el.querySelectorAll('canvas.fsp').forEach(c=>{const r=DK.res;if(!r||!r.f)return;const sp=fishSprite(r.f,0);if(!sp)return;
@@ -2600,6 +2606,7 @@ function fishBody(){
   <div class="act"><button class="go" id="fcb" data-a="fcast" ${Math.floor(p)<1||DK.busy||!d?'disabled':''}>Cast</button></div></div>
  <p class="dim" style="margin:6px 0 2px">Tap the water to cast. Each tap kicks the lure up and forward; stop and it sinks. Bigger fish live deeper, and so do the snags. When a fish comes at you, hold still, then tap the moment it grabs. Big ones grab more than once. Glints on the bottom are sunken loot: swim into one and get home without snagging to keep it.</p>
  <div id="fres">${fishRowHTML()}</div>
+ ${(S.fbox||[]).length?`<h2 style="margin-top:16px">Catch box <span class="dim" style="font:500 14px var(--ui)">${S.fbox.length} of ${FBOX}</span></h2>${S.fbox.map(f=>`<div class="row" style="border-left:4px solid ${RAR[f.r][1]};padding-left:10px"><div><h3 style="color:${RAR[f.r][1]}">${f.g?'Glowing ':''}${esc(f.k)}</h3><p class="dim">${RAR[f.r][0]} · ${f.w} kg${S.fbest&&S.fbest[f.k]===f.w?' · your best':''}</p></div><div class="act"><button data-a="fboxsell:${f.i}">Sell ${fmt(f.pay)}</button></div></div>`).join('')}`:''}
  <h2 style="margin-top:16px">Your rod</h2>${d?rodRow(d,1):'<p class="dim">No rod. Build the dock and one comes with it.</p>'}
  ${spare.length?`<h2 style="margin-top:16px">The rack <span class="dim" style="font:500 14px var(--ui)">${(S.rods||[]).length} of ${RODMAX}</span></h2>${spare.map(x=>rodRow(x,0)).join('')}`:''}
  <p class="dim" style="margin-top:10px">Rods turn up on missions and on the bottom of the lot. Rarer ones get a wider bite window, more line and better luck, and every rod carries its own trick and up to three traits. A full rack scraps the worst spare.</p>`}
@@ -3417,8 +3424,11 @@ const A={
   S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-ashCapH(l)*36e5)+got/ashRate(l)*36e5);
   commit();toast('+'+got+' $ASH out of the rig.')},
  fcast(){DK.cast()},
- fsell(quiet){const r=DK.res;if(!r||!r.f||r.done)return;S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('sold',r.f,r.w,r.q,r.pay,'sell');r.done='sold';commit();drawFishPanel();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
- fkeep(){const r=DK.res;if(!r||!r.f||r.done)return;flog('kept',r.f,r.w,r.q,0,'keep');r.done='kept';commit();drawFishPanel();toast(r.f[0]+' kept, '+r.w+' kg.')},
+ fsell(quiet){const r=DK.res;if(!r||!r.f||r.done)return;if($('dlg').open)$('dlg').close();S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('sold',r.f,r.w,r.q,r.pay,'sell');r.done='sold';commit();drawFishPanel();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
+ fkeep(quiet){const r=DK.res;if(!r||!r.f||r.done)return;S.fbox=S.fbox||[];S.fbox.unshift({i:uid(),k:r.f[0],r:r.f[1],w:r.w,pay:r.pay,g:r.glow?1:0,at:now()});
+  if(S.fbox.length>FBOX){const lo=S.fbox.slice(1).reduce((a,b)=>b.pay<a.pay?b:a);S.fbox=S.fbox.filter(x=>x!==lo);S.scrap+=lo.pay;toast(`Your catch box was full, so the ${lo.k.toLowerCase()} went for ${fmt(lo.pay)} scrap.`)}
+  flog('kept',r.f,r.w,r.q,0,'keep');r.done='kept';if($('dlg').open)$('dlg').close();commit();drawFishPanel();if(quiet!==1)toast(r.f[0]+' is in your catch box.')},
+ fboxsell(i){const f=(S.fbox||[]).find(x=>x.i===i);if(!f)return;S.fbox=S.fbox.filter(x=>x!==f);S.scrap+=f.pay;S.d.scr=(S.d.scr|0)+f.pay;commit();toast('+'+fmt(f.pay)+' scrap for the '+f.k.toLowerCase()+'.')},
  rodon(i){if(!(S.rods||[]).some(d=>d.i===i)||DK.busy)return;S.rodOn=i;commit();toast('Now fishing with the '+rodName(rodOn())+'.')},
  rodscrap(i){const d=(S.rods||[]).find(x=>x.i===i);if(!d||d.i===S.rodOn)return;const v=rodScrap(d);S.rods=S.rods.filter(x=>x!==d);S.scrap+=v;commit();toast('+'+fmt(v)+' scrap for the '+rodName(d)+'.')},
  shtab(k){shSub=k;draw();frame()},
