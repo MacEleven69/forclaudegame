@@ -18,6 +18,32 @@ button:disabled{opacity:.45;cursor:not-allowed}button.txt{background:none;box-sh
 :focus-visible{outline:3px solid #f1e7b8;outline-offset:2px}
 input,select{font-size:16px;min-height:44px;background:#0c0e0d;border:2px solid var(--line);padding:6px 12px;max-width:100%}
 [hidden]{display:none!important}
+
+/* ---------- the gear page: a card for your survivor, slot tiles, one item at a time ---------- */
+.gcard{position:relative;height:300px;margin:12px 0;border:3px solid var(--c);box-shadow:0 0 22px -6px var(--c),5px 5px 0 #000;overflow:hidden;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--c) 26%,#121412) 0,#161613 55%,#111311 100%)}
+.gcard::before{content:"";position:absolute;inset:8px;border:1px solid rgba(240,180,60,.22);pointer-events:none}
+.gcard .glow{position:absolute;left:50%;top:44px;width:230px;height:200px;margin-left:-115px;background:radial-gradient(circle,color-mix(in srgb,var(--c) 40%,transparent) 0,transparent 70%)}
+.gcard canvas.me{position:absolute;left:50%;top:40px;width:162px;height:198px;margin-left:-81px;image-rendering:pixelated;background:none}
+.gcard .who{position:absolute;left:16px;top:14px}.gcard .who b{display:block;font:700 20px var(--px)}.gcard .who span{font-size:13px;color:var(--dim)}
+.gcard .pw{position:absolute;right:16px;top:14px;text-align:right}.gcard .pw span{font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}.gcard .pw b{display:block;font:700 26px var(--px);color:var(--gold,#f0b43c)}
+.gcard .bon{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gcard .bon div{background:rgba(10,12,11,.78);padding:5px 7px;min-width:0}.gcard .bon span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gcard .bon b{font:700 14px var(--px);white-space:nowrap}
+.gslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(max-width:699px){.gslots .gslot:last-child{grid-column:span 3;flex-direction:row;justify-content:center;gap:12px;min-height:64px}}
+@media(min-width:700px){.gslots{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.gslot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;min-height:104px;width:100%;text-align:center;
+ background:linear-gradient(170deg,color-mix(in srgb,var(--c) 22%,#151917) 0,#141815 75%);border:2px solid #050605;box-shadow:inset 0 3px var(--c),3px 3px 0 #000}
+.gslot[aria-pressed="true"]{outline:2px solid var(--gold,#f0b43c);outline-offset:1px}
+.gslot.empty{--c:#3a423b;opacity:.75}
+.gslot canvas,.gslot svg{width:70px;height:50px;image-rendering:pixelated;background:none;flex:none}
+.gslot b{font:700 13px var(--px)}.gslot small{font-size:11px;color:color-mix(in srgb,var(--c) 70%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gslot.empty small{color:var(--dim)}
+.gdet{background:#1b1f1c;border:2px solid #050605;box-shadow:3px 3px 0 #000;padding:12px 14px;margin-bottom:14px}
+.gdet .tag{background:var(--c);color:#131614;font:700 11px var(--ui);padding:2px 8px;letter-spacing:.06em;text-transform:uppercase}
+.gtabs{display:flex;gap:4px;border-bottom:2px solid #262b27;margin:6px 0 4px;overflow-x:auto}
+.gtabs button{min-height:44px;padding:0 12px;background:none;border:0;color:var(--dim);font:600 14px var(--ui);white-space:nowrap}
+.gtabs button[aria-current="true"]{color:var(--ink);border-bottom:3px solid var(--red);margin-bottom:-2px}
 /* ---------- the hub ---------- */
 header{background:radial-gradient(120% 140% at 0 0,#2a2016 0,#151816 55%)}
 #hbars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-top:2px;padding-bottom:10px}
@@ -165,7 +191,7 @@ body.farming #scene,body.fishing #scene{touch-action:none;cursor:pointer;-webkit
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b54 · 18 Dec 23:20</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b55 · 18 Dec 23:45</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1193,7 +1219,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 10% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b54 · 18 Dec 23:20';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b55 · 18 Dec 23:45';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -2105,6 +2131,10 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b55','A new gear page',[
+  'The Survivor page is a card now: you in your gear, framed in your best rarity, with your power, style and protection on it.',
+  'Ten slot tiles underneath. Tap one to see what is there, upgrade it, take it off, or swap in something better from your stash.',
+  'Show hat and Show helmet live under the Hat tile, so you choose which one people see. The stash has tabs for hands, armor and gadgets.']],
  ['b54','The gear update',[
   'Seven gear slots now: main hand, off hand, head, chest, legs, feet and gadget. Your old gear carried over, your gas mask moved to your head, and everyone got free starter pieces for the new slots.',
   'How you fill your hands is your style. A two-hander hits hardest. Two one-handers is dual wield and runs missions faster. A one-hander and a shield means fewer injuries. A torch finds better loot in the dark.',
@@ -2738,7 +2768,7 @@ function rigScene(x,W,H){
  if(!on)tiny(x,'NO RIG YET',LW/2*u,Math.round(LH*.1)*u,fp,'#79806f');
  else if(fill>=1)tiny(x,'TRAY FULL',LW/2*u,Math.round(LH*.1)*u,fp,'#f0b43c')}
 
-let gSub='wear',evoRaf=0;
+let gSub='wear',gSel='w',gBag='all',evoRaf=0;
 function evoPlay(){const E=S.evoP;if(!E)return;const P=petOf(E.i);if(!P){S.evoP=(S.evoQ&&S.evoQ.shift())||null;save();if(S.evoP)evoPlay();return}
  const nm=esc(petName(P)),to=E.to,from=E.from,line=(PEVO[P.k]||['It has grown into both halves of itself.','Whatever it is now, it is very good at being it.'])[to-2]||'';
  show(`<div style="text-align:center"><canvas id="evoc" width="204" height="156" style="width:100%;max-width:408px;aspect-ratio:34/26;image-rendering:pixelated;background:#0b0d0c"></canvas>
@@ -2798,13 +2828,42 @@ missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c
 gear(){const gnav=`<div class="sub">${[['wear','Wearing'],['pet','Pet']].map(t=>`<button data-a="gtab:${t[0]}" aria-current="${t[0]===gSub}">${t[1]}</button>`).join('')}</div>`;
  if(gSub==='pet')return gnav+petPage();
  return gnav+V.wearing()},
-wearing(){const eq=EQK,weak=S.bag.filter(i=>pow(i)<=pow(S.eq[slotOf(i)])),up=it=>it.u<capU()?`<button data-a="up:${it.i}" ${S.scrap<upCost(it)?'disabled':''}>Upgrade, ${upCost(it)} scrap</button>`:'<span class="dim">Fully upgraded</span>';
- return`<section><div class="top"><h2>Wearing</h2><span class="dim">Power comes from item level first, then rarity. Every piece also trades: weapons on damage, speed and range, armor on plate, weight and cover, gadgets on signal, haul and care. ${tp('How upgrades work',TIP.upg)}</span></div>${gearSum()}${eq.map(k=>k==='o'&&isTwo(S.eq.w)?'':S.eq[k]?itemRow(S.eq[k],up(S.eq[k])+(k==='o'||k==='h'||k==='l'||k==='f'?`<button data-a="uneq:${k}">Take off</button>`:'')):`<div class="row"><canvas width="16" height="16" style="width:48px;height:48px"></canvas><p class="dim">Nothing in your ${SLOT[k].toLowerCase()}</p></div>`).join('')}</section>
- 
- <section><div class="top"><h2>${tp('Drip',TIP.drip)}</h2><span class="dim">${S.hats.length} of ${Object.keys(HAT).length} found. None of it does anything.</span></div>
- ${S.hats.length?[...S.hats].sort((a,b)=>HAT[b][1]-HAT[a][1]).map(k=>`<div class="row">${hatIcon(k)}<div><h3>${HAT[k][0]}${S.hat===k?' <span class="dim">on</span>':''}</h3><p class="dim"><b style="color:${RAR[HAT[k][1]][1]}">${RAR[HAT[k][1]][0]}</b></p></div><div class="act"><button class="${S.hat===k?'':'go'}" data-a="hat:${k}">${S.hat===k?'Take it off':'Put it on'}</button></div></div>`).join(''):'<p class="dim">Nothing yet. Hats turn up on missions, and the deeper you go the better they get.</p>'}</section>
- <section><div class="top"><h2>Stash, ${S.bag.length} of ${slots()}</h2>${S.bag.length?`<button data-a="best">Wear the best</button>${weak.length?`<button data-a="weak">Scrap ${weak.length} weaker</button>`:''}`:''}</div>
- ${[...S.bag].sort((a,b)=>pow(b)-pow(a)).map(i=>itemRow(i,`<button data-a="eq:${i.i}">${isOneH(i)?'Main hand':'Wear'}</button>${isOneH(i)?`<button data-a="eqo:${i.i}">Off hand</button>`:''}<button data-a="sc:${i.i}">Scrap for ${scrapVal(i)}</button>`)).join('')||'<p class="dim">Nothing in here. Missions bring gear home.</p>'}</section>`},
+wearing(){const eqs=S.eq,st=eqStyle(eqs),sets=setsOn(eqs),pr=protAll(eqs),top=Math.max(0,...EQK.map(k=>eqs[k]?eqs[k].r:0)),C=RAR[top][1];
+ const up=it=>it.u<capU()?`<button class="go" data-a="up:${it.i}" ${S.scrap<upCost(it)?'disabled':''}>Upgrade · ${fmt(upCost(it))}</button>`:'<span class="dim">Fully upgraded</span>';
+ const P=S.pet&&petOf(S.pet),rd=rodOn(),SL=[['w','Main hand'],['o','Off hand'],['h','Head'],['a','Chest'],['l','Legs'],['f','Feet'],['g','Gadget'],['pet','Pet'],['rod','Rod'],['hat','Hat']];
+ const tile=([k,lab])=>{let icn='',nmx='',col='',empty=false;
+  if(k==='pet'){if(P){icn=petIcon(P.i,70);nmx=petName(P)+' · Lv '+petLv(P);col=RAR[P.r][1]}else{empty=true;nmx='Nobody with you'}}
+  else if(k==='rod'){if(rd){icn=`<svg viewBox="0 0 16 12" aria-hidden="true" shape-rendering="crispEdges"><rect x="2" y="9" width="3" height="2" fill="#3b2e21"/><rect x="4" y="8" width="2" height="2" fill="${RAR[rd.r][1]}"/><rect x="6" y="6" width="2" height="2" fill="${RAR[rd.r][1]}"/><rect x="8" y="4" width="2" height="2" fill="${RAR[rd.r][1]}"/><rect x="10" y="2" width="2" height="2" fill="${RAR[rd.r][1]}"/><rect x="12" y="1" width="2" height="1" fill="#cfd3c6"/><rect x="13" y="2" width="1" height="7" fill="#cfd3c6" opacity=".6"/><rect x="12" y="9" width="3" height="2" fill="#e2573a"/></svg>`;nmx=RODB[rd.b][0];col=RAR[rd.r][1]}else{empty=true;nmx=(S.sh.dock|0)?'No rod':'Build the dock'}}
+  else if(k==='hat'){if(S.hat){icn=hatIcon(S.hat);nmx=HAT[S.hat][0]+((S.hv|0)&1?' (hidden)':'');col=RAR[HAT[S.hat][1]][1]}else{empty=true;nmx=S.hats.length?'Nothing on':'None found yet'}}
+  else if(k==='o'&&isTwo(eqs.w)){empty=true;nmx='Both hands on the '+IT[eqs.w.b][0].toLowerCase()}
+  else if(eqs[k]){const it=eqs[k];icn=ic(it.b);nmx=nm(it);col=RAR[it.r][1]}else{empty=true;nmx='Empty'}
+  return`<button class="gslot${empty?' empty':''}" style="${col?'--c:'+col:''}" data-a="gsel:${k}" aria-pressed="${gSel===k}">${icn||'<svg aria-hidden="true"></svg>'}<b>${lab}</b><small>${esc(nmx)}</small></button>`};
+ /* the picked slot, then what in the stash could go there */
+ const fits=k=>S.bag.filter(i=>k==='o'?(slotOf(i)==='o'||isOneH(i)):slotOf(i)===k).sort((a,b)=>pow(b)-pow(a));
+ let det='';const k=gSel;
+ if(k==='pet')det=P?`<div class="gdet" style="--c:${RAR[P.r][1]}"><div class="row" style="border:0;padding:0">${petIcon(P.i,68)}<div><h3>${esc(petName(P))}</h3><p class="dim">${RAR[P.r][0]} ${esc(petKind(P))} · level ${petLv(P)}</p><div class="facts"><span>${petLine(P)}</span></div></div></div><div class="act" style="margin-top:10px"><button class="go" data-a="gtab:pet">Pets</button></div></div>`:`<div class="gdet"><p class="dim">No pet with you. Pets follow you home from missions.</p><div class="act"><button data-a="gtab:pet">Pets</button></div></div>`;
+ else if(k==='rod')det=rd?`<div class="gdet" style="--c:${RAR[rd.r][1]}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${esc(rodName(rd))}</h2><span class="tag">${RAR[rd.r][0]}</span></div><p class="dim">${esc(RODB[rd.b][1])}</p>${rd.t.length?`<div class="facts">${rodTraits(rd)}</div>`:''}<div class="act" style="margin-top:10px"><button class="go" data-a="hub:fish">The rack · ${(S.rods||[]).length} of ${RODMAX}</button></div></div>`:`<div class="gdet"><p class="dim">${(S.sh.dock|0)?'No rod in your hands.':'Build the fishing dock and a rod comes with it.'}</p></div>`;
+ else if(k==='hat')det=`<div class="gdet"><div class="top" style="margin:0"><h2 style="margin:0">Hats</h2><span class="dim">${S.hats.length} of ${Object.keys(HAT).length} found. Looks only.</span></div>
+  <div class="facts" style="margin:8px 0"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" data-hv="1" ${(S.hv|0)&1?'':'checked'}> Show hat</label><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" data-hv="2" ${(S.hv|0)&2?'':'checked'}> Show helmet</label></div>
+  <p class="dim" style="margin:0 0 6px">Small hats sit on any helmet. A brimmed hat replaces an open helmet, and hides under a full one.</p>
+  ${S.hats.length?[...S.hats].sort((a,b)=>HAT[b][1]-HAT[a][1]).map(h=>`<div class="row">${hatIcon(h)}<div><h3>${HAT[h][0]}${S.hat===h?' <span class="dim">on</span>':''}</h3><p class="dim"><b style="color:${RAR[HAT[h][1]][1]}">${RAR[HAT[h][1]][0]}</b></p></div><div class="act"><button class="${S.hat===h?'':'go'}" data-a="hat:${h}">${S.hat===h?'Take it off':'Put it on'}</button></div></div>`).join(''):'<p class="dim">Nothing yet. Hats turn up on missions and on the bottom of the lot.</p>'}</div>`;
+ else{const it=k==='o'&&isTwo(eqs.w)?null:eqs[k],F=fits(k);
+  det=`<div class="gdet" style="--c:${it?RAR[it.r][1]:'#3a423b'}">${it?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0;color:${RAR[it.r][1]}">${esc(nm(it))}</h2><span class="tag">${RAR[it.r][0]}</span></div>
+   <p class="dim" style="margin:4px 0 0">${typeName(it)} · level ${it.l} · <b style="color:var(--ink)">${pow(it)}</b> power${it.u?' · +'+it.u+' upgrades':''}</p>
+   ${PROT[it.b]?`<div class="facts">${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<span><b>${protOf(it)[j]}</b> ${n}</span>`:'').join('')}</div>`:''}${wsHTML(it)}
+   <div class="act" style="margin-top:10px">${up(it)}${['o','h','l','f'].includes(k)?`<button data-a="uneq:${k}">Take off</button>`:''}</div>`:`<h2 style="margin:0">${SLOT[k]}</h2><p class="dim">${k==='o'&&isTwo(eqs.w)?'A two-hander takes both hands. Wear a one-hander to free this one.':'Nothing here yet.'}</p>`}</div>
+   ${F.length?`<h2>Swap in <span class="dim" style="font:500 14px var(--ui)">${F.length} in your stash</span></h2>${F.map(i=>itemRow(i,k==='o'&&isOneH(i)?`<button class="go" data-a="eqo:${i.i}">Off hand</button>`:`<button class="go" data-a="eq:${i.i}">Wear</button>`)).join('')}`:''}`}
+ /* the stash, by kind */
+ const BT=[['all','All',()=>true],['hands','Hands',i=>['w','o'].includes(slotOf(i))],['armor','Armor',i=>['h','a','l','f'].includes(slotOf(i))],['gad','Gadgets',i=>slotOf(i)==='g']];
+ const bt=BT.find(t=>t[0]===gBag)||BT[0],bag=[...S.bag].filter(bt[2]).sort((a,b)=>pow(b)-pow(a)),weak=S.bag.filter(i=>pow(i)<=pow(S.eq[slotOf(i)]));
+ return`<div class="gcard" style="--c:${C}"><div class="glow"></div><canvas class="me" data-hero="me" data-full="1" width="72" height="88" aria-label="Your survivor in what you are wearing"></canvas>
+  <div class="who"><b>${esc(S.name)}</b><span>${CLS[S.cls][0]} · level ${S.lv}</span></div><div class="pw"><span>Power</span><b>${myPow()}</b></div>
+  <div class="bon"><div><span>${({two:'Two-hander',dual:'Dual wield',board:'Shield',torch:'Torch',one:'One hand'})[st]}</span><b>${st==='two'?'+30%':st==='dual'?'Fast':st==='board'?'Safer':st==='torch'?'Luck':'—'}</b></div><div><span>Rad</span><b>${pr[0]}</b></div><div><span>Cold</span><b>${pr[1]}</b></div><div><span>Toxic</span><b>${pr[2]}</b></div></div></div>
+  ${Object.keys(sets).length?`<p class="dim" style="margin:-4px 0 10px">${Object.entries(sets).map(([sk,n])=>{const D=SETS[sk],tier=Object.keys(D[2]).filter(t=>n>=+t).pop();return`<b style="color:var(--ink)">${D[0]} ${n}/${D[1].length}:</b> ${D[2][tier]}`}).join(' · ')}</p>`:''}
+  <div class="gslots">${SL.map(tile).join('')}</div>${det}
+  <section><div class="top"><h2>Stash, ${S.bag.length} of ${slots()}</h2>${S.bag.length?`<button data-a="best">Wear the best</button>${weak.length?`<button data-a="weak">Scrap ${weak.length} weaker</button>`:''}`:''}</div>
+  <div class="gtabs">${BT.map(t=>`<button data-a="gbag:${t[0]}" aria-current="${t[0]===bt[0]}">${t[1]} ${S.bag.filter(t[2]).length}</button>`).join('')}</div>
+  ${bag.map(i=>itemRow(i,`<button data-a="eq:${i.i}">${isOneH(i)?'Main hand':'Wear'}</button>${isOneH(i)?`<button data-a="eqo:${i.i}">Off hand</button>`:''}<button data-a="sc:${i.i}">Scrap ${scrapVal(i)}</button>`)).join('')||'<p class="dim">Nothing here. Missions bring gear home.</p>'}</section>`},
 daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ovk(i),left=new Date();left.setHours(24,0,0,0);const jobs=JOBS.every(j=>S.d[j[0]]>=j[2]);
  return`<section><div class="top"><h2>Today’s job</h2><span class="dim">New day in <span id="reset">${dur(left-now())}</span></span></div><div class="row"><canvas data-z="${i.pal}" width="135" height="99" style="width:90px;height:66px;image-rendering:auto"></canvas><div><h3>${i.name}</h3><p class="dim">${dLim()>1?`Two tries a day, thanks to the radio tower. ${dLim()-S.d.op} left.`:'One try a day. Brings back Solid gear or better if it goes well.'}</p><div class="facts"><span><b>${dur(mTime(i))}</b></span><span><b>${c}%</b> ${tp('success',TIP.success)}</span><span><b>${i.xp}</b> XP</span>${ov<1?`<span class="up">${tp('Overpowered, −'+Math.round((1-ov)*100)+'% time',TIP.over)}</span>`:''}</div></div><div class="act"><button class="${S.m||S.d.op>=dLim()?'':'go'}" data-a="go:${DQ}" ${S.m||S.d.op>=dLim()?'disabled':''}>${S.d.op>=dLim()?'Taken today':'Take the job'}</button></div></div>
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
@@ -3404,6 +3463,7 @@ const A={
   <p style="margin-top:8px">${petLine(P)}</p><p class="dim" style="margin-top:6px">${esc(PETS[P.k][1])}</p>
   <div class="act" style="justify-content:center"><button class="go" data-a="pet:${P.i}">Take along</button><button data-a="close">Leave at camp</button></div></div>`)},
  gtab(k){gSub=k;draw()},
+ gsel(k){gSel=k;draw()},gbag(k){gBag=k;draw()},
  home(){A.tab('home');scrollTo({top:0})},
  hub(k){({missions:()=>A.tab('missions'),me:()=>{gSub='wear';A.tab('gear')},pets:()=>{gSub='pet';A.tab('gear')},farm:()=>A.camp('shelter.farm'),fish:()=>A.camp('fish'),rig:()=>A.camp('shelter.rig'),pen:()=>A.camp('shelter.pen'),build:()=>A.camp('shelter.build'),market:()=>A.camp('market'),ledger:()=>A.camp('shelter.casino'),guild:()=>A.tab('guild'),people:()=>A.grp('people'),news:()=>A.tab('news')}[k]||(()=>{}))();scrollTo({top:0})},
  htick(i){const it=tickItems()[+i];if(!it)return;if(it.note)A.tab('news');else{ALIST=[it.go];readyGo(0)}},
@@ -3922,6 +3982,7 @@ const inFarm=()=>tab==='shelter'&&shSub==='farm'&&S&&(S.sh.farm|0)>0&&!$('dlg').
 C.addEventListener('pointerdown',e=>{if(inFarm()){e.preventDefault();FARM.pd(e)}});C.addEventListener('pointermove',e=>{if(inFarm())FARM.pm(e)});
 C.addEventListener('pointerup',e=>{if(inFarm())FARM.pu(e)});C.addEventListener('pointercancel',e=>{if(inFarm())FARM.pu(e)});C.addEventListener('pointerleave',()=>FARM.leave());
 setInterval(()=>{clock();if(still.matches)frame()},1000);
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-hv]');if(!c||!S)return;const bit=+c.dataset.hv;S.hv=c.checked?(S.hv|0)&~bit:(S.hv|0)|bit;commit()});
 
 /* ---------- boot ---------- */
 const boot=d=>{let l=null;try{l=good(JSON.parse(localStorage.getItem(KEY)))}catch{}if(TABS.some(t=>t[0]===d?.tab))tab=d.tab;
