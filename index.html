@@ -215,7 +215,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b65 · 20 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b66 · 20 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1504,7 +1504,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b65 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b66 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1699,7 +1699,7 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;if(!m.kg||m.z===DQ||m.z==
 /* ---------- weekend world boss: one health bar for the whole server, Friday 6pm to Sunday midnight, Pacific ---------- */
 const BOSS_ON=true,BZ=97;
 /* the guild chest needs sql/guild_chest.sql on the server; flip this once it is applied */
-const CHEST_ON=false;
+const CHEST_ON=true;
 const BOSSES=[
  {k:'leviathan',n:'The Glow Leviathan',home:'Drowned coast',z:10,need:[45,0,0],hat:'glowlure',body:'#123038',hi:'#2e6a74',eye:'#c8ff4a'},
  {k:'titan',n:'The Frost Titan',home:'Frozen north',z:14,need:[0,45,0],hat:'frostshard',body:'#26364a',hi:'#5a7a9c',eye:'#8fe0ff'},
@@ -2615,6 +2615,11 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+['b66','The guild chest is open',[
+  'Every guild has a chest now, on the guild page. It starts with 8 slots, and anyone in the guild can put gear, spare rods or kept fish in, and take them out.',
+  'Leaders and officers can grow it from the guild fund: 12, 16, 24, 32 and finally 48 slots.',
+  'The chest log shows who put in or took out what. Leaving a guild takes nothing out of the chest.',
+  'Anyone wearing all four Camp pieces on a guild run makes the whole run 15% quicker, and everyone on it brings home an extra find.']],
 ['b65','The hideout, the workbench, helpers and raids',[
   'Camp is now one full-screen hideout. Drag to look around, pinch or double-tap to zoom, and tap a room to collect, heal, empty the tray or upgrade right there. Close-up opens its full page, and List shows every room.',
   'Rooms change as they level, unbuilt ones are boarded up with a Build sign, and a red marker shows on any room that needs you. Your survivor waits by the fire and your pets wander the yard.',
