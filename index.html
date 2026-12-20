@@ -214,7 +214,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b63 · 19 Dec 21:00</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b64 · 19 Dec 20:30</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1339,7 +1339,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b63 · 19 Dec 21:00';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b64 · 19 Dec 20:30';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1525,12 +1525,12 @@ function claim(){const m=S.m;if(!m||now()<m.end)return;if(!m.kg||m.z===DQ||m.z==
  if(runs>1){const d=$('dlg');const box=document.createElement('div');box.className='kgsum';box.innerHTML=`<b>Kept going: ran ${esc(Z[z][0])} ${runs} times.</b> +${fmt(S.scrap-sc0)} scrap, ${S.lv>lv0?'up '+(S.lv-lv0)+' level'+(S.lv-lv0>1?'s':'')+', ':''}${got} item${got===1?'':'s'} kept${KGL.n?`, ${KGL.n} scrapped for ${fmt(KGL.sc)} (stash full)`:''}.${hurt()?' Stopped when they got hurt.':''}`;if(!had)show(`<h2>Back from ${esc(Z[z][0])}</h2><div class="act"><button class="go" data-a="close">Nice</button></div>`);if(d.open)d.prepend(box)}}
 
 /* ---------- weekend world boss: one health bar for the whole server, Friday 6pm to Sunday midnight, Pacific ---------- */
-const BOSS_ON=false,BZ=97;/* on once the boss tables are on the server */
+const BOSS_ON=true,BZ=97;
 const BOSSES=[
  {k:'leviathan',n:'The Glow Leviathan',home:'Drowned coast',z:10,need:[45,0,0],hat:'glowlure',body:'#123038',hi:'#2e6a74',eye:'#c8ff4a'},
  {k:'titan',n:'The Frost Titan',home:'Frozen north',z:14,need:[0,45,0],hat:'frostshard',body:'#26364a',hi:'#5a7a9c',eye:'#8fe0ff'},
  {k:'hive',n:'The Hive Mother',home:'Sewers',z:5,need:[0,0,45],hat:'hivecrown',body:'#2e2a12',hi:'#6a5e22',eye:'#ffb02a'},
- {k:'signal',n:'The Signal',home:'Orbit relay',z:19,need:[35,35,35],hat:'sigring',body:'#1c1430',hi:'#4a2e6a',eye:'#ff6ad0'}];
+ {k:'signal',n:'The Signal',home:'Orbit relay',z:19,need:[20,20,20],hat:'sigring',body:'#1c1430',hi:'#4a2e6a',eye:'#ff6ad0'}];
 const BHAT={glowlure:1,frostshard:1,hivecrown:1,sigring:1};
 function laOff(t){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(t)).reduce((o,x)=>(o[x.type]=x.value,o),{});return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-Math.floor(t/1000)*1000}
 function bossWin(t=now()){const la=new Date(t+laOff(t)),dow=(la.getUTCDay()+6)%7,mon=Date.UTC(la.getUTCFullYear(),la.getUTCMonth(),la.getUTCDate()-dow);
@@ -1544,7 +1544,7 @@ const bossTier=(dmg,hits,lv)=>{if(hits<3)return'';for(const[t,k]of BTIERS)if(dmg
 function bossRefresh(force){if(!BOSS_ON||!db||!db.rpc)return;if(!force&&Date.now()-BSt<45e3)return;BSt=Date.now();
  db.rpc('boss_state',{}).then(data=>{if(!data)return;BS=data;BS.at=Date.now();if(tab==='boss'||tab==='home')draw()}).catch(()=>{})}
 const bossClaimable=()=>BS&&BS.status!=='live'&&BS.status!=='soon'&&!BS.claimed&&BS.mine&&BS.mine.hits>0;
-function bossHitClaim(){const m=S.m;S.m=null;const K=bossKind(),pg=protGap(K.need,protAll(S.eq)),r=rng(m.seed+3),f=Math.max(.45,1-pg.pen*1.6),dmg=Math.max(1,Math.round(myPow()*(.8+r()*.4)*f));
+function bossHitClaim(){const m=S.m;S.m=null;const K=bossKind(),pg=protGap(K.need,protAll(S.eq)),r=rng(m.seed+3),f=Math.max(.7,1-pg.pen*1.6),dmg=Math.max(1,Math.round(myPow()*(.8+r()*.4)*f));
  const e=info(BZ);S.xp+=e.xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}save();
  show(`<h2>Hit ${esc(K.n)}</h2><p id="bhres">Landing the hit…</p><div class="act"><button class="go" data-a="tab:boss">See the boss</button><button data-a="close">Close</button></div>`);
  if(!db||!db.rpc){const el=$('bhres');if(el)el.textContent='World bosses need you online.';return}
@@ -2352,6 +2352,11 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b64','The world boss',[
+  'Every weekend, from Friday 6pm to Sunday midnight Pacific, a boss rises over the ruins and the whole server shares one health bar. It looms over everyone\'s skyline and gets a tile on Home.',
+  'Send your survivor on a 30-minute attack. Damage comes from your power, a bit of luck and the right protection (being short makes hits up to 30% softer). A guildmate who hit in the last hour adds 10%.',
+  'Four bosses take turns: the Glow Leviathan (Rad), the Frost Titan (Cold), the Hive Mother (Toxic) and the Signal (all three). The Signal is up right now.',
+  'After the weekend, claim rewards by your damage measured against your level: hit 3 times for a boss crate, then bronze, silver and gold. Gold can drop a legendary and the boss\'s own hat, and the top 10 always get the hat. If the server brings it down, everyone gets an extra item and 25% more scrap.']],
  ['b63','Less clutter, and a black market',[
   'New: the black market. Once a day, for one hour, it opens in the Market. Everyone gets the same hour, a different one each day, between 10am and 11pm Pacific, and the Market tile tells you when it is open.',
   'It sells three or four things a day, the same for everyone: a rare pet egg (rare or better), an exotic chest (exotic or better, with a real legendary chance), a smuggled rod, a protection bundle, and sometimes one of two hats you cannot get anywhere else. Everything is expensive, costs more as you level, and each item can be bought once a day.',
@@ -3085,7 +3090,7 @@ boss(){bossRefresh();const W=bossWin(),B=BS,K=bossKind(),t=now();queueMicrotask(
  const head=`<canvas id="bossc" width="200" height="96" style="width:100%;height:auto;aspect-ratio:200/96;image-rendering:pixelated;display:block;border:2px solid var(--line)"></canvas>`;
  if(!B)return head+`<p class="dim">Finding the boss…</p>`;
  if(B.status==='soon')return head+`<h2>${esc(K.n)}</h2><p class="dim">The next boss rises Friday at 6pm Pacific, in ${dur(W.next-t)}. Every player shares one health bar until Sunday midnight.</p>${V.bossRules(K)}`;
- const pg=protGap(K.need,protAll(S.eq)),f=Math.max(.45,1-pg.pen*1.6),mine=B.mine||{dmg:0,hits:0},pct=B.hp_max?B.hp/B.hp_max:0,live=B.status==='live'&&t<B.ends&&B.hp>0,tier=bossTier(mine.dmg,mine.hits,S.lv),nx=BTIERS.slice().reverse().find(x=>mine.dmg<x[1]*bossExp(S.lv));
+ const pg=protGap(K.need,protAll(S.eq)),f=Math.max(.7,1-pg.pen*1.6),mine=B.mine||{dmg:0,hits:0},pct=B.hp_max?B.hp/B.hp_max:0,live=B.status==='live'&&t<B.ends&&B.hp>0,tier=bossTier(mine.dmg,mine.hits,S.lv),nx=BTIERS.slice().reverse().find(x=>mine.dmg<x[1]*bossExp(S.lv));
  const m=S.m,att=m&&m.z===BZ,busy=m&&!att||S.dg||hurt();
  const btn=att?(t>=m.end?`<button class="go" data-a="claim">Land the hit</button>`:`<button disabled>Fighting · ${dur(m.end-t)}</button>`):live?`<button class="go" data-a="go:${BZ}" ${busy?'disabled':''}>${busy?(hurt()?'Hurt':'Survivor is busy'):'Attack (30 min)'}</button>`:bossClaimable()?`<button class="go" data-a="bclaim">Claim rewards</button>`:'';
  return head+`<div class="top" style="margin-top:12px"><h2>${esc(K.n)}</h2><span class="dim">${esc(K.home)} · needs ${PRN.filter((_,i)=>K.need[i]).map(n=>n[0].toUpperCase()+n.slice(1)).join(', ')}</span></div>
