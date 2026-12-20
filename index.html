@@ -29,6 +29,8 @@ input,select{font-size:16px;min-height:44px;background:#0c0e0d;border:2px solid 
 .gcard .pw{position:absolute;right:16px;top:14px;text-align:right}.gcard .pw span{font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}.gcard .pw b{display:block;font:700 26px var(--px);color:var(--gold,#f0b43c)}
 .gcard .bon{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .gcard .bon div{background:rgba(10,12,11,.78);padding:5px 7px;min-width:0}.gcard .bon span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gcard .bon b{font:700 14px var(--px);white-space:nowrap}
+.lstats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:-6px 0 12px}.lstats div{background:#151a17;border:2px solid var(--line);padding:6px 7px;min-width:0}.lstats span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lstats b{font:700 14px var(--px);white-space:nowrap}
+@media(max-width:520px){.lstats{grid-template-columns:repeat(3,1fr)}}
 .gslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 @media(max-width:699px){.gslots .gslot:last-child{grid-column:span 3;flex-direction:row;justify-content:center;gap:12px;min-height:64px}}
 @media(min-width:700px){.gslots{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -196,7 +198,7 @@ body.farming #scene,body.fishing #scene{touch-action:none;cursor:pointer;-webkit
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b60 · 19 Dec 12:10</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b61 · 19 Dec 17:10</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -411,7 +413,7 @@ const slotOf=it=>typeOf(it);
 const typeName=it=>{const t=typeOf(it);return t==='w'?(isTwo(it)?'Two-handed':'One-handed'):({o:'Off hand',h:'Head',a:'Chest',l:'Legs',f:'Feet',g:'Gadget'})[t]||''};
 function eqStyle(eq){eq=eq||{};const w=eq.w,o=eq.o;if(isTwo(w))return'two';if(!o)return'one';
  if(SHIELD[o.b])return'board';if(TORCH[o.b])return'torch';return'dual'}
-const STYLE={two:['Two-hander','The biggest single hit. Counts for 30% more power.'],dual:['Dual wield','Missions run 8% shorter. The off hand counts for a third of its power.'],
+const STYLE={two:['Two-hander','The biggest single hit. Counts for 60% more power, more than two one-handers or a sword and shield.'],dual:['Dual wield','Missions run 8% shorter. The off hand counts for a third of its power.'],
  board:['Sword and board','40% fewer injuries, and gear is less likely to break.'],torch:['Blade and torch','Better loot in dark places: the subway, the mall and the bunker.'],one:['One hand free','Put something in the off hand.']};
 const DARKZ={2:1,4:1,8:1},COASTZ={9:1,10:1,11:1,12:1,21:1,22:1,23:1};
 /* protection: rad, cold, toxic, before rarity and upgrades */
@@ -431,8 +433,8 @@ function protAll(eq){eq=eq||{};const t=[0,0,0];EQK.forEach(k=>{const p=protOf(eq
  const st=setsOn(eq);if(st.haz>=2)t[2]+=15;if(st.haz>=4){t[2]+=25;t[0]+=20}if(st.arctic>=2)t[1]+=15;if(st.arctic>=4)t[1]+=35;
  if(eq.a&&eq.a.b==='parka'&&eq.a.r===5)t[1]+=100;if(eq.a&&eq.a.b==='sweater'&&eq.a.r===5)t[1]+=10;return t}
 const legOn=(eq,b)=>EQK.some(k=>eq&&eq[k]&&eq[k].b===b&&eq[k].r===5);
-/* hands as power: a two-hander counts 30% more; the off hand counts by what it is */
-function handPow(eq){const w=eq.w,o=eq.o;if(isTwo(w))return pow(w)*1.3;
+/* hands as power: a two-hander counts 60% more; the off hand counts by what it is */
+function handPow(eq){const w=eq.w,o=eq.o;if(isTwo(w))return pow(w)*1.6;
  const st=eqStyle(eq),f=st==='dual'?(legOn(eq,'knife')&&w&&w.b==='knife'&&o.b==='knife'?.7:.35):st==='board'?.4:st==='torch'?.25:0;return pow(w)+pow(o)*f}
 const armPow=eq=>pow(eq.a)+pow(eq.h)+.5*(pow(eq.l)+pow(eq.f));
 /* the old single-armour stats now read every piece: chest in full, head at 60%, legs and feet at half, a shield at 60% */
@@ -1313,7 +1315,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b60 · 19 Dec 12:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b61 · 19 Dec 17:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -2234,6 +2236,10 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b61','Two-handers hit harder',[
+  'Two-handed weapons now count for 60% more power instead of 30%. Before, two one-handers or a sword and shield always came out ahead at the same level; now a two-hander is the pick for raw power.',
+  'The survivor card on the gear page now shows what your build does: mission time, success, injury time, extra scrap and extra find chance. Tap any of them to see where it comes from.',
+  'The daily trader moved from the Today box to the Market.']],
  ['b60','Upgrades go further, missions bite back',[
   'Each upgrade now adds 6% power instead of 10%, and every step costs about 18% more than the one before. The first few stay cheap; the last ones on good gear are a real scrap sink.',
   'The upgrade cap is now 8 plus your workshop level, up to 33. Old upgrades past that still count; you just cannot go higher until the workshop catches up.',
@@ -2989,17 +2995,24 @@ wearing(){const eqs=S.eq,st=eqStyle(eqs),sets=setsOn(eqs),pr=protAll(eqs),top=Ma
  const bt=BT.find(t=>t[0]===gBag)||BT[0],bag=[...S.bag].filter(bt[2]).sort((a,b)=>pow(b)-pow(a)),weak=S.bag.filter(i=>pow(i)<=pow(S.eq[slotOf(i)]));
  return`<div class="gcard" style="--c:${C}"><div class="glow"></div><canvas class="me" data-hero="me" data-full="1" width="72" height="88" aria-label="Your survivor in what you are wearing"></canvas>
   <div class="who"><b>${esc(S.name)}</b><span>${CLS[S.cls][0]} · level ${S.lv}</span></div><div class="pw"><span>Power</span><b>${myPow()}</b></div>
-  <div class="bon"><div><span>${({two:'Two-hander',dual:'Dual wield',board:'Shield',torch:'Torch',one:'One hand'})[st]}</span><b>${st==='two'?'+30%':st==='dual'?'Fast':st==='board'?'Safer':st==='torch'?'Luck':'—'}</b></div><div><span>Rad</span><b>${pr[0]}</b></div><div><span>Cold</span><b>${pr[1]}</b></div><div><span>Toxic</span><b>${pr[2]}</b></div></div></div>
+  <div class="bon"><div><span>${({two:'Two-hander',dual:'Dual wield',board:'Shield',torch:'Torch',one:'One hand'})[st]}</span><b>${st==='two'?'+60%':st==='dual'?'Fast':st==='board'?'Safer':st==='torch'?'Luck':'—'}</b></div><div><span>Rad</span><b>${pr[0]}</b></div><div><span>Cold</span><b>${pr[1]}</b></div><div><span>Toxic</span><b>${pr[2]}</b></div></div></div>${V.loadStats()}
   ${Object.keys(sets).length?`<p class="dim" style="margin:-4px 0 10px">${Object.entries(sets).map(([sk,n])=>{const D=SETS[sk],tier=Object.keys(D[2]).filter(t=>n>=+t).pop();return`<b style="color:var(--ink)">${D[0]} ${n}/${D[1].length}:</b> ${D[2][tier]}`}).join(' · ')}</p>`:''}
   <div class="gslots">${SL.map(tile).join('')}</div>${det}
   <section><div class="top"><h2>Stash, ${S.bag.length} of ${slots()}</h2>${S.bag.length?`<button data-a="best">Wear the best</button>${weak.length?`<button data-a="weak">Scrap ${weak.length} weaker</button>`:''}`:''}</div>
   <div class="gtabs">${BT.map(t=>`<button data-a="gbag:${t[0]}" aria-current="${t[0]===bt[0]}">${t[1]} ${S.bag.filter(t[2]).length}</button>`).join('')}</div>
   ${bag.map(i=>itemRow(i,`<button data-a="eq:${i.i}">${isOneH(i)?'Main hand':'Wear'}</button>${isOneH(i)?`<button data-a="eqo:${i.i}">Off hand</button>`:''}<button data-a="sc:${i.i}">Scrap ${scrapVal(i)}</button>`)).join('')||'<p class="dim">Nothing here. Missions bring gear home.</p>'}</section>`},
+loadStats(){const pc=v=>(v>=0?'+':'−')+Math.abs(Math.round(v*100))+'%',ln=(a)=>a.filter(x=>x[1]&&Math.abs(x[1]-1)>.001).map(x=>x[0]+' '+pc(x[1]-1)).join(', ')||'nothing yet';
+ const g=gearT(),T=[['Gear',g],['Ghost class',S.cls==='ghost'?.85:1],['Radio tower',Math.pow(.978,S.sh.tower|0)],['Boost',PB('time')||1]],tm=T.reduce((a,x)=>a*x[1],1);
+ const I=[['Gear',gearInj()],['Med bay',1/(1+(S.sh.bay|0)*.4)],['Medic class',S.cls==='med'?1/3:1],['Boost',1/(PB('heal')||1)],['Guild',1/(1+OPL('med')*.03)]],inj=I.reduce((a,x)=>a*x[1],1);
+ const H=[['Scavver class',S.cls==='scav'?1.25:1],['Scrap press',1+(S.sh.press|0)*.04],['Boost',1+PB('scrap')],['Retired legacy',legacy()],['Guild',1+OPL('scav')*.01],['Gear and sets',gearHaul()]],hl=H.reduce((a,x)=>a*x[1],1);
+ const ch=gearCh(),ex=(S.cls==='scav'?.4:0)+(PB('extra')||0);
+ const cell=(l,v,t,good)=>`<div>${tp(`<span>${l}</span>`,t)}<b class="${good===undefined?'':good?'up':'down'}">${v}</b></div>`,gd=(x,lowGood)=>Math.abs(x)<.005?undefined:lowGood?x<0:x>0;
+ return`<div class="lstats">${cell('Mission time',pc(tm-1),'Shorter runs come from: '+ln(T)+'. Being far stronger than a place also shortens it.',gd(tm-1,1))}${cell('Success',pc(ch),'Your gear and armour add '+pc(ch)+' to every chance shown on a place.',gd(ch))}${cell('Injury time',pc(inj-1),'How long a failed run keeps you hurt: '+ln(I)+'.',gd(inj-1,1))}${cell('Scrap',pc(hl-1),'Extra scrap from every run: '+ln(H)+'.',gd(hl-1))}${cell('Extra find',ex?'+'+Math.round(ex*100)+'%':'—','Chance of one more item on a good run'+(ex?': '+[S.cls==='scav'?'Scavver class 40%':'',PB('extra')?'Boost '+Math.round(PB('extra')*100)+'%':''].filter(Boolean).join(', '):'. Scavvers get 40%.'))}</div>`},
 daily(){const i=info(DQ),c=Math.round(chance(myPow()+backup(),i.need)*100),ov=ovk(i),left=new Date();left.setHours(24,0,0,0);const jobs=JOBS.every(j=>S.d[j[0]]>=j[2]);
  return`<section><div class="top"><h2>Today’s job</h2><span class="dim">New day in <span id="reset">${dur(left-now())}</span></span></div><div class="row"><canvas data-z="${i.pal}" width="135" height="99" style="width:90px;height:66px;image-rendering:auto"></canvas><div><h3>${i.name}</h3><p class="dim">${dLim()>1?`Two tries a day, thanks to the radio tower. ${dLim()-S.d.op} left.`:'One try a day. Brings back Solid gear or better if it goes well.'}</p><div class="facts"><span><b>${dur(mTime(i))}</b></span><span><b>${c}%</b> ${tp('success',TIP.success)}</span><span><b>${i.xp}</b> XP</span>${ov<1?`<span class="up">${tp('Overpowered, −'+Math.round((1-ov)*100)+'% time',TIP.over)}</span>`:''}</div></div><div class="act"><button class="${S.m||S.d.op>=dLim()?'':'go'}" data-a="go:${DQ}" ${S.m||S.d.op>=dLim()?'disabled':''}>${S.d.op>=dLim()?'Taken today':'Take the job'}</button></div></div>
  <div class="row">${ic('flask')}<div><h3>Supply drop</h3><p class="dim">A parachute in the rain. Free scrap and one item.</p></div><div class="act"><button class="${S.d.sup?'':'go'}" data-a="sup" ${S.d.sup?'disabled':''}>${S.d.sup?'Opened':'Open it'}</button></div></div></section>
  <section><div class="top"><h2>${tp('Chores',TIP.chores)}</h2><button class="${jobs&&!S.d.crate?'go':''}" data-a="crate" ${!jobs||S.d.crate?'disabled':''}>${S.d.crate?'Crate opened':'Open the crate'}</button></div>${JOBS.map(j=>{const v=Math.min(j[2],S.d[j[0]]);return`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="top" style="margin:0"><span style="margin-right:auto">${j[1]}</span><b>${v} of ${j[2]}</b></div><div class="bar x"><i style="width:${v/j[2]*100}%"></i></div></div>`}).join('')}</section>
- <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.”</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>`},
+`},
 shelter(){if(shSub==='casino'&&CAS.invited())return shStrip()+'<div id="cas"></div>';if(shSub==='casino')shSub='build';if(shSub==='rig')return shStrip()+shRig();if(shSub==='pen')return shStrip()+shPen();if(shSub==='farm')return shStrip()+shFarm();
  const p=pool(),B=Object.keys(SH).filter(k=>k!=='mine'&&k!=='pen'&&k!=='farm'&&k!=='dock'),IC=null;
  return shStrip()+`<div class="top"><h2>Shelter</h2><button class="${p?'go':''}" data-a="rig" ${p?'':'disabled'} id="rig">Collect ${fmt(p)} scrap</button></div><p class="dim" style="margin-bottom:6px">Everything you build shows up at your camp above${S.m&&now()<S.m.end?', which stands empty while you are out there':''}.</p>`+
@@ -3031,6 +3044,7 @@ market(){const gear=Object.keys(CRATE).filter(k=>!CRATE[k].ash),cos=Object.keys(
  return `<section><div class="top"><h2>Crates</h2><span class="dim">${fmt(S.scrap)} scrap · ${fmt(S.ash|0)} $ASH</span></div>
  <p class="dim" style="margin-bottom:10px">Gear crates take scrap. Everything in them is made for your level, so none of it lets you skip ahead, and the odds below are the real ones.</p>
  ${gear.map(row).join('')}</section>
+ <section><div class="top"><h2>The trader</h2><span class="dim">“No refunds. No questions.” New stock every day.</span></div>${trader().map((t,k)=>itemRow(t.it,`<button data-a="buy:${k}" ${S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots()?'disabled':''}>${S.d.buy.includes(k)?'Sold':'Buy, '+t.cost+' scrap'}</button>`)).join('')}</section>
  <section><div class="top"><h2>The Broker</h2></div>
  <p class="dim" style="margin-bottom:10px">He only takes ${tp('$ASH',TIP.ash)}, and he only sells things to look at. ${tp('Never a duplicate',TIP.crdup)} while there is still something you have not got. Hats live in the gear tab.</p>
  ${cos.map(row).join('')}</section>`},
