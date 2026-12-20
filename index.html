@@ -29,6 +29,7 @@ input,select{font-size:16px;min-height:44px;background:#0c0e0d;border:2px solid 
 .gcard .pw{position:absolute;right:16px;top:14px;text-align:right}.gcard .pw span{font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}.gcard .pw b{display:block;font:700 26px var(--px);color:var(--gold,#f0b43c)}
 .gcard .bon{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .gcard .bon div{background:rgba(10,12,11,.78);padding:5px 7px;min-width:0}.gcard .bon span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gcard .bon b{font:700 14px var(--px);white-space:nowrap}
+.kgb{background:#232a25;padding:6px 10px;font:600 13px var(--ui);min-height:36px}.kgb[aria-pressed=true] b{color:#a7c47e}.kgsum{background:#1e2a1f;border:2px solid #4b6a3e;padding:9px 11px;margin-bottom:12px;font-size:14px}.kgsum b{color:#a7c47e}
 .lstats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:-6px 0 12px}.lstats div{background:#151a17;border:2px solid var(--line);padding:6px 7px;min-width:0}.lstats span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lstats b{font:700 14px var(--px);white-space:nowrap}
 @media(max-width:520px){.lstats{grid-template-columns:repeat(3,1fr)}}
 .gslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -198,7 +199,7 @@ body.farming #scene,body.fishing #scene{touch-action:none;cursor:pointer;-webkit
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b61 · 19 Dec 17:10</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b62 · 19 Dec 18:20</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -479,9 +480,11 @@ const Z=[
  ['The frozen dam',480,71,1520,85821,22172,4.8,['#10161c','#4e6a84','#384f66','#243444','#0a0e12','#141c26'],'A wall of ice holding back a lake. A long night up there.',5,0.04],
  ['Mission control',5,85,1938,937,243,3.1,['#16101a','#5e3e6a','#442e4e','#2c1e34','#0e0a12','#1a1220'],'Every screen shows the same countdown.',5,0.032],
  ['The tether',15,94,2240,3343,825,3.5,['#0c0e18','#3a4278','#2a305a','#1a1e3c','#06070f','#121426'],'A cable that runs up out of sight. You climb.',5,0.04],
- ['The deep orbit',480,103,2570,162745,37431,5.0,['#0a0c14','#2c3a6a','#202a50','#141a34','#05060c','#0e121e'],'Far out where the signal is weakest. Pack for a long one.',5,0.05]];
+ ['The deep orbit',480,103,2570,162745,37431,5.0,['#0a0c14','#2c3a6a','#202a50','#141a34','#05060c','#0e121e'],'Far out where the signal is weakest. Pack for a long one.',5,0.05],
+ ['Night watch',210,1,6,0,0,1,['#10161a','#3a4a52','#2a363c','#1c2428','#0a0e10','#151c20'],'Keep watch on the wall till morning. Slow and safe, and it pays like the best place you can reach.',2,0.01]];
+const NWZ=30;
 
-const ZREG=[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 2, 2, 2, 3, 3, 3],ZLONG=[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+const ZREG=[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0],ZLONG=[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1];
 const regZ=ri=>Z.map((z,k)=>k).filter(k=>ZREG[k]===ri).sort((a,b)=>ZLONG[a]-ZLONG[b]||Z[a][2]-Z[b][2]);
 const zRegOf=k=>REG[ZREG[k]];
 const REG=[['The city',0,9,null,'Where you woke up.'],
@@ -580,7 +583,7 @@ const CRATE={
 /* ---- places that need protection: rad, cold, toxic. short means a worse chance and worse injuries; way short means you cannot go ---- */
 const ZPROT=[[0,0,0],[0,0,0],[0,0,5],[0,0,10],[0,0,0],[0,0,30],[35,0,0],[0,0,0],[25,0,15],
  [0,5,15],[0,10,25],[0,10,45],[0,20,55],[0,40,0],[0,60,0],[30,70,0],[0,90,0],[50,20,0],[70,40,0],[60,0,40],[90,50,50],
- [0,5,15],[0,8,30],[0,15,45],[0,45,0],[0,60,0],[20,70,0],[55,25,0],[65,35,10],[70,40,40]];
+ [0,5,15],[0,8,30],[0,15,45],[0,45,0],[0,60,0],[20,70,0],[55,25,0],[65,35,10],[70,40,40],[0,0,0]];
 const PRN=['rad','cold','toxic'];
 const openEasy={};
 function gearFor(z){const need=(z===DQ||!ZPROT[z])?[0,0,0]:ZPROT[z],zn=z===DQ?info(DQ).need:Z[z][3],pool=[...S.bag,...EQK.map(k=>S.eq[k]).filter(Boolean)],sv=S.eq;
@@ -1261,7 +1264,7 @@ const EXP=[['Supply convoy',120,'Three trucks, one road, no cover. An afternoon 
  ['Deep dive',720,'Down where the lights stop working. Bring everyone.',1.6]];
 const CODE='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const mkCode=()=>Array.from({length:4},()=>CODE[Math.floor(Math.random()*CODE.length)]).join('');
-function expReward(mins,mult){let b=Z[0],bi=0;for(let i=0;i<Z.length;i++){const R=zRegOf(i);if(S.lv>=Z[i][2]&&(!R[3]||veh(R[3]))){b=Z[i];bi=i}}
+function expReward(mins,mult){let b=Z[0],bi=0;for(let i=0;i<Z.length;i++){if(i===NWZ)continue;const R=zRegOf(i);if(S.lv>=Z[i][2]&&(!R[3]||veh(R[3]))){b=Z[i];bi=i}}
  const h=mins/60,bh=b[1]/60;return{xp:Math.round(b[4]/bh*h*mult),scrap:Math.round(b[5]/bh*h*mult),n:Math.max(1,Math.round(h/3)),cap:b[9],leg:legOdds(bi),luck:b[10]+.012,lv:b[2]}}
 /* ---------- hover and tap explanations ---------- */
 const tp=(label,tip)=>`<span class="tip" tabindex="0" data-tip="${esc(tip)}">${label}</span>`;
@@ -1315,7 +1318,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b61 · 19 Dec 17:10';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b62 · 19 Dec 18:20';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1467,13 +1470,14 @@ async function missing(){if(!S||!db)return;for(const f of S.fr)if(!seen[f])try{c
 
 /* ---------- missions ---------- */
 const topZ=()=>{let t=0;for(let i=0;i<Z.length;i++){const R=zRegOf(i);if(S.lv>=Z[i][2]&&(!R[3]||veh(R[3]))&&Z[i][2]>=Z[t][2])t=i}return t};
-const stale=z=>{if(!S||z===topZ())return 1;const q=Z[z][1]<10;return clamp(q?.2:.45,1,1-(S.lv-Z[z][2]-3)*(q?.14:.1))};
-function info(z){if(z===DQ){const d=daily();return{name:d.name,ms:d.min*6e4,need:d.need,xp:d.xp,scrap:d.scrap,n:1,lv:S.lv,pal:d.z,leg:legOdds(topZ()),cap:Math.min(5,2+Math.floor(S.lv/22)),luck:.01+S.lv*.0008}}const a=Z[z],st=stale(z);return{leg:legOdds(z),name:a[0],ms:a[1]*6e4,need:a[3],st,xp:Math.round(a[4]*st),scrap:Math.round(a[5]*st),n:a[6],lv:a[2],pal:z,cap:a[9],luck:a[10]}}
+const stale=z=>{if(!S||z===topZ()||z===NWZ)return 1;const q=Z[z][1]<10;return clamp(q?.2:.45,1,1-(S.lv-Z[z][2]-3)*(q?.14:.1))};
+function info(z){if(z===DQ){const d=daily();return{name:d.name,ms:d.min*6e4,need:d.need,xp:d.xp,scrap:d.scrap,n:1,lv:S.lv,pal:d.z,leg:legOdds(topZ()),cap:Math.min(5,2+Math.floor(S.lv/22)),luck:.01+S.lv*.0008}}if(z===NWZ){const e=expReward(210,.8),tz=topZ();return{leg:e.leg,name:'Night watch',ms:210*6e4,need:Math.max(6,Math.round(Z[tz][3]*.55)),st:1,xp:e.xp,scrap:e.scrap,n:e.n,lv:1,pal:NWZ,cap:Math.min(e.cap,4),luck:e.luck}}
+ const a=Z[z],st=stale(z);return{leg:legOdds(z),name:a[0],ms:a[1]*6e4,need:a[3],st,xp:Math.round(a[4]*st),scrap:Math.round(a[5]*st),n:a[6],lv:a[2],pal:z,cap:a[9],luck:a[10]}}
 const ovk=i=>{const n=i&&i.need;return n?clamp(.75,1,1-((myPow()+backup())/n-1.5)*.25):1};
 const mTime=i=>Math.max(2e4,Math.round(i.ms*ovk(i)*gearT()*(S.cls==='ghost'?.85:1)*Math.pow(.978,S.sh.tower)*(PB('time')||1)));
 const backup=()=>{const f=(S.fr.includes(S.with)||(S.crew||[]).some(c=>c.id===S.with))&&seen[S.with];return f?Math.min(Math.round(f.pow*.15),Math.round(power(S)*.4)):0};
 function go(z){if(S.m||S.ce||S.dg)return;$('dlg').close();const i=info(z),pg=zGap(z);if(pg.lock)return toast('You need more protection for that.');if(z!==DQ){const R=zRegOf(z);if(S.lv<i.lv||R[3]&&!veh(R[3]))return}else{if(S.d.op>=dLim())return;S.d.op++}
- const b=backup(),ml=S.meal&&FARM.MEAL[S.meal]?S.meal:null,MF=ml?FARM.MEAL[ml]:{};S.meal=null;S.m={z,name:i.name,s:now(),end:now()+Math.round(mTime(i)*(1-(MF.time||0))),seed:Math.random()*2**31|0,pm:pg.inj,ch:Math.min(.99,Math.max(.05,chance(myPow()+b,i.need)-pg.pen)+(MF.ch||0)+(COASTZ[z]?(setsOn(S.eq).diver>=3?.1:setsOn(S.eq).diver>=2?.05:0):0)),info:i,w:b?seen[S.with].name:'',meal:ml};save();draw();scrollTo({top:0,behavior:'smooth'})}
+ const b=backup(),ml=S.meal&&FARM.MEAL[S.meal]?S.meal:null,MF=ml?FARM.MEAL[ml]:{};S.meal=null;S.m={z,name:i.name,s:now(),end:now()+Math.round(mTime(i)*(1-(MF.time||0))),seed:Math.random()*2**31|0,pm:pg.inj,ch:Math.min(.99,Math.max(.05,chance(myPow()+b,i.need)-pg.pen)+(MF.ch||0)+(COASTZ[z]?(setsOn(S.eq).diver>=3?.1:setsOn(S.eq).diver>=2?.05:0):0)),info:i,w:b?seen[S.with].name:'',meal:ml,...(S.kg!==false&&z!==DQ&&z!==NWZ?{kg:1}:{})};save();draw();scrollTo({top:0,behavior:'smooth'})}
 function rollRaid(m){const hrs=(m.end-m.s)/36e5;if(m.z===DQ||hrs<.5)return null;const r=rng(m.seed+77);
  if(r()>Math.min(.4,.08+hrs*.03))return null;
  const d=defence(),atk=Math.round((18+S.lv*7)*(.8+r()*.5)),won=d>=atk||r()<.25;
@@ -1489,18 +1493,26 @@ function story(m){const r=rng(m.seed),n=clamp(3,8,3+Math.floor((m.end-m.s)/36e5*
 function festRoll(cap,lv){const need=Object.keys(FHAT).filter(k=>!S.hats.includes(k)),v=Math.random();let t=v<1/40?5:v<.12?4:v<.3?3:v<.6?2:1;t=Math.min(t,cap);
  if(need.length&&Math.random()<.5){let o=need.filter(k=>HAT[k][1]===t);for(let d=1;!o.length&&d<6;d++)o=need.filter(k=>HAT[k][1]===t-d||HAT[k][1]===t+d&&t+d<=Math.max(cap,1));if(!o.length)o=need;return{hat:pick(Math.random,o)}}
  return{item:mk(pick(Math.random,Object.keys(FEST)),Math.min(t,cap),lv)}}
-function claim(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);const r=rng(m.seed+9),i=m.info,ok=r()<m.ch,S0=S.lv;let xp=Math.round(i.xp*(ok?1:.35)),sc=Math.round(i.scrap*(.8+r()*.5)*(ok?1:.3)*(S.cls==='scav'?1.25:1)),n=ok?Math.floor(i.n+r()):0;
+const KGL={n:0,sc:0},kgCap=()=>((S.sh.tower|0)>=12?12:8)*36e5;
+function claim(){const m=S.m;if(!m||now()<m.end)return;if(!m.kg||m.z===DQ||m.z===NWZ)return claim1();
+ const dur=m.end-m.s,stop=Math.min(now(),m.s+kgCap()),z=m.z,lv0=S.lv,sc0=S.scrap,ids=new Set(S.bag.map(i=>i.i)),show0=show;let runs=1,fails=0,end=m.end;KGL.n=0;KGL.sc=0;
+ try{show=()=>{};while(dur>=1e4&&runs<1500&&end+dur<=stop){if(!(rng(S.m.seed+9)()<S.m.ch))break;claim1();if(S.m)break;if($('dlg').open)$('dlg').close();
+   if(hurt()){fails++;break}go(z);if(!S.m)break;S.m.s=end;S.m.end=end+dur;S.m.kg=1;S.m.rep=1;end+=dur;runs++}}
+ finally{show=show0}
+ const had=!!S.m;if(had)claim1();const got=S.bag.filter(i=>!ids.has(i.i)).length;
+ if(runs>1){const d=$('dlg');const box=document.createElement('div');box.className='kgsum';box.innerHTML=`<b>Kept going: ran ${esc(Z[z][0])} ${runs} times.</b> +${fmt(S.scrap-sc0)} scrap, ${S.lv>lv0?'up '+(S.lv-lv0)+' level'+(S.lv-lv0>1?'s':'')+', ':''}${got} item${got===1?'':'s'} kept${KGL.n?`, ${KGL.n} scrapped for ${fmt(KGL.sc)} (stash full)`:''}.${hurt()?' Stopped when they got hurt.':''}`;if(!had)show(`<h2>Back from ${esc(Z[z][0])}</h2><div class="act"><button class="go" data-a="close">Nice</button></div>`);if(d.open)d.prepend(box)}}
+function claim1(){const m=S.m;if(!m||now()<m.end)return;const raid=rollRaid(m);const r=rng(m.seed+9),i=m.info,ok=r()<m.ch,S0=S.lv;let xp=Math.round(i.xp*(ok?1:.35)*(m.rep?.85:1)),sc=Math.round(i.scrap*(.8+r()*.5)*(ok?1:.3)*(S.cls==='scav'?1.25:1)*(m.rep?.85:1)),n=ok?Math.floor(i.n+r()):0;
  if(ok&&S.cls==='scav'&&r()<.4)n++;if(ok&&PB('extra')&&r()<PB('extra'))n++;if(m.z===DQ)n=1;sc=Math.round(sc*(1+S.sh.press*.04)*(1+PB('scrap'))*legacy()*(1+OPL('scav')*.01)*gearHaul()*(1+((m.meal&&FARM.MEAL[m.meal]&&FARM.MEAL[m.meal].scrap)||0)));
  const STY=eqStyle(S.eq),SET=setsOn(S.eq),lit=DARKZ[m.z]&&(STY==='torch'||(S.eq.w&&S.eq.w.b==='flaregun'))?.05:0;
  if(ok&&COASTZ[m.z]&&SET.diver>=3)sc=Math.round(sc*1.1);let crit=0;if(ok&&SET.sports>=2&&r()<(SET.sports>=4?.12:.05)){sc*=2;crit=1}
  const got=[];for(let k=0;k<n;k++)got.push(loot(r,m.z===DQ?i.lv:Math.max(i.lv,Math.min(S.lv,i.lv+3)),i.luck+lit,m.z===DQ?(ok?2:1):0,i.cap,i.leg));
  const fest=ok&&m.z!==DQ&&xmasOn()&&Math.random()<.025+.006*(ZREG[m.z]|0)?festRoll(i.cap,Math.max(i.lv,Math.min(S.lv,i.lv+3))):null;if(fest&&fest.item)got.push(fest.item);
  let gift=0;if(ok&&S.eq.g&&S.eq.g.b==='present'&&Math.random()<.12+S.eq.g.r*.03){gift=Math.round(sc*.3);sc+=gift}
- if(db&&db.rpc&&ok)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
+ if(db&&db.rpc&&ok&&!m.rep&&m.z!==NWZ)db.rpc('op_run',{p_z:m.z===DQ?99:m.z}).catch(()=>{});
  const lines=story(m);xp=Math.round(xp*(1+PB('xp')));S.xp+=xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}S.scrap+=sc;let lost=0;
  let newPet='',newHat='',wal=0,newRod=null;
  if(ok&&m.z!==DQ&&m.z>=4&&r()<.025){wal=2+Math.floor(r()*(3+m.z*1.4));S.ash=(S.ash|0)+wal}
- for(const g of got){if(!S.best||pow(g)>pow(S.best))S.best={...g};if(S.bag.length<slots())S.bag.push(g);else{lost+=scrapVal(g);S.scrap+=scrapVal(g)}
+ for(const g of got){if(!S.best||pow(g)>pow(S.best))S.best={...g};if(S.bag.length<slots())S.bag.push(g);else{lost+=scrapVal(g);S.scrap+=scrapVal(g);KGL.n++;KGL.sc+=scrapVal(g)}
   if(!newHat&&r()<.05){const v=r();let q=Math.min(i.cap||5,v<.02?5:v<.07?4:v<.16?3:v<.33?2:v<.6?1:0);
    for(let t=q;t>=0&&!newHat;t--){const free=Object.keys(HAT).filter(k=>HAT[k][1]===t&&!S.hats.includes(k)&&!FHAT[k]);if(free.length)newHat=pick(r,free)}
    if(newHat){S.hats.push(newHat);if(!S.hat)S.hat=newHat}}
@@ -2236,6 +2248,9 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+ ['b62','Keep going, and a night watch',[
+  'Keep going: while you are away, your survivor repeats the place you picked, back to back, for up to 8 hours (12 with a level 12 radio tower), at 85% of the reward of runs you tap yourself. You come back to one summary. A failure ends it, and items that do not fit your stash are scrapped for you. The switch is at the top of Missions and starts on.',
+  'Night watch: a new 3½-hour run in the city, open from level 1. It is safe and pays like the best place you can reach, so there is always something to leave running before bed.']],
  ['b61','Two-handers hit harder',[
   'Two-handed weapons now count for 60% more power instead of 30%. Before, two one-handers or a sword and shield always came out ahead at the same level; now a two-hander is the pick for raw power.',
   'The survivor card on the gear page now shows what your build does: mission time, success, injury time, extra scrap and extra find chance. Tap any of them to see where it comes from.',
@@ -2956,7 +2971,7 @@ const V={
   <div class="act"><button class="go" data-a="sh:dock" ${S.scrap<shCost('dock')?'disabled':''}>Build it, ${fmt(shCost('dock'))} scrap</button></div></div></section>`;
   return`<h2>The dock</h2><p class="dim" style="margin:6px 0 14px">The flooded lot behind the wall. Tap the water up there to cast.</p><div id="fbody">${fishBody()}</div>`},
 missions(){const b=backup(),fr=[...S.fr.filter(f=>seen[f]),...(S.crew||[]).map(c=>c.id)];
- return`<div class="top"><h2>Where to?</h2>${fr.length?`<label>Backup <select id="with"><option value="">Go alone</option>${fr.map(f=>`<option value="${esc(f)}"${S.with===f?' selected':''}>${esc(seen[f].name)}</option>`).join('')}</select></label>`:''}</div>`+
+ return`<div class="top"><h2>Where to?</h2><button class="kgb" data-a="kg" aria-pressed="${S.kg!==false}">${tp('Keep going','While you are away, your survivor repeats the place you picked, back to back, for up to '+(kgCap()/36e5)+' hours, at 85% of the reward. A failure, or a full stash, ends it; extra items are scrapped for you.')}: <b>${S.kg!==false?'on':'off'}</b></button>${fr.length?`<label>Backup <select id="with"><option value="">Go alone</option>${fr.map(f=>`<option value="${esc(f)}"${S.with===f?' selected':''}>${esc(seen[f].name)}</option>`).join('')}</select></label>`:''}</div>`+
  REG.map((R,ri)=>{const need=R[3],have=!need||veh(need);
   return`<section><div class="top" style="margin-bottom:4px"><h3>${R[0]}</h3>${have?'':`<span class="dim">Locked. Build the ${VEH[need][0].toLowerCase()} in the shelter.</span>`}</div><p class="dim" style="margin-bottom:8px">${R[4]}</p>`+
   (have?(rz=>{const easy=rz.filter(k=>k!==topZ()&&stale(k)<=.6&&!(S.m&&S.m.z===k)),keep=rz.filter(k=>!easy.includes(k));return(easy.length?`<button class="easyb" data-a="easy:${ri}" style="width:100%;margin:2px 0 8px;font:600 13px var(--ui)">${openEasy[ri]?'Hide':'Show'} ${easy.length} easier place${easy.length>1?'s':''}</button>`:'')+(openEasy[ri]?rz:keep).map((z0,j)=>{const k=z0,z=Z[k],i=info(k),pg=zGap(k),lock=S.lv<i.lv||pg.lock,c=Math.round(Math.max(.05,chance(myPow()+b,i.need)-pg.pen)*100),ov=ovk(i);
@@ -3545,7 +3560,7 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/160)),LW=W/u,LH=H/u;
  if(OM.length>12){const fp=Math.max(1,Math.round(u*.45));tiny(x,'AND '+(OM.length-12)+' MORE',W-fp*26,H-fp*7,fp,'#79806f')}}
 function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);frame();if($('ocode')&&v)$('ocode').value=v}
 
-const A={
+const A={kg(){S.kg=S.kg===false;save();draw()},
  grp(k){const g=GROUPS.find(x=>x[0]===k);if(!g)return;let t=lastIn[k];if(!t||!g[2].includes(t))t=g[2][0];A.tab(t);scrollTo({top:0})},
  camp(k){const[t,sub]=k.split('.');if(sub)shSub=sub;A.tab(t);scrollTo({top:0,behavior:'smooth'})},
  tab(t){tab=t;lastIn[grpOf(t)]=t;frame();if(t==='guild'){oload().catch(()=>{})}if(t==='news'&&NOTES.length){try{localStorage.setItem('ashwake.notes',NOTES[0][0])}catch{}}draw();if(t==='party')prender();if(t==='guild')orender()},go(z){go(+z)},claim,close(){$('dlg').close()},gear(){$('dlg').close();tab='gear';draw()},again(z){$('dlg').close();go(+z)},
