@@ -215,7 +215,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b69 · 20 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b70 · 20 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1504,7 +1504,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b69 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b70 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -2615,10 +2615,10 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
-['b69','The hideout is a street',[
-  'The hideout is one long street now. Swipe sideways to walk past every room, or jump with the buttons under it: Gate, Yard, Work, Living, Signals, Water. No more pinching or dragging around a map.',
-  'Rooms that need you get a gold frame and a red flag, and Needs you underneath lists them with the button right there: collect, empty the tray, go fishing, patch up.',
-  'On this stretch shows the rooms in view. Tap any room for a short panel with its numbers, its main button and Upgrade. Full page takes you to the whole thing, and back brings you to the room.']],
+['b70','The hideout, all at once',[
+  'The hideout shows your whole camp in one picture now, no dragging or pinching. Rooms that need you light up with a gold frame.',
+  'Under it is a button for every room, like the Home screen, with its level or what is waiting, and a dot on the ones that need you.',
+  'Tap a room in the picture or its button for a short panel with its numbers, its main button and Upgrade. Full page takes you to the whole thing, and back brings you to the room.']],
 ['b67','Crypto',[
   'New on Home: Crypto. $ASH now has a price in scrap that moves every minute, and the page shows it like a stock app: the price, how much it moved, and a chart for the past hour, day, week, month or year. Drag along the chart to see any moment.',
   'Buy $ASH with scrap or sell it back for scrap, with a 2% fee each way. You can buy 30 plus 3 per level each day; selling has no limit.',
@@ -3947,31 +3947,21 @@ function mmView(){const i=$('hmm').querySelector('i');if(!i)return;const z=cam.z
 const NEEDL={rig:()=>fmt(pool())+' scrap waiting',farm:()=>{const f=FARM.ready()||{pick:0,water:0};return[f.pick?f.pick+' ripe':'',f.water?f.water+' thirsty':''].filter(Boolean).join(', ')},ash:()=>'The tray is full',pen:()=>'Something came out',med:()=>'Hurt, '+dur(S.hurt-now())+' left',fire:()=>'Your survivor is back',dock:()=>'Casts are full'};
 const firstB=h=>{const m=(h||'').match(/<button[\s\S]*?<\/button>/);return m?m[0]:''};
 function cardSub(r){const b=built(r);if(b&&need(r))return['Needs you','n'];if(!b)return[r.id==='ledger'?'Shut':OPENS[r.id]&&S.lv<OPENS[r.id]?'Level '+OPENS[r.id]:'Not built','off'];return[r.k?'Lv '+lvl(r):'',''] }
-const ZON=[['Gate',['gate']],['Yard',['farm','fire','pen']],['Work',['rig','press','shop','ash']],['Living',['med','stash','trophy']],['Signals',['tower','beacon']],['Water',['dock','aqua','ledger']]];
-const SU=2.4,SH0=78,FH=44,GAP=12;let SX=null,swX=0;
-function strLay(){if(SX)return SX;let x=10;const L=[];for(const[z,ids]of ZON){L.push({zone:z,x});for(const id of ids){const r=byId(id);if(!r)continue;const sw=r.w+8,sh=r.h+16,s=Math.min(FH/sh,100/sw,2.2),w2=Math.round(Math.max(30,sw*s));L.push({id,r,x,w:w2,h:Math.round(sh*s),s});x+=w2+GAP}x+=10}SX={L,W:x};return SX}
-function boardView(){const N=needs(),lay=strLay();
- const nl=N.length?N.map((r,i)=>{const b=body(r);let fb=firstB(b.b)||`<button data-a="hpick:${r.id}">Open</button>`;if(i)fb=fb.replace('class="go"','');return`<div class="hbn"><button class="hbnl" data-a="hpick:${r.id}"><b>${r.n}</b><span>${(NEEDL[r.id]||(()=>''))()}</span></button>${fb}</div>`}).join(''):'<p class="dim" style="padding:8px 0">Nothing needs you right now.</p>';
- const tags=lay.L.filter(o=>o.id).map(o=>{const[s,c]=cardSub(o.r);return`<button class="hst ${c}" data-a="hpick:${o.id}" style="left:${o.x*SU}px;width:${o.w*SU}px;top:${(SH0-14-o.h)*SU}px;height:${(o.h+6)*SU}px" aria-label="${esc(o.r.n)}${s?', '+s:''}"><span>${o.r.n.replace(' & gate','')}</span></button>`}).join('');
- const zones=ZON.map(([z])=>`<button data-a="hzone:${z}">${z}</button>`).join('');
+Object.assign(PXI,{ho_gate:['########','#.#..#.#','#.#..#.#','#.#..#.#','#.#..#.#','#.#..#.#','#.#..#.#','########'],ho_tower:['...##...','...##...','..####..','...##...','..#..#..','..####..','.#....#.','#......#'],ho_beacon:['.#....#.','#..##..#','.#.##.#.','...##...','...##...','..####..','..####..','.######.'],ho_med:['...##...','...##...','...##...','########','########','...##...','...##...','...##...'],ho_fire:['...#....','..##.#..','..###...','.#####..','.##.##..','.#...#..','########','#.#..#.#'],ho_shop:['.####...','.####...','.##.....','..##....','...##...','....##..','.....##.','......##'],ho_stash:['########','#..##..#','########','#......#','#.####.#','#......#','#......#','########'],ho_trophy:['#.####.#','#.####.#','.######.','..####..','...##...','...##...','..####..','.######.'],ho_press:['########','...##...','...##...','..####..','........','########','#......#','########'],ho_ash:['..#..#..','.#..#...','..#..#..','.######.','#......#','#.####.#','#......#','.######.'],ho_aqua:['########','#......#','#.##..##','####.#.#','#.##..##','#......#','#..#.#.#','########']});
+const HOI={gate:['ho_gate','#c9a64a'],farm:['farm','#8fcf72'],tower:['ho_tower','#9fb4c8'],beacon:['ho_beacon','#6ad0c8'],pen:['pen','#e99a4a'],dock:['fish','#5aa0d0'],med:['ho_med','#e2573a'],fire:['ho_fire','#f0b43c'],shop:['ho_shop','#b3a68a'],stash:['ho_stash','#a88a5a'],trophy:['ho_trophy','#e8c020'],rig:['rig','#9fb486'],press:['ho_press','#8a9289'],aqua:['ho_aqua','#4ab0c8'],ash:['ho_ash','#d07a5a'],ledger:['ledger','#c83a30']};
+const HOS={gate:'Gate',farm:'Garden',tower:'Radio',beacon:'Beacon',pen:'Pet pen',dock:'Dock',med:'Med bay',fire:'Fire',shop:'Workshop',stash:'Stash',trophy:'Trophies',rig:'Rig',press:'Press',aqua:'Catch box',ash:'Ash rig',ledger:'Ledger'};
+const TILEL={rig:()=>fmt(pool())+' ready',farm:()=>{const f=FARM.ready()||{pick:0,water:0};return f.pick?f.pick+' ripe':f.water+' thirsty'},ash:()=>'Tray full',pen:()=>'Egg ready',med:()=>'Hurt',fire:()=>'They are back',dock:()=>'Casts full'};
+function tileSub(r){const b=built(r);if(b&&need(r))return(TILEL[r.id]||(()=>'Needs you'))();if(!b)return r.id==='ledger'?'Shut':OPENS[r.id]&&S.lv<OPENS[r.id]?'Level '+OPENS[r.id]:'Build it';return r.k&&lvl(r)?'Lv '+lvl(r):r.id==='gate'?'Trader':r.id==='fire'?(S.m&&now()<S.m.end?'Out · '+dur(S.m.end-now()):'By the fire'):r.id==='stash'?(S.bag||[]).length+' of '+slots():r.id==='trophy'?souv()+' souvenirs':''}
+function boardView(){const N=needs();
+ const tiles=RM.map(r=>{const[ic,c]=HOI[r.id]||['build','#b3a68a'],b=built(r),n=b&&need(r);return`<button class="htile${b?'':' lock'}" style="--c:${c}" data-a="hpick:${r.id}">${pxi(ic,c)}<b>${HOS[r.id]||r.n}</b><small>${esc(tileSub(r))}</small>${n?'<i class="bdg" aria-label="needs you"></i>':''}</button>`}).join('');
  let sh='';if(bsel){const r=byId(bsel),b=body(r),l=lvl(r);sh=`<div class="hbsb" data-a="hclose"></div><div class="hbs" role="dialog" aria-label="${esc(r.n)}"><div class="hbsh"><h2>${r.n}</h2>${built(r)&&r.k?`<span class="dim">Lv ${l}</span>`:''}<button class="hbx" data-a="hclose" aria-label="Close">✕</button></div><canvas class="hbt big" data-r="${r.id}" width="240" height="120"></canvas><div class="hbf" style="margin-top:10px">${b.f.join('')}</div><div class="hbb">${b.b}${built(r)?`<button data-a="hgo:${r.id}">Full page</button>`:''}</div>${b.n?`<p class="dim" style="margin-top:8px;font-size:13px">${b.n}</p>`:''}<p class="dim" style="margin-top:8px;font-size:13px">${r.d}</p></div>`}
- queueMicrotask(()=>{boardArt();const sc=$('hstreet');if(sc){sc.scrollLeft=swX;sc.onscroll=()=>{swX=sc.scrollLeft;stretch()};stretch()}});
- return`<div class="hsw"><div id="hstreet" class="hstreet" tabindex="0" aria-label="Your camp. Scroll sideways to walk along it."><div style="position:relative;width:${lay.W*SU}px;height:${SH0*SU}px"><canvas id="hbhero" width="${lay.W}" height="${SH0}" style="width:${lay.W*SU}px;height:${SH0*SU}px"></canvas>${tags}</div></div>
- <button class="hsa l" data-a="hstep:-1" aria-label="Walk left">‹</button><button class="hsa r" data-a="hstep:1" aria-label="Walk right">›</button></div>
- <div class="hzones">${zones}</div>
- <section style="margin-top:12px"><div class="top"><h2>Needs you</h2><span class="dim">${N.length||''}</span></div>${nl}</section>
- <section><div class="top"><h2>On this stretch</h2></div><div id="hstretch" class="hstr"></div></section>${sh}`}
-function stretch(){const sc=$('hstreet'),box=$('hstretch');if(!sc||!box)return;const a=sc.scrollLeft/SU,b=a+sc.clientWidth/SU;
- const vis=strLay().L.filter(o=>o.id&&o.x+o.w>a+4&&o.x<b-4);const h=vis.map(o=>{const[s,c]=cardSub(o.r);return`<button class="hbc ${c}" data-a="hpick:${o.id}"><b>${o.r.n.replace(' & gate','')}</b><small>${s||'Look closer'}</small></button>`}).join('');if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}}
+ queueMicrotask(()=>{boardArt();const h=$('hbhero');if(h&&!h.dataset.b){h.dataset.b=1;h.addEventListener('click',e=>{const q=h.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*W,y=(e.clientY-q.top)/q.height*H,r=RM.find(r=>x>=r.x-4&&x<=r.x+r.w+4&&y>=r.y-12&&y<=r.y+r.h+4);if(r){bsel=r.id;draw()}})}});
+ return`<canvas id="hbhero" width="${W}" height="${H}" role="img" aria-label="Your whole camp. Tap a room, or use the buttons below."></canvas>
+ <p class="dim" style="font-size:13px;margin:6px 0 0">${N.length?N.length+(N.length>1?' rooms need you, lit up above.':' room needs you, lit up above.'):'Nothing needs you right now.'} Tap a room or a button.</p>
+ <div class="hub hoh" style="margin-top:12px">${tiles}</div>${sh}`}
 function boardArt(){if(tab!=='hideout'||mode!=='board')return;T=performance.now()/1000;try{paint()}catch(e){return}
- const h=$('hbhero');if(h){const lay=strLay(),x=h.getContext('2d');x.imageSmoothingEnabled=false;const Wd=lay.W;
-  const g=x.createLinearGradient(0,0,0,SH0);g.addColorStop(0,'#0b1216');g.addColorStop(1,'#1f2b2d');x.fillStyle=g;x.fillRect(0,0,Wd,SH0);
-  for(let i=0;i<Wd;i+=7){const s=(i*37)%23;if(s<3){x.fillStyle=(i+Math.floor(T*2))%9<1?'#fff':'#7e8a8c';x.fillRect(i,(i*13)%26,1,1)}}
-  for(let i=0;i<Wd;i+=26){const hh=10+((i*37)%18);x.fillStyle='#18211f';x.fillRect(i,SH0-14-hh-8,22,hh+8);x.fillStyle='#c9a64a';if(i%52===0)x.fillRect(i+5,SH0-14-hh-4,2,2)}
-  x.fillStyle='#2d2621';x.fillRect(0,SH0-14,Wd,14);x.fillStyle='#4a4a42';x.fillRect(0,SH0-14,Wd,2);for(let i=4;i<Wd;i+=18){x.fillStyle='#3d362f';x.fillRect(i,SH0-7,8,1)}
-  const N=needs();for(const o of lay.L){if(!o.id)continue;const r=o.r,yy=SH0-14-o.h;x.fillStyle='#55554b';x.fillRect(o.x-2,yy-2,o.w+4,o.h+2);
-   x.drawImage(wc,r.x-4,r.y-12,r.w+8,r.h+16,o.x,yy,o.w,o.h);if(!built(r)){x.fillStyle='rgba(12,14,13,.62)';x.fillRect(o.x,yy,o.w,o.h)}
-   if(N.includes(r)){x.strokeStyle='#f0b43c';x.lineWidth=1;x.strokeRect(o.x-1.5,yy-1.5,o.w+3,o.h+3);x.fillStyle='#d9492f';x.fillRect(o.x+o.w/2-3,yy-9,6,6);x.fillStyle='#fff';x.fillRect(o.x+o.w/2-.5,yy-8,1,3)}}}
+ const h=$('hbhero');if(h){const x=h.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(wc,0,0);const N=needs();
+  if(N.length){x.fillStyle='rgba(8,10,9,.42)';x.fillRect(0,0,W,H);for(const r of N){x.drawImage(wc,r.x-4,r.y-12,r.w+8,r.h+16,r.x-4,r.y-12,r.w+8,r.h+16);x.strokeStyle='#f0b43c';x.lineWidth=2;x.strokeRect(r.x-4,r.y-12,r.w+8,r.h+16)}}}
  document.querySelectorAll('canvas.hbt').forEach(c=>{const r=byId(c.dataset.r);if(!r)return;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.fillStyle='#0c0e0d';x.fillRect(0,0,c.width,c.height);
   const sw=r.w+8,shh=r.h+16,s=Math.min(c.width/sw,c.height/shh),dw=sw*s,dh=shh*s;x.drawImage(wc,r.x-4,r.y-12,sw,shh,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
   if(!built(r)){x.fillStyle='rgba(12,14,13,.6)';x.fillRect(0,0,c.width,c.height)}})}
@@ -3989,8 +3979,6 @@ const acts={
  hide(id){mode='board';from=null;tab='hideout';bsel=id&&byId(id)?id:null;draw();scrollTo({top:0})},
  hroom(id){mode='board';tab='hideout';bsel=byId(id)?id:null;draw()},
  hpick(id){bsel=byId(id)?id:null;draw()},
- hzone(z){const o=strLay().L.find(q=>q.zone===z),sc=$('hstreet');if(o&&sc){sc.scrollTo({left:Math.max(0,o.x*SU-44),behavior:still()?'auto':'smooth'})}},
- hstep(d){const sc=$('hstreet');if(sc)sc.scrollBy({left:(+d)*sc.clientWidth*.8,behavior:still()?'auto':'smooth'})},
  hclose(){bsel=null;draw()},
  hmap(){mode='map';draw()},
  hlist(){mode='list';shut();draw()},
@@ -5077,7 +5065,9 @@ window.__boot=boot;
 }
 </script><footer id="corp" style="text-align:center;color:var(--dim);font:500 13px var(--ui);padding:28px 16px 34px;opacity:.75"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · <a href="mailto:thorsora1989@gmail.com" style="color:inherit">Contact</a><br>© 2026 Angel Company LTD.</footer>
 <style id="hbcss">
-.hsw{position:relative;margin:0 -16px}
+#main .hub.hoh{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(min-width:760px){#main .hub.hoh{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.hoh .htile{min-height:88px;padding:12px 2px 8px;gap:4px}.hoh .htile svg{width:30px;height:30px}.hoh .htile b{font-size:13px}.hoh .htile small{font-size:11px}
+#hbhero{width:100%;height:auto;aspect-ratio:480/300;image-rendering:pixelated;display:block;border:1px solid var(--line);background:#0c0e0d;cursor:pointer;margin:0 0 0}
 .hstreet{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#0c0e0d;border-block:1px solid var(--line)}.hstreet::-webkit-scrollbar{display:none}
 #hbhero{image-rendering:pixelated;display:block}
 .hst{position:absolute;scroll-snap-align:center;background:none;border:0;box-shadow:none;padding:0;min-height:44px}
@@ -5087,6 +5077,8 @@ window.__boot=boot;
 .hzones{display:flex;gap:4px;margin:10px 0 0;overflow-x:auto}.hzones button{flex:1;min-height:38px;padding:2px 8px;font:600 13px var(--ui);white-space:nowrap}
 .hstr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 
+#main .hub.hoh{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(min-width:760px){#main .hub.hoh{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.hoh .htile{min-height:88px;padding:12px 2px 8px;gap:4px}.hoh .htile svg{width:30px;height:30px}.hoh .htile b{font-size:13px}.hoh .htile small{font-size:11px}
 #hbhero{width:100%;height:auto;aspect-ratio:480/300;image-rendering:pixelated;display:block;border:1px solid var(--line);background:#0c0e0d}
 .hbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}@media(min-width:700px){.hbg{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .hbc{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;text-align:left;background:#1b201c;border:1px solid #2c332d;box-shadow:none;min-height:44px}
