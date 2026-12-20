@@ -215,7 +215,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b66 · 20 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b67 · 20 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1504,7 +1504,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b66 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b67 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -2615,6 +2615,11 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+['b67','Crypto',[
+  'New on Home: Crypto. $ASH now has a price in scrap that moves every minute, and the page shows it like a stock app: the price, how much it moved, and a chart for the past hour, day, week, month or year. Drag along the chart to see any moment.',
+  'Buy $ASH with scrap or sell it back for scrap, with a 2% fee each way. You can buy 30 plus 3 per level each day; selling has no limit.',
+  'Every survivor sees the same price, and nobody can push it. Now and then something on the wire sends it flying or crashing for a few hours.',
+  'Your holdings, average buy price and gain show under the chart. $ASH still only exists inside Ashwake.']],
 ['b66','The guild chest is open',[
   'Every guild has a chest now, on the guild page. It starts with 8 slots, and anyone in the guild can put gear, spare rods or kept fish in, and take them out.',
   'Leaders and officers can grow it from the guild fund: 12, 16, 24, 32 and finally 48 slots.',
@@ -3599,6 +3604,7 @@ function peopleStrip(){return`<div class="sub">${[['party','Party'],['people','S
 
 /* ---------- the hub: one home page with a tile for everything, nothing else changes ---------- */
 const PXI={
+ crypto:['...##...','.######.','##.##.#.','.#####..','..#####.','.#.##.##','.######.','...##...'],
  boss:['.######.','#.#..#.#','#.#..#.#','########','.#.##.#.','..####..','..#..#..','.#.##.#.'],
  missions:['..####..','.#....#.','#..#...#','#..##..#','#...#..#','#......#','.#....#.','..####..'],
  me:['...##...','..####..','..####..','...##...','.######.','#.####.#','..#..#..','..#..#..'],
@@ -3624,12 +3630,13 @@ function hubTiles(){const t=now(),fr=FARM.ready()||{pick:0,water:0},P=S.pet&&pet
   ['pets','Pets','#e99a4a','',P?petName(P)+', level '+petLv(P):(S.pets||[]).length?'Nobody with you':'None yet'],
   ['hideout','Hideout','#b3a68a','g:camp',(()=>{const n=HO.needs().length;return n?n+(n>1?' rooms need you':' room needs you'):pool()?'Collect '+fmt(pool()):'Your camp'})()],
   ['market','Market','#6fe0c4','c:market',bmOpen(t)?'Black market · '+dur(bmDay(t).e-t):CAS.invited()?'Trader, crates & the Ledger':'Trader & crates'],
+  ['crypto','Crypto','#f2c14e','',cxSub()],
   ['guild','Guild','#b98aea','g:guild',S.guild?'Hideout & runs':'Join one'],
   ['people','People','#ec78bc','g:people',S.party?'In a party':'Party & ranks'],
   ['news','News','#ddd6b4','g:news','Patch notes']];
  const U=hubOpen(),seen=S.hubSeen||(S.hubSeen=T.map(x=>x[0]).filter(k=>U[k]));
  return T.filter(x=>U[x[0]]).map(([k,l,c,b,sub])=>{const lock=/^(Build|Dig)/.test(sub);return`<button class="htile${lock?' lock':''}" style="--c:${c}" data-a="hub:${k}" data-b="${b}">${pxi(k,c)}<b>${l}</b><small data-hs="${k}">${esc(sub)}</small>${b?badge(b):''}${seen.includes(k)?'':'<i class="new">NEW</i>'}</button>`}).join('')}
-function hubOpen(){const lv=S.lv;return{boss:1,missions:1,me:lv>=2,build:lv>=2,market:lv>=3,news:lv>=3,pets:(S.pets||[]).length>0||lv>=4,guild:lv>=4||!!S.guild,people:lv>=4||!!S.party,farm:lv>=5||(S.sh.farm|0)>0,fish:lv>=5||(S.sh.dock|0)>0,rig:lv>=5||(S.sh.mine|0)>0,pen:lv>=5||(S.sh.pen|0)>0,hideout:lv>=2}}
+function hubOpen(){const lv=S.lv;return{boss:1,missions:1,me:lv>=2,build:lv>=2,market:lv>=3,crypto:lv>=3,news:lv>=3,pets:(S.pets||[]).length>0||lv>=4,guild:lv>=4||!!S.guild,people:lv>=4||!!S.party,farm:lv>=5||(S.sh.farm|0)>0,fish:lv>=5||(S.sh.dock|0)>0,rig:lv>=5||(S.sh.mine|0)>0,pen:lv>=5||(S.sh.pen|0)>0,hideout:lv>=2}}
 let tickI=0;
 function tickItems(){const L=RL.filter(i=>!i.quiet).map(i=>({h:'Ready',p:i.txt,go:i}));L.push({h:'Build '+NOTES[0][0]+': '+NOTES[0][1],p:NOTES[0][2][0],note:1});return L}
 function tickHtml(){const L=tickItems(),i=tickI%L.length,it=L[i];return`<button class="tick" data-a="htick:${i}">${pxi(it.note?'news':'ready',it.note?'#ddd6b4':'#e2573a')}<div><h3>${esc(it.h)}</h3><p>${esc(it.p)}</p>${L.length>1?`<div class="dts">${L.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`:''}</div></button>`}
@@ -3640,7 +3647,7 @@ function homeView(){if(S.lv<3)return hubGoHtml()+`<div class="hub">${hubTiles()}
 function hubTick(){if(tab!=='home')return;const g=$('hubgo');if(g){const[l,a,c]=hubGo();if(g.textContent!==l){g.textContent=l;g.dataset.a=a;g.className='go '+c}}
  const box=document.querySelector('.hub');if(box){const tmp=document.createElement('div');tmp.innerHTML=hubTiles();tmp.querySelectorAll('[data-hs]').forEach(n=>{const o=box.querySelector(`[data-hs="${n.dataset.hs}"]`);if(o&&o.textContent!==n.textContent)o.textContent=n.textContent})}
  if(Date.now()-(hubTick.r||0)>6000){hubTick.r=Date.now();tickI++;const h=$('htick');if(h)h.innerHTML=tickHtml()}}
-const HUBT={settings:'Settings',boss:'World boss',missions:'Missions',gear:'Survivor',shelter:'Camp',fish:'Fishing',market:'Market',guild:'Guild',party:'People',people:'People',ranks:'People',news:'News'};
+const HUBT={settings:'Settings',crypto:'Crypto',boss:'World boss',missions:'Missions',gear:'Survivor',shelter:'Camp',fish:'Fishing',market:'Market',guild:'Guild',party:'People',people:'People',ranks:'People',news:'News'};
 function backBar(){const tt=tab==='gear'&&gSub==='pet'?'Pets':tab==='shelter'?({farm:'Garden',rig:'Ash rig',pen:'Pet pen',casino:'The Last Ledger'}[shSub]||'Buildings'):HUBT[tab]||'';const hb=HO.backTo();return`<div class="back">${hb?`<button data-a="hide:${hb==='x'?'':hb}" aria-label="Back to the hideout">‹ Hideout</button>`:'<button data-a="home" aria-label="Back to home">‹ Home</button>'}<h2>${tt}</h2></div>`}
 function hubBar(){const n=RL.filter(i=>!i.quiet).length+(dueToday()?1:0);return[['home','Home','#dad8c9'],['alerts','Ready','#e2573a'],['menu','Menu','#dad8c9']].map(([k,l,c])=>`<button data-a="${k}" aria-current="${k==='home'&&tab==='home'}">${pxi(k==='alerts'?'ready':k,c)}<span>${l}${k==='alerts'&&n?' '+n:''}</span>${k==='alerts'&&n?'<i class="bdg" aria-label="needs you"></i>':''}</button>`).join('')}
 /* ---------- what is ready: badges, the alert bar, and a welcome-back list ---------- */
@@ -4311,7 +4318,7 @@ const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_c
  dgdeep(){const D=S.dg;if(!D||!D.cleared||D.st>=DSTAGES)return;const d=dgDef(D.k),c=dgChance(d,D.st+1);if(c.pg.lock)return;D.st++;D.cleared=0;D.s=now();D.end=now()+c.g.ms;D.ch=c.ch;D.pm=c.pg.inj;$('dlg').close();commit();toast(d.n+': stage '+D.st+'. Back in '+dur(c.g.ms)+'.')},
  dgout(){const D=S.dg;if(!D||!D.cleared)return;const d=dgDef(D.k);dgPay(D);S.dg=null;$('dlg').close();commit();toast('Out of '+d.n.toLowerCase()+' with '+fmt(D.bank.scrap)+' scrap and '+D.bank.items.length+' items.')},gbag(k){gBag=k;draw()},
  home(){A.tab('home');scrollTo({top:0})},
- hub(k){if(S.hubSeen&&!S.hubSeen.includes(k)){S.hubSeen.push(k);save()}({settings:()=>A.tab('settings'),boss:()=>{bossRefresh(1);A.tab('boss')},missions:()=>A.tab('missions'),me:()=>{gSub='wear';A.tab('gear')},pets:()=>{gSub='pet';A.tab('gear')},farm:()=>A.camp('shelter.farm'),fish:()=>A.camp('fish'),rig:()=>A.camp('shelter.rig'),pen:()=>A.camp('shelter.pen'),build:()=>A.camp('shelter.build'),hideout:()=>A.hide(),market:()=>A.camp('market'),ledger:()=>A.camp('shelter.casino'),guild:()=>A.tab('guild'),people:()=>A.grp('people'),news:()=>A.tab('news')}[k]||(()=>{}))();scrollTo({top:0})},
+ hub(k){if(S.hubSeen&&!S.hubSeen.includes(k)){S.hubSeen.push(k);save()}({settings:()=>A.tab('settings'),boss:()=>{bossRefresh(1);A.tab('boss')},missions:()=>A.tab('missions'),me:()=>{gSub='wear';A.tab('gear')},pets:()=>{gSub='pet';A.tab('gear')},farm:()=>A.camp('shelter.farm'),fish:()=>A.camp('fish'),rig:()=>A.camp('shelter.rig'),pen:()=>A.camp('shelter.pen'),build:()=>A.camp('shelter.build'),hideout:()=>A.hide(),market:()=>A.camp('market'),crypto:()=>A.tab('crypto'),ledger:()=>A.camp('shelter.casino'),guild:()=>A.tab('guild'),people:()=>A.grp('people'),news:()=>A.tab('news')}[k]||(()=>{}))();scrollTo({top:0})},
  htick(i){const it=tickItems()[+i];if(!it)return;if(it.note)A.tab('news');else{ALIST=[it.go];readyGo(0)}},
  menu(){show(`<h2>Menu</h2><div class="row"><div><h3>Redeem a code</h3></div><div class="act"><button data-a="code">Code</button></div></div><div class="row"><div><h3>Today's jobs</h3></div><div class="act"><button data-a="today">Today</button></div></div><div class="row"><div><h3>Settings</h3><p class="dim">Account, backup code, motion, starting over.</p></div><div class="act"><button data-a="hubset">Open</button></div></div><div class="row"><div><h3>Patch notes</h3></div><div class="act"><button data-a="hub:news">News</button></div></div><p class="dim" style="margin-top:12px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a></p><div class="act"><button data-a="close">Close</button></div>`)},
  hubset(){$('dlg').close();A.tab('settings');return;A.camp('shelter.build');setTimeout(()=>{const e=[...document.querySelectorAll('#main h2')].find(h=>h.textContent==='Backup');if(e)e.scrollIntoView({behavior:'smooth'})},120)},
@@ -4594,6 +4601,103 @@ mute(){S.mute=!S.mute;save();const b=$('dlg').querySelector('[data-a=mute]');if(
  lk(k,v){if(k==='sex'&&v==='y'&&!fairyOk){show('<h2>Fairy</h2><p style="margin:10px 0">This one is locked. Somebody has to tell you the word.</p><input id="fpw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Password" style="width:100%" aria-label="Password for the Fairy skin"><div class="act"><button class="go" data-a="fpw">Unlock</button><button data-a="close">Never mind</button></div>');const e=$('fpw');if(e)e.focus();return}
   draft.look[k]=['skin','hair','coat'].includes(k)?+v:v;marks()},
  fpw(){const e=$('fpw');if(!e||!draft)return;if(hash(e.value.trim().toLowerCase())===1392680511){fairyOk=true;draft.look.sex='y';$('dlg').close();marks();toast('Fairy unlocked.')}else{e.value='';e.focus();toast('That is not the word.')}},cls(k){draft.cls=k;marks()},rnd(){draft.look=rnd();marks()},born};
+/* ---------- $ASH exchange: one shared price for every player, worked out from the clock ---------- */
+const XC={base:320,fee:.02,tick:6e4,off:null,offAt:0,side:'buy',q:'',rng:'1D',scrub:null,timer:0};
+const cxH=(a,b)=>{let h=(a|0)^Math.imul(b|0,0x9E3779B1)^0x5bd1e995;h=Math.imul(h^(h>>>15),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return((h^(h>>>16))>>>0)/4294967296};
+const cxN=(x,o)=>{const i=Math.floor(x),f=x-i,s=f*f*(3-2*f);return cxH(i,o)*(1-s)+cxH(i+1,o)*s};
+const CXO=[[12e5,.035,1],[72e5,.07,2],[432e5,.14,3],[2592e5,.24,4],[12096e5,.36,5]];
+function cxEv(t){/* every 6 hours there is a small chance of a pump or a crash that fades over the next hours */
+ const B=216e5,b=Math.floor(t/B);let v=0,ev=null;
+ for(let k=b-3;k<=b;k++){const r=cxH(k,77);if(r>.11)continue;const st=k*B+cxH(k,78)*B,dt=t-st;if(dt<0)continue;
+  const up=r<.06,mag=(up?.45:-.38)*(.6+cxH(k,79)*.8),rise=36e5*(.5+cxH(k,80)),fall=36e5*(6+cxH(k,81)*14);
+  const s=dt<rise?dt/rise:Math.exp(-(dt-rise)/fall);v+=mag*s;if(s>.1)ev={up,st,why:CXWHY[(up?0:6)+Math.floor(cxH(k,82)*6)]}}
+ return{v,ev}}
+const CXWHY=['Rumour: the Relay is broadcasting again','A Northwall caravan is paying in $ASH','Somebody found a working rig farm','The Fixer is buying up every coin','Signal towers came back online in the city','Big guilds are stocking up for raids',
+ 'A whale dumped a bag at the gate','Word is the coin is backed by nothing','A rig farm burned down in the Ashlands','The black market flooded with fakes','Raiders hit a wallet stash on the coast','Everyone panic-sold after a bad storm'];
+function cxP(t){t=Math.floor(t/XC.tick)*XC.tick;let l=0;for(const[p,a,o]of CXO)l+=a*(2*cxN(t/p,o)-1);l+=.012*(2*cxH(Math.floor(t/XC.tick),9)-1);l+=cxEv(t).v;return Math.max(5,Math.round(XC.base*Math.exp(l)))}
+const cxNow=()=>XC.off==null?null:Date.now()+XC.off;
+const cxT=()=>cxNow()??Date.now();
+function cxSync(force){/* the trading clock comes from the web server, so a phone set to another time cannot pick its price */
+ if(!force&&XC.off!=null&&Date.now()-XC.offAt<6e5)return;XC.offAt=Date.now();
+ const t0=Date.now();fetch(location.href.split('#')[0],{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(!isFinite(d))throw 0;
+  XC.off=d+Math.round((Date.now()-t0)/2)-Date.now();if(tab==='crypto')cxLive()}).catch(()=>{if(XC.off==null&&tab==='crypto')cxLive()})}
+const CXR={'1H':[36e5,6e4],'1D':[864e5,6e5],'1W':[6048e5,36e5],'1M':[2592e6,216e5],'1Y':[31536e6,864e5]};
+function cxSeries(r){const[span,step]=CXR[r],end=Math.floor(cxT()/step)*step,pts=[];for(let t=end-span;t<=end;t+=step)pts.push([t,cxP(t)]);pts[pts.length-1]=[cxT(),cxP(cxT())];return pts}
+function cxDay(){const d=new Date(cxT());return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()}
+function cxS(){const c=S.cx||(S.cx={cost:0,d:0,b:0,h:[]});if(!Array.isArray(c.h))c.h=[];c.cost=Math.max(0,+c.cost||0);if(c.d!==cxDay()){c.d=cxDay();c.b=0}return c}
+const cxCap=()=>30+3*(S.lv|0);/* $ASH you can buy a day, so the coin stays hard to get */
+const cxBuyP=p=>Math.ceil(p*(1+XC.fee)),cxSellP=p=>Math.floor(p*(1-XC.fee));
+function cxSpark(w,h){const s=cxSeries('1D'),v=s.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),up=v[v.length-1]>=v[0];
+ return`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block"><polyline fill="none" stroke="${up?'#5fd38a':'#ff5a5a'}" stroke-width="1.5" points="${v.map((p,i)=>(i/(v.length-1)*w).toFixed(1)+','+(h-1-(p-lo)/(hi-lo||1)*(h-2)).toFixed(1)).join(' ')}"/></svg>`}
+function cxSub(){const p=cxP(cxT()),o=cxP(cxT()-864e5),c=(p-o)/o*100;return p+' scrap '+(c>=0?'▲':'▼')+Math.abs(c).toFixed(1)+'%'}
+function cxChart(){const s=cxSeries(XC.rng),v=s.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.12||5,L=lo-pad,Hh=hi+pad,W=340,H=170,up=v[v.length-1]>=v[0],col=up?'#5fd38a':'#ff5a5a';
+ const X=i=>i/(v.length-1)*W,Y=p=>H-(p-L)/(Hh-L)*H,line=v.map((p,i)=>X(i).toFixed(1)+','+Y(p).toFixed(1)).join(' ');
+ const sc=XC.scrub,si=sc!=null?Math.max(0,Math.min(v.length-1,Math.round(sc*(v.length-1)))):null;
+ return`<svg id="cxsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block;touch-action:none">
+ <defs><linearGradient id="cxg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+ <line x1="0" x2="${W}" y1="${Y(v[0]).toFixed(1)}" y2="${Y(v[0]).toFixed(1)}" stroke="#7a7a6a" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+ <polygon fill="url(#cxg)" points="0,${H} ${line} ${W},${H}"/>
+ <polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${line}"/>
+ ${si!=null?`<line x1="${X(si)}" x2="${X(si)}" y1="0" y2="${H}" stroke="#dad8c9" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="${X(si)}" cy="${Y(v[si])}" r="4" fill="${col}" stroke="#141815" stroke-width="2" vector-effect="non-scaling-stroke"/>`:`<circle cx="${W}" cy="${Y(v[v.length-1])}" r="3.5" fill="${col}"/>`}
+ </svg>`}
+function cxWhen(t){const d=new Date(t),r=XC.rng;return r==='1H'||r==='1D'?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):r==='1W'?d.toLocaleDateString([],{weekday:'short'})+' '+d.toLocaleTimeString([],{hour:'numeric'}):d.toLocaleDateString([],{month:'short',day:'numeric'})}
+function cxHead(){const s=cxSeries(XC.rng),v=s.map(x=>x[1]),sc=XC.scrub,si=sc!=null?Math.round(sc*(v.length-1)):v.length-1,p=v[si],o=v[0],d=p-o,c=d/o*100,up=d>=0;
+ const lab=sc!=null?cxWhen(s[si][0]):{'1H':'Past hour','1D':'Today','1W':'Past week','1M':'Past month','1Y':'Past year'}[XC.rng];
+ return`<div style="font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.5px">${fmt(p)} <span style="font-size:18px;color:var(--dim,#9a9a8a);font-weight:400">scrap</span></div>
+ <div style="font-size:16px;color:${up?'#5fd38a':'#ff5a5a'};margin-top:2px">${up?'+':'−'}${fmt(Math.abs(d))} (${up?'+':'−'}${Math.abs(c).toFixed(2)}%) <span style="color:var(--dim,#9a9a8a)">${lab}</span></div>`}
+function cxTrade(){const c=cxS(),p=cxP(cxT()),buy=XC.side==='buy',n=Math.max(0,Math.floor(+XC.q||0)),left=Math.max(0,cxCap()-c.b),
+ maxB=Math.max(0,Math.min(left,Math.floor(S.scrap/cxBuyP(p)))),maxS=S.ash|0,mx=buy?maxB:maxS,tot=buy?n*cxBuyP(p):n*cxSellP(p),
+ bad=!n?'':buy?(n>left?'That is over today\'s limit.':tot>S.scrap?'Not enough scrap.':''):(n>maxS?'You do not have that much $ASH.':''),clock=XC.off!=null;
+ return`<div class="xseg" style="display:flex;gap:6px;margin:4px 0 10px">${['buy','sell'].map(k=>`<button data-a="cxside:${k}" class="${XC.side===k?'go':''}" style="flex:1">${k==='buy'?'Buy $ASH':'Sell $ASH'}</button>`).join('')}</div>
+ <label class="dim" for="cxq" style="font-size:14px">How much $ASH</label>
+ <div style="display:flex;gap:6px;margin:4px 0 8px"><input id="cxq" type="number" inputmode="numeric" min="0" step="1" value="${n||''}" placeholder="0" style="flex:1;font-size:20px;min-height:44px">
+ ${[.25,.5,1].map(f=>`<button data-a="cxpct:${f}" style="min-width:52px">${f===1?'Max':f*100+'%'}</button>`).join('')}</div>
+ <div class="dim" style="font-size:14px;line-height:1.5">${buy?`You pay <b style="color:var(--fg,#dad8c9)">${fmt(tot)}</b> scrap · ${fmt(cxBuyP(p))} each with the 2% fee<br>Can buy ${fmt(left)} more today · up to ${fmt(maxB)} with your scrap`:`You get <b style="color:var(--fg,#dad8c9)">${fmt(tot)}</b> scrap · ${fmt(cxSellP(p))} each after the 2% fee<br>You hold ${fmt(maxS)} $ASH`}</div>
+ ${bad?`<p style="color:#ff5a5a;font-size:14px;margin-top:6px">${bad}</p>`:''}
+ <button class="go" data-a="cxgo" style="width:100%;min-height:48px;margin-top:10px;font-size:17px" ${!n||bad||!clock||!mx?'disabled':''}>${!clock?'Checking the market clock…':buy?'Buy '+fmt(n)+' $ASH':'Sell '+fmt(n)+' $ASH'}</button>`}
+function cxStats(){const c=cxS(),p=cxP(cxT()),s=cxSeries(XC.rng).map(x=>x[1]),a=S.ash|0,val=a*cxSellP(p),avg=a?c.cost/a:0,pl=a&&c.cost?val-c.cost:null;
+ return`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px">
+ <div><span class="dim">High</span> <b style="float:right">${fmt(Math.max(...s))}</b></div><div><span class="dim">Low</span> <b style="float:right">${fmt(Math.min(...s))}</b></div>
+ <div><span class="dim">You hold</span> <b style="float:right">${fmt(a)} $ASH</b></div><div><span class="dim">Worth</span> <b style="float:right">${fmt(val)}</b></div>
+ <div><span class="dim">Avg buy</span> <b style="float:right">${avg?fmt(Math.round(avg)):'—'}</b></div><div><span class="dim">Gain</span> <b style="float:right;color:${pl==null?'inherit':pl>=0?'#5fd38a':'#ff5a5a'}">${pl==null?'—':(pl>=0?'+':'−')+fmt(Math.abs(Math.round(pl)))}</b></div></div>`}
+function cxLive(){if(tab!=='crypto')return;const e=q=>document.getElementById(q);
+ if(e('cxhead'))e('cxhead').innerHTML=cxHead();if(e('cxch'))e('cxch').innerHTML=cxChart();if(e('cxst'))e('cxst').innerHTML=cxStats();
+ if(e('cxtr')&&document.activeElement!==e('cxq'))e('cxtr').innerHTML=cxTrade(),cxBind();
+ const ev=cxEv(cxT()).ev;if(e('cxnews'))e('cxnews').innerHTML=ev?`<b style="color:${ev.up?'#5fd38a':'#ff5a5a'}">${ev.up?'▲':'▼'}</b> ${esc(ev.why)}`:'Quiet on the wire. The coin drifts.';cxScrubBind()}
+function cxBind(){const i=document.getElementById('cxq');if(!i||i.dataset.b)return;i.dataset.b=1;
+ i.addEventListener('input',()=>{XC.q=i.value;const tr=document.getElementById('cxtr');const pos=i.selectionStart;tr.innerHTML=cxTrade();cxBind();const j=document.getElementById('cxq');j.focus();try{j.setSelectionRange(pos,pos)}catch(e){}})}
+function cxScrubBind(){const s=document.getElementById('cxsvg');if(!s||s.dataset.b)return;s.dataset.b=1;
+ const mv=ev=>{const r=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;XC.scrub=Math.max(0,Math.min(1,x/r.width));
+  document.getElementById('cxhead').innerHTML=cxHead();const ch=document.getElementById('cxch');ch.innerHTML=cxChart();cxScrubBind();ev.preventDefault&&ev.cancelable&&ev.preventDefault()};
+ const up=()=>{XC.scrub=null;cxLive()};
+ s.addEventListener('pointerdown',e=>{try{s.setPointerCapture(e.pointerId)}catch(_){}mv(e);s.onpointermove=mv});
+ s.addEventListener('pointerup',()=>{s.onpointermove=null;up()});s.addEventListener('pointercancel',()=>{s.onpointermove=null;up()});s.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){s.onpointermove=null;up()}})}
+function cxLoop(){clearInterval(XC.timer);XC.timer=setInterval(()=>{if(tab!=='crypto'||document.hidden){if(tab!=='crypto'){clearInterval(XC.timer);XC.timer=0}return}if(XC.scrub==null)cxLive()},5000)}
+function cxPage(){cxSync();cxS();queueMicrotask(()=>{cxLive();cxBind();cxScrubBind();cxLoop()});const c=cxS();
+ return`<section style="padding-top:4px"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:13px;letter-spacing:3px;color:#f2c14e;font-weight:700">CRYPTO</div><div class="dim" style="font-size:13px">$ASH / SCRAP</div></div>
+ <div id="cxhead" style="margin-top:6px">${cxHead()}</div>
+ <div id="cxch" style="margin:10px -4px 4px">${cxChart()}</div>
+ <div style="display:flex;gap:4px;justify-content:space-between;margin-bottom:12px">${Object.keys(CXR).map(r=>`<button data-a="cxr:${r}" class="${XC.rng===r?'go':''}" style="flex:1;min-height:36px;padding:2px">${r}</button>`).join('')}</div>
+ <div id="cxnews" class="dim" style="font-size:14px;border:2px solid var(--line);padding:8px 10px;margin-bottom:12px"></div>
+ <div id="cxst" style="margin-bottom:14px">${cxStats()}</div>
+ <div id="cxtr" style="border:2px solid var(--line);padding:10px">${cxTrade()}</div>
+ ${c.h.length?`<h3 style="margin-top:14px">Your trades</h3>${c.h.slice(0,8).map(x=>`<div class="row" style="padding:6px 0"><div><b style="color:${x.s?'#ff5a5a':'#5fd38a'}">${x.s?'Sold':'Bought'}</b> ${fmt(x.n)} $ASH <span class="dim">at ${fmt(x.p)}</span></div><div class="dim" style="font-size:13px">${new Date(x.t).toLocaleDateString([],{month:'short',day:'numeric'})}</div></div>`).join('')}`:''}
+ <p class="dim" style="font-size:13px;margin-top:14px">Every survivor sees the same price. It moves on its own, every minute, and nobody can push it. Trades cost 2%. $ASH only exists inside Ashwake: it is not a real coin and cannot be cashed out.</p></section>`}
+Object.assign(A,{
+ cxside(k){XC.side=k==='sell'?'sell':'buy';XC.q='';cxLive();const tr=document.getElementById('cxtr');if(tr){tr.innerHTML=cxTrade();cxBind()}},
+ cxr(r){if(CXR[r]){XC.rng=r;XC.scrub=null;draw()}},
+ cxpct(f){const c=cxS(),p=cxP(cxT()),left=Math.max(0,cxCap()-c.b),mx=XC.side==='buy'?Math.min(left,Math.floor(S.scrap/cxBuyP(p))):(S.ash|0);XC.q=String(Math.floor(mx*(+f||0)));const tr=document.getElementById('cxtr');if(tr){tr.innerHTML=cxTrade();cxBind()}},
+ cxgo(){const c=cxS(),t=cxNow();if(t==null){cxSync(1);return toast('Checking the market clock. Try again in a moment.')}
+  const p=cxP(t),n=Math.max(0,Math.floor(+XC.q||0));if(!n)return;
+  if(c.lt&&t<c.lt-6e4)return toast('The market clock went backwards. Try again in a minute.');
+  if(XC.side==='buy'){const left=cxCap()-c.b,cost=n*cxBuyP(p);if(n>left)return toast('That is over today\'s limit.');if(cost>S.scrap)return toast('Not enough scrap.');
+   S.scrap-=cost;S.ash=(S.ash|0)+n;c.b+=n;c.cost+=cost;c.h.unshift({s:0,n,p:cxBuyP(p),t});toast('Bought '+fmt(n)+' $ASH for '+fmt(cost)+' scrap.')}
+  else{const a=S.ash|0;if(n>a)return toast('You do not have that much $ASH.');const got=n*cxSellP(p);c.cost=a?c.cost*(a-n)/a:0;
+   S.ash=a-n;S.scrap+=got;c.h.unshift({s:1,n,p:cxSellP(p),t});toast('Sold '+fmt(n)+' $ASH for '+fmt(got)+' scrap.')}
+  c.h=c.h.slice(0,20);c.lt=t;XC.q='';commit();cxLive();const tr=document.getElementById('cxtr');if(tr){tr.innerHTML=cxTrade();cxBind()}}
+});
+
+V.crypto=cxPage;
 Object.assign(A,HO.acts);{const h0=A.home,h1=A.hub;A.home=()=>{HO.clear();h0()};A.hub=k=>{HO.clear();h1(k)}}
 A.auto=k=>AUTO.buy(k);
 document.addEventListener('click',e=>{ears();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split(':');A[a]?.(...r)});
