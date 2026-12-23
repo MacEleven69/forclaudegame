@@ -179,9 +179,10 @@ LIVE.engine         true in this build
 LIVE.ro             stays true: a module must never change D.state itself
 LIVE.has(name)      is this phone action available
 LIVE.act(name,...a) run it (same as a tap on data-a="name:a:b"); state is re-read before it returns
-LIVE.deny(label)    for a button not wired yet: opens the phone view so the player can still do it
-LIVE.phone(open)    show / hide the phone view
-Sign in, sign up and survivor creation happen in the phone view itself, so no password passes through here. */
+LIVE.deny(label)    for a button not wired yet: a plain toast, nothing else
+LIVE.phone()        does nothing now; the phone view is never shown
+Sign in, sign up and survivor creation are desktop screens (SHELL BRIDGE, end of file) that fill the
+game's own form in the hidden frame, so the password is never kept, logged or sent by this file. */
 (function(){
 'use strict';
 if(window.LIVE)return;
@@ -196,19 +197,20 @@ act(name){
 const args=Array.prototype.slice.call(arguments,1).filter(x=>x!==undefined&&x!==null);
 if(!ASH||!LIVE.has(name)){LIVE.deny(name);return false}
 let ok=false;
-try{ok=ASH.act.apply(ASH,[name].concat(args))}catch(e){try{console.error('[engine] action failed',name,e)}catch(e2){}D.toast('That did not go through. Try it in the phone view.',3600);return false}
+try{ok=ASH.act.apply(ASH,[name].concat(args))}catch(e){try{console.error('[engine] action failed',name,e)}catch(e2){}D.toast('That did not go through. Try again.',3600);return false}
 pull(true);
 return ok;
 },
 deny(msg){
-try{D.toast(esc(msg||'That')+' is not on the desktop yet. Do it here in the phone view.',3600)}catch(e){}
-phone(true);
+try{D.toast(esc(msg||'That')+' is not ready here yet.',3600)}catch(e){}
+try{console.warn('[desktop] not wired yet:',msg)}catch(e){}
 return false;
 },
-phone(open){phone(open===undefined?mode!=='drawer':!!open)},
+phone(){},
 engineState(){try{return ASH?ASH.state():null}catch(e){return null}},
 signOut(){try{if(ASH&&LIVE.has('signout'))ASH.act('signout')}catch(e){}setTimeout(()=>location.reload(),600)}
 };
+LIVE._frame=()=>frame;LIVE._ash=()=>ASH;LIVE._pull=()=>pull(true);
 /* other players, as the phone already has them (top 100 by level). No request is made from here. */
 LIVE.profiles=function(){
 const st=LIVE.engineState();
@@ -218,8 +220,8 @@ let rows=[];
 try{rows=JSON.parse(JSON.stringify(st.others||[]))}catch(e){rows=[]}
 return Promise.resolve({ok:true,rows:rows,at:Date.now(),clean:true});
 };
-function setMode(m){mode=m;if(wrap)wrap.dataset.mode=m;document.documentElement.classList.toggle('eng-drawer',m==='drawer')}
-function phone(open){if(!booted)return;auto=false;setMode(open?'drawer':'hidden')}
+function setMode(m){mode=m==='gate'?'gate':'hidden';if(wrap)wrap.dataset.mode='hidden'}
+function phone(){}
 /* read the phone's save, hand a copy to the adapter, tell the views */
 function pull(now){
 if(!ASH)return;
@@ -254,18 +256,17 @@ function buildBadge(){
 if(badge)return paintBadge();
 badge=h('div','live-badge eng-badge');badge.id='live-badge';
 const b=h('b',null,'DESKTOP BETA'),who=h('span','eng-who','');
-const ph=h('button','live-badge-out eng-ph','Phone view');ph.type='button';ph.title='Open the phone game beside the desktop';ph.onclick=()=>phone(mode!=='drawer');
 const out=h('button','live-badge-out','Sign out');out.type='button';out.onclick=()=>LIVE.signOut();
-badge.append(b,who,ph,out);document.body.appendChild(badge);paintBadge();
+badge.append(b,who,out);document.body.appendChild(badge);paintBadge();
 }
 function paintBadge(){if(!badge)return;const w=badge.querySelector('.eng-who');const t=(LIVE.user?LIVE.user.callsign:'')+(LIVE.signedIn?'':' (no account)');if(w.textContent!==t)w.textContent=t}
 function onEvent(e){
 if(!e)return;
 if(e.type==='change'){if(!pullQ){pullQ=1;setTimeout(()=>{pullQ=0;pull(false)},0)}return}
-if(e.type==='toast'){if(booted&&mode!=='drawer'&&e.data&&e.data.text){try{D.toast(esc(String(e.data.text).replace(/<[^>]*>/g,'')),3200)}catch(x){}}return}
+if(e.type==='toast'){if(e.data&&e.data.text){try{D.toast(esc(String(e.data.text).replace(/<[^>]*>/g,'')),3200)}catch(x){}}return}
 /* the phone opened one of its own sheets (a confirm, a result, a choice): show it, as it is, and tuck it away after */
-if(e.type==='show'){if(booted&&mode==='hidden'){setMode('drawer');auto=true}return}
-if(e.type==='hide'){if(booted&&auto&&mode==='drawer'){auto=false;setMode('hidden')}setTimeout(()=>pull(false),0);return}
+if(e.type==='show'){try{D.emit('eng-show',e.data||{})}catch(x){}return}
+if(e.type==='hide'){try{D.emit('eng-hide')}catch(x){}setTimeout(()=>pull(false),0);return}
 }
 function hook(){
 let w=null;try{w=frame.contentWindow}catch(e){}
@@ -278,7 +279,7 @@ pull(false);
 return true;
 }
 function build(){
-wrap=h('div','eng-wrap');wrap.id='eng-wrap';wrap.dataset.mode='gate';
+wrap=h('div','eng-wrap');wrap.id='eng-wrap';wrap.dataset.mode='hidden';wrap.setAttribute('aria-hidden','true');wrap.inert=true;
 const head=h('div','eng-head');
 const t=h('div','eng-title','Phone view');
 const x=h('button','eng-x','Close');x.type='button';x.onclick=()=>phone(false);
@@ -287,7 +288,7 @@ const gate=h('div','eng-gate');
 gate.append(h('div','eng-logo','ASHWAKE'),h('div','eng-sub','Desktop beta'),
 h('p','eng-p','Sign in here, the same way you do on your phone. It is the same game and the same save.'));
 const msg=h('p','eng-msg','Loading the game…');gate.append(msg);
-frame=document.createElement('iframe');frame.className='eng-frame';frame.title='Ashwake';frame.src=SRC;
+frame=document.createElement('iframe');frame.className='eng-frame';frame.title='Ashwake';frame.tabIndex=-1;frame.src=SRC;
 const shell=h('div','eng-shell');shell.append(head,frame);
 wrap.append(gate,shell);document.body.appendChild(wrap);
 document.documentElement.classList.add('live-gated');
@@ -295,9 +296,8 @@ let tries=0;
 const iv=setInterval(()=>{tries++;
 if(hook()){msg.textContent='';clearInterval(iv);watch();return}
 if(tries===40)msg.textContent='Still loading…';
-if(tries>240){clearInterval(iv);msg.textContent='The game did not load. Refresh the page, or open the phone game instead.';const a=h('a','eng-link','Open the phone game');a.href='../';gate.append(a)}
+if(tries>240){clearInterval(iv);LIVE.loadFailed=true}
 },250);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='drawer'&&booted){phone(false)}},true);
 }
 /* the frame can reload itself (sign out, an update): hook the new page when it does */
 function watch(){setInterval(()=>{let a=null;try{a=frame.contentWindow&&frame.contentWindow.ASH}catch(e){}
@@ -494,7 +494,7 @@ return {ok:false,warnings:['adapter error']};
 }
 }
 const LIVE=window.LIVE=window.LIVE||{}; LIVE.adapt=adapt;
-window.LIVE_ADAPT=adapt;     /* in case live_boot.js replaces window.LIVE after this file ran: call window.LIVE_ADAPT or re-attach */
+window.LIVE_ADAPT=adapt;try{LIVE.adaptItem=adaptItem}catch(e){}try{LIVE.heroIdx=heroIdx}catch(e){}     /* in case live_boot.js replaces window.LIVE after this file ran: call window.LIVE_ADAPT or re-attach */
 })();
 /* GENERATED by gen_icons.py from the live game: isolated item art, and the hat table the hero renderer looks up */
 (function(){if(!window.HAT)window.HAT={"cone":["Traffic cone",0,"5,-4,3,2,#d2591f;4,-2,5,2,#d2591f;4,0,5,1,#e8e2d6"],"paper":["Paper crown",0,"4,-2,8,2,#d8d2bd;4,-4,1,2,#d8d2bd;7,-4,1,2,#d8d2bd;10,-4,1,2,#d8d2bd"],"bucket":["Bucket hat",1,"3,-2,10,2,#6d8358;4,-4,7,2,#5c7049"],"cap":["Backwards cap",1,"4,-3,8,3,#4d687c;2,-1,3,1,#3f5668"],"beanie":["Beanie",2,"4,-4,7,4,#8a4030;4,-1,7,1,#6d3326;7,-6,2,2,#d8cfa2"],"hard":["Hard hat",2,"4,-4,7,4,#c2a03e;3,-1,9,1,#a8882f"],"ushanka":["Fur ushanka",3,"3,-4,9,4,#7d6353;2,-1,2,3,#6a5345;11,-1,2,3,#6a5345;4,-5,7,1,#8f7563"],"helmet":["Bike helmet",3,"4,-5,8,4,#dfe3e6;3,-2,10,2,#c6cbd0;5,-5,1,4,#3a4149;9,-5,1,4,#3a4149"],"antlers":["Antlers",4,"4,-1,8,2,#5b4a33;3,-6,1,5,#9a8a6a;2,-7,1,2,#9a8a6a;0,-5,2,1,#9a8a6a;12,-6,1,5,#9a8a6a;13,-7,1,2,#9a8a6a;14,-5,2,1,#9a8a6a"],"forks":["Crown of forks",4,"4,-2,8,2,#8a9088;4,-6,1,4,#a5aeaa;7,-6,1,4,#a5aeaa;10,-6,1,4,#a5aeaa;3,-6,1,2,#a5aeaa;11,-6,1,2,#a5aeaa"],"nest":["Pigeon nest",5,"3,-3,10,3,#6b5536;4,-5,8,2,#7d6540;6,-6,3,2,#9aa09c;8,-6,1,1,#c43a2a;5,-5,1,1,#8a8f8b"],"halo":["Halo of bottle caps",5,"3,-6,10,1,#c2a03e;3,-7,2,2,#d9492f;6,-7,2,2,#4d687c;9,-7,2,2,#a7c47e;11,-6,2,2,#c2a03e"],"pompom":["Pom-pom beanie",1,"4,-4,7,4,#c83a30;4,-1,7,1,#ece8d8;5,-3,1,1,#ece8d8;8,-3,1,1,#ece8d8;6,-6,3,2,#ece8d8"],"elf":["Elf cap",2,"4,-3,8,3,#3a8c4a;3,-1,10,1,#c83a30;8,-5,4,2,#3a8c4a;11,-6,3,2,#3a8c4a;14,-6,2,2,#e8c020"],"rudolph":["Reindeer headband",2,"4,-1,8,1,#6a4a2c;4,-5,1,4,#a07a48;3,-6,1,1,#a07a48;5,-6,1,1,#a07a48;11,-5,1,4,#a07a48;10,-6,1,1,#a07a48;12,-6,1,1,#a07a48;7,-2,2,1,#e83c3c"],"santa":["Santa hat",3,"4,-3,8,3,#c83a30;3,-1,10,2,#ece8d8;9,-5,4,2,#c83a30;12,-4,2,2,#c83a30;13,-3,2,2,#ece8d8"],"ccrown":["Candy-cane crown",4,"4,-2,8,2,#ece8d8;4,-1,8,1,#e83c3c;4,-5,1,3,#e83c3c;5,-6,1,1,#e83c3c;7,-5,1,3,#ece8d8;8,-6,1,1,#e83c3c;10,-5,1,3,#e83c3c;11,-6,1,1,#ece8d8"],"startop":["Star topper",4,"7,-6,2,6,#e8c020;5,-4,6,2,#e8c020;6,-2,1,1,#e8c020;9,-2,1,1,#e8c020;7,-7,2,1,#fff6c8"],"krampus":["Krampus horns",5,"3,-2,2,2,#1c1a24;2,-4,2,2,#1c1a24;1,-6,2,2,#2c2a34;2,-7,1,1,#e83c3c;11,-2,2,2,#1c1a24;12,-4,2,2,#1c1a24;13,-6,2,2,#2c2a34;13,-7,1,1,#e83c3c"],"nstar":["North Star halo",5,"3,-5,10,1,#fff6c8;2,-4,1,1,#fff6c8;13,-4,1,1,#fff6c8;7,-7,2,2,#ffe680"],"glowlure":["Leviathan lure",4,"4,-2,8,2,#123038;7,-7,1,5,#2e6a74;8,-8,1,1,#2e6a74;8,-10,3,3,#c8ff4a"],"frostshard":["Titan shards",4,"4,-2,8,2,#5a7a9c;4,-5,2,3,#8fe0ff;7,-7,2,5,#cfe8ff;10,-5,2,3,#8fe0ff"],"hivecrown":["Hive crown",4,"4,-2,8,2,#6a5e22;4,-4,2,2,#ffb02a;7,-5,2,3,#ffb02a;10,-4,2,2,#ffb02a;6,-3,4,1,#2e2a12"],"sigring":["Signal halo",4,"3,-6,10,1,#ff6ad0;3,-6,1,1,#fff;12,-6,1,1,#fff;7,-8,2,2,#ff6ad0"],"bmfedora":["Smuggler's fedora",4,"3,-1,10,1,#1c1a1a;4,-4,8,3,#2a2626;5,-2,6,1,#8a2a2a"],"bmbowler":["Fixer's bowler",5,"3,-1,10,1,#141414;5,-5,6,4,#1e1e1e;5,-2,6,1,#c9a64a;10,-4,1,1,#f0e6c0"],"rdlabs":["Lab goggles",4,"3,-1,10,1,#2a2a2a;4,-2,3,2,#6ad0c8;9,-2,3,2,#6ad0c8;4,-2,1,1,#e8fff8;9,-2,1,1,#e8fff8;7,-2,2,1,#c83a30"],"rdbunk":["Bunker ushanka",4,"3,-1,10,2,#3a4a5a;4,-4,8,3,#4c6078;2,0,2,4,#3a4a5a;12,0,2,4,#3a4a5a;7,-3,2,1,#8fd0ff"],"rdvault":["Vault keeper's crown",5,"3,-1,10,1,#2a2a36;3,-4,2,3,#9a9ab8;7,-5,2,4,#9a9ab8;11,-4,2,3,#9a9ab8;7,-4,2,1,#ff6ad0"],"gpatch":["Guild patch cap",2,"4,-3,8,3,#4e5638;2,-1,4,1,#3c4430;7,-3,2,2,#e8c020"],"gberet":["Outpost beret",3,"3,-3,9,2,#7a2a26;4,-4,7,1,#7a2a26;11,-4,1,1,#7a2a26;6,-3,2,2,#e8c020"],"gplume":["Standard-bearer's plume",4,"4,-2,8,2,#3a3e34;5,-4,6,2,#4a4e44;10,-9,1,7,#8a9098;11,-9,4,3,#b8402c;11,-9,4,1,#e06a50"]};
@@ -1752,10 +1752,16 @@ ${run?`<p>${t>=G.end?'<b class="up">Ready</b>':'Back in <b>'+dur(G.end-t)+'</b>'
 <div class="world-pf">${run?(t>=G.end||G.cleared?main('dgsee',G.cleared?'Decide':'See what happened'):main('dgsee','Back in '+dur(G.end-t),1)):main('dg:'+k,lock?'Level '+d.lv:done?'Done today':c.pg.lock?'Need protection':MS.hurt()?'Hurt':busy()?'Already out':'Go in',lock||done||busy()||c.pg.lock||MS.hurt())}</div>`}
 /* World boss (V.boss 3379, bossRules 3388). The health bar, damage, top list and rewards are one shared record on the server, which the desktop does not read */
 function pBoss(){const W=MS.bossWin(),B=W.kind,t=MS.now(),pg=MS.protGap(B.need),f=Math.max(.7,1-pg.pen*1.6),names=MS.PRN.filter((_,i)=>B.need[i]),att=S.m&&S.m.z===MS.BZ,phone=isRO()?'<a href="../">Open the phone game</a>':'Open the phone game';
-const btn=att?main('claim',t>=S.m.end?'Land the hit':'Fighting · '+dur(S.m.end-t),t<S.m.end):W.live?main('bgo',MS.hurt()?'Hurt':busy()?'Survivor is busy':'Attack (30 min)',MS.hurt()||busy()):main('bclaim','Claim rewards');
+const eng=!!(window.LIVE&&LIVE.engine),EB=eng?(()=>{try{return(LIVE.engineState()||{}).boss||null}catch(e){return null}})():null,mine=(EB&&EB.mine)||{dmg:0,hits:0},
+bLive=EB?EB.status==='live'&&t<EB.ends&&EB.hp>0:W.live,bCan=!!(EB&&EB.status!=='live'&&EB.status!=='soon'&&!EB.claimed&&EB.mine&&EB.mine.hits>0);
+if(eng&&Date.now()-bossAsk>45e3){bossAsk=Date.now();setTimeout(()=>{try{if(alive&&LIVE.has('hub'))LIVE.act('hub','boss')}catch(e){}},0)}   /* has the engine ask the server how the boss is doing */
+const bNote=!eng?'':EB?`<div class="world-note"><b>${D.fmt(EB.hp|0)}</b> of ${D.fmt(EB.hp_max|0)} health · ${bLive?'<b>'+dur(EB.ends-t)+'</b> left':EB.status==='killed'?'<b>Killed</b>':EB.status==='soon'?'not here yet':'<b>It got away</b>'} · <b>${EB.players|0}</b> fighting</div>
+<p>Your weekend: <b>${D.fmt(mine.dmg|0)}</b> damage in <b>${mine.hits|0}</b> hit${(mine.hits|0)===1?'':'s'}.${EB.claimed?' Rewards claimed.':''}</p>
+<h4>Top damage</h4>${(EB.top||[]).length?`<ol class="world-rules">${EB.top.slice(0,10).map(r=>`<li>${r.me?'<b>':''}${esc(r.name||'Survivor')} · ${D.fmt(r.dmg|0)}${r.me?'</b>':''}</li>`).join('')}</ol>`:'<p class="dim">Nobody has hit it yet. Be first.</p>'}`:'<div class="world-note">Finding the boss…</div>';
+const btn=att?main('claim',t>=S.m.end?'Land the hit':'Fighting · '+dur(S.m.end-t),t<S.m.end):bLive?main('bgo',MS.hurt()?'Hurt':busy()?'Survivor is busy':'Attack (30 min)',MS.hurt()||busy()):eng?main('bclaim',bCan?'Claim rewards':EB?'Nothing to claim':'Finding the boss…',!bCan):main('bclaim','Claim rewards');
 return`<div class="world-ph"><canvas class="world-bossc" width="200" height="96"></canvas><div class="world-pt"><div class="world-pn">${esc(B.n)}</div><div class="world-pd">${esc(B.home)} · needs ${names.map(n=>n[0].toUpperCase()+n.slice(1)).join(', ')}</div></div><button class="dk-btn world-px" data-a="sel:" title="Close (Esc)">&times;</button></div><div class="world-pb world-x dk-scroll">
-${W.live?`<p><b class="down">It is here.</b> <b>${dur(W.e-t)}</b> left, until Sunday midnight Pacific.</p>`:`<p>The next boss rises Friday at 6pm Pacific, in <b>${dur(W.next-t)}</b>. Every player shares one health bar until Sunday midnight.</p>`}
-<div class="world-note">Its health, your damage, the top list and your rewards are kept on the server. ${phone} for those${W.live?'':', and to claim last weekend’s rewards'}.</div>
+${(EB?bLive:W.live)?`<p><b class="down">It is here.</b> <b>${dur((EB?EB.ends:W.e)-t)}</b> left, until Sunday midnight Pacific.</p>`:`<p>The next boss rises Friday at 6pm Pacific, in <b>${dur(W.next-t)}</b>. Every player shares one health bar until Sunday midnight.</p>`}
+${eng?bNote:`<div class="world-note">Its health, your damage, the top list and your rewards are kept on the server. ${phone} for those${W.live?'':', and to claim last weekend’s rewards'}.</div>`}
 ${prot(pg)}${pg.short?`<p class="down">Short on ${names.join('/')} protection: your hits land ${Math.round((1-f)*100)}% softer.</p>`:''}
 <h4>How it works</h4><ul class="world-rules"><li>Send your survivor on a 30-minute attack. Damage comes from your power, plus luck, and ${esc(names.join('/'))} protection.</li><li>A guildmate who hit in the last hour gives your hit +10%.</li><li>Rewards after the weekend, by your damage measured against your level: 3 hits earn a boss crate, then bronze, silver and gold. Gold can drop a legendary and the boss's hat; the top 10 always get the hat.</li><li>If the server brings it down, everyone who fought gets an extra item and 25% more scrap.</li></ul></div><div class="world-pf">${btn}</div>`}
 function renderPanel(){let h='';const z=BYID[sel];
@@ -1770,7 +1776,27 @@ function refresh(){S=MS.sync();lightMap(S);marks();status();list();if(sel)render
 function select(id,fly){sel=id||null;if(sel&&BYID[sel]&&BYID[sel].kind==='z'&&BYID[sel].easy&&!openEasy[BYID[sel].reg])openEasy[BYID[sel].reg]=true;list();renderPanel();const z=sel==='boss'?ZONES[MS.bossWin().kind.z]:BYID[sel];if(z&&fly){follow=false;flyTo(z.x,z.y-10)}else if(!sel){view.tx=view.x;view.ty=view.y}
 const b=rows.querySelector('.world-row.sel');if(b)b.scrollIntoView({block:'nearest'})}
 /* ---- result pages ---- */
-const closeDlg=()=>{MS.UI.open=false;dlg.hidden=true;dlb.innerHTML=''};
+let mir=false;
+const closeDlg=()=>{mir=false;MS.UI.open=false;dlg.hidden=true;dlb.innerHTML=''};
+/* engine build: a sheet the phone opened (what they found, a confirm, a dungeon floor) is lifted out of it and shown here, pictures and all, and the phone's is shut */
+const engDlg=()=>{try{const f=document.querySelector('#eng-wrap iframe')||document.querySelector('iframe'),d=f&&f.contentDocument;return d?d.getElementById('dlg'):null}catch(e){return null}};
+function mirror(force){const g=engDlg();if(!g||(!g.open&&!force)||!g.firstChild)return false;
+try{g.querySelectorAll('[data-roll]').forEach(e=>{if(typeof e.onclick==='function')e.onclick()})}catch(e){}   /* land the cases: the reel stays on the phone */
+const box=document.createElement('div');box.innerHTML=g.innerHTML;
+const src=[...g.querySelectorAll('canvas')],dst=[...box.querySelectorAll('canvas')],w=g.ownerDocument.defaultView;
+dst.forEach((c,i)=>{const o=src[i];if(!o)return;try{c.width=o.width;c.height=o.height;c.getContext('2d').drawImage(o,0,0);const cs=w.getComputedStyle(o);if(/px$/.test(cs.width)&&parseFloat(cs.width)>0){c.style.width=cs.width;c.style.height=cs.height}c.style.imageRendering='pixelated'}catch(e){}});
+box.querySelectorAll('.case,#tipbox,[data-a="fast"],[data-a="mute"],script').forEach(e=>{const p=e.parentNode;e.remove();if(p&&p!==box&&p.tagName==='P'&&!p.textContent.trim())p.remove()});
+try{if(g.open)g.close()}catch(e){}
+dlb.classList.remove('fast');dlb.innerHTML='';dlb.append(...box.childNodes);dlb.scrollTop=0;dlg.hidden=false;MS.UI.open=true;mir=true;return true}
+/* some sheets come a moment later (boss rewards wait on the server): for a few seconds after a press here, take those too */
+let mirT=0,offShow=null,bossAsk=0,mo=null,moT=0;
+const hookShow=()=>{mirT=Date.now()+12000;if(offShow)return;try{const f=document.querySelector('#eng-wrap iframe')||document.querySelector('iframe'),a=f&&f.contentWindow&&f.contentWindow.ASH;
+const g=engDlg();if(g&&!mo&&f.contentWindow.MutationObserver){mo=new f.contentWindow.MutationObserver(()=>{if(!alive||!mir||Date.now()>mirT)return;clearTimeout(moT);moT=setTimeout(()=>{if(alive&&mir)mirror(true)},60)});mo.observe(g,{childList:true,subtree:true,characterData:true})}
+if(a&&typeof a.on==='function')offShow=a.on(e=>{if(e&&e.type==='show'&&alive&&Date.now()<mirT)setTimeout(()=>{if(alive&&mirror())refresh()},0)})||(()=>{})}catch(e){}};
+/* a button on one of those sheets is the phone's own button: press it there, then show whatever the phone shows next */
+function sheet(a,arg){if(!LIVE.has(a)){closeDlg();return}const was=S.m||S.dg,keep=a==='cwear'||a==='cscrap';hookShow();
+LIVE.act(a,...(arg===undefined?[]:String(arg).split(':')));refresh();if(!mirror(keep))closeDlg();
+if((a==='go'||a==='again'||a==='dg')&&!was&&(S.m||S.dg)){flash=.25;follow=true;const p=runner();if(sel)select(null);if(p)flyTo(p.x,p.y)}}
 MS.UI.show=h=>{h=h.replace(/<p style="margin-top:14px"><button class="txt" data-a="fast">[\s\S]*?<\/p>/,`<p><button class="txt" data-a="fast">${S.fast?'Turn the case animation back on':'Skip the case animation from now on'}</button></p>`);
 dlb.classList.toggle('fast',!!S.fast);dlb.innerHTML=h;dlb.scrollTop=0;dlg.hidden=false;MS.UI.open=true};
 MS.UI.close=closeDlg;MS.UI.prepend=n=>dlb.prepend(n);MS.UI.toast=m=>D.toast(esc(m),3600);
@@ -1779,7 +1805,7 @@ function run(a,arg){
 if(a==='sel'){select(arg||null,true);return}
 if(a==='easy'){openEasy[arg]=!openEasy[arg];list();return}
 if(a==='find'){follow=true;const p=runner();if(p)flyTo(p.x,p.y);return}
-if(a==='tab'){closeDlg();if(arg==='party')D.go('party');return}
+if(a==='tab'){closeDlg();if(arg==='party')D.go('party');else if(arg==='boss')select('boss',true);return}
 if(a==='gear'){closeDlg();D.go('gear');return}
 if(a==='evo'){closeDlg();D.go('pets');return}
 if(a==='close'){closeDlg();return}
@@ -1787,15 +1813,17 @@ if(!own(DENY,a))return;
 /* looking at a cleared stage only opens the dialog; the last stage pays out, so it stays denied */
 /* engine build: the phone game does it, with its own rules, and the save comes back through LIVE */
 if(window.LIVE&&LIVE.engine){
+if(a==='bgo'){a='go';arg=MS.BZ}   /* the phone has no boss button of its own: the boss is place 97 */
 if(!LIVE.has(a))return deny(DENY[a]);
-const was=S.m||S.dg;closeDlg();LIVE.act(a,arg);refresh();
+const was=S.m||S.dg;closeDlg();hookShow();LIVE.act(a,arg);refresh();mirror();
 if((a==='go'||a==='again'||a==='dg')&&!was&&(S.m||S.dg)){flash=.25;follow=true;const p=runner();if(sel)select(null);if(p)flyTo(p.x,p.y)}
 return}
 if(isRO()&&!(a==='dgsee'&&S.dg&&S.dg.cleared&&S.dg.st<MS.DSTAGES)){return deny(DENY[a])}
 if(a==='bclaim'||a==='bgo'){D.toast('World bosses are shared by every player, so they need you signed in online.',3600);return}
 const was=S.m||S.dg;MS.act[a](arg);refresh();if((a==='go'||a==='again'||a==='dg')&&!was&&(S.m||S.dg)){flash=.25;follow=true;const p=runner();if(sel)select(null);if(p)flyTo(p.x,p.y);D.toast('Out to '+esc(S.m?S.m.name:MS.dgDef(S.dg.k).n)+'. Back in '+dur((S.m||S.dg).end-MS.now())+'.')}}
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-root.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled||!root.contains(b))return;const s=b.dataset.a,i=s.indexOf(':');run(i<0?s:s.slice(0,i),i<0?undefined:s.slice(i+1));if(b.blur)b.blur()});
+root.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled||!root.contains(b))return;const s=b.dataset.a,i=s.indexOf(':'),a=i<0?s:s.slice(0,i),arg=i<0?undefined:s.slice(i+1);
+if(mir&&dlb.contains(b)&&window.LIVE&&LIVE.engine&&!['tab','gear','evo','close'].includes(a))sheet(a,arg);else run(a,arg);if(b.blur)b.blur()});
 root.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-with]');if(!s)return;const v=s.value;if(window.LIVE&&LIVE.engine){s.blur();const w=LIVE.engineState();try{const d=document.getElementById('eng-wrap').querySelector('iframe').contentDocument;let x=d.getElementById('with');if(!x){x=d.createElement('select');x.id='with';x.hidden=true;d.body.appendChild(x);x.dataset.tmp=1}if(![...x.options].some(o=>o.value===v)){const o=d.createElement('option');o.value=v;x.appendChild(o)}x.value=v;x.dispatchEvent(new Event('change',{bubbles:true}));if(x.dataset.tmp)x.remove()}catch(e){deny(DENY.with)}refresh();return}if(isRO()){s.value=S.with||'';s.blur();deny(DENY.with);return}s.blur();MS.act.with(v);refresh()});
 dlg.addEventListener('pointerdown',e=>{if(e.target===dlg)closeDlg()});
 /* ---- tooltips ---- */
@@ -1966,7 +1994,7 @@ if(now-secT>500){secT=now;refresh()}
 if(cw>2){sim(dt);drawMap(dt);if(fr%3===0){drawMini();if(sel==='boss')drawBoss()}}
 raf=requestAnimationFrame(loop)}
 const onVis=()=>{if(!document.hidden&&!raf&&alive){last=performance.now();raf=requestAnimationFrame(loop)}};document.addEventListener('visibilitychange',onVis);
-const self=cur={onState(){refresh()},destroy(){alive=false;cancelAnimationFrame(raf);ro.disconnect();removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVis);MS.UI.show=()=>{};MS.UI.close=()=>{};MS.UI.open=false;D.tip.hide();root.remove();if(cur===self)cur=null}};
+const self=cur={onState(){refresh()},destroy(){alive=false;try{if(offShow)offShow();if(mo)mo.disconnect();clearTimeout(moT)}catch(e){}cancelAnimationFrame(raf);ro.disconnect();removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVis);MS.UI.show=()=>{};MS.UI.close=()=>{};MS.UI.open=false;D.tip.hide();root.remove();if(cur===self)cur=null}};
 refresh();if(S.m||S.dg){const p=runner();if(p){follow=true;flyTo(p.x,p.y,true)}}raf=requestAnimationFrame(loop);
 window.__world={setT:v=>{T=v},select,run,view,setZoom,flyTo,refresh,get S(){return S},MS,ZONES};
 },
@@ -2277,6 +2305,11 @@ return{use:s=>{S=s},CLS_N:{scav:'Scavver',enf:'Enforcer',med:'Field medic',mech:
 /* ---- live-beta helpers: view-only guard, safe formatting/escaping ---- */
 const isRO=()=>!!(window.LIVE&&window.LIVE.ro);
 const deny=m=>{try{if(window.LIVE&&LIVE.deny)LIVE.deny(m)}catch(e){}return false};
+/* the phone runs unseen as the engine: every change below goes through its own action, then the screen re-reads the save */
+const ENG=()=>!!(window.LIVE&&LIVE.engine&&typeof LIVE.act==='function');
+const eng=(a,...x)=>{try{if(LIVE.has&&!LIVE.has(a))return false;return LIVE.act(a,...x)!==false}catch(e){return false}};
+const engDoc=()=>{try{const f=document.querySelector('#eng-wrap iframe')||document.querySelector('iframe');return(f&&f.contentDocument)||null}catch(e){return null}};
+const engShut=()=>{try{const d=engDoc(),g=d&&d.getElementById('dlg');if(g&&g.open)g.close()}catch(e){}};   /* this screen shows its own result, so the engine's sheet is put away */
 const hasOwn=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>{n=+n;return isFinite(n)?D.fmt(n):'0'};
@@ -2498,7 +2531,7 @@ PH.use(P);
 q('.gear-pow b').textContent=fmt(cur.pow);{const d=nx?nx.pow-cur.pow:0,e=q('.gear-pow em');e.textContent=d?(d>0?'+':'\u2212')+Math.abs(d):'';e.className=d>0?'gear-up':'gear-dn'}
 /* index.html:3441 */
 const st=cur.st;q('.gear-bon').innerHTML=`<div data-tip="${esc('<b>'+esc(PH.STYLE[st][0])+'</b>'+esc(PH.STYLE[st][1]))}"><span>${({two:'Two-hander',dual:'Dual wield',board:'Shield',torch:'Torch',one:'One hand'})[st]}</span><b>${({two:'+60%',dual:'Fast',board:'Safer',torch:'Luck'})[st]||'\u2014'}</b></div>`+['Rad','Cold','Toxic'].map((n,j)=>{const d=nx?nx.prot[j]-cur.prot[j]:0;return`<div data-tip="${n} protection from everything you wear"><span>${n}</span><b>${cur.prot[j]}${d?`<em class="${d>0?'gear-up':'gear-dn'}">${d>0?'+':'\u2212'}${Math.abs(d)}</em>`:''}</b></div>`}).join('');
-const guild=isRO()?' Guild bonuses are not in your save, so they are not counted here.':'';
+const guild=isRO()&&!ENG()?' Guild bonuses are not in your save, so they are not counted here.':'';
 const rows=[['Mission time','tm','Shorter runs come from: '+ln(cur.T)+'. Being far stronger than a place also shortens it.',1],['Success','ch','Your gear and armour add '+pc(cur.ch)+' to every chance shown on a place.',0],['Injury time','inj','How long a failed run keeps you hurt: '+ln(cur.I)+'.'+guild,1],['Scrap','hl','Extra scrap from every run: '+ln(cur.H)+'.'+guild,0],
 ['Extra find','ex','Chance of one more item on a good run'+(cur.ex?': '+[P.cls==='scav'?'Scavver class 40%':'',cur.xb?'Boost '+Math.round(cur.xb*100)+'%':''].filter(Boolean).join(', '):'. Scavvers get 40%.'),0]];
 loadEl.innerHTML=rows.map(([l,k,t,low])=>{const v=cur[k],good=Math.abs(v)<.005?'':(low?v<0:v>0)?'gear-up':'gear-dn',d=nx?Math.round(nx[k]*100)-Math.round(v*100):0,g=low?d<0:d>0;
@@ -2547,6 +2580,7 @@ self.busy=true;try{D.emit('state')}finally{self.busy=false}
 paintAll();
 }
 self.reload=()=>{P=phoneState();PH.use(P);if(!drag)paintAll()};
+const sync=()=>{P=phoneState();PH.use(P);paintAll()};   /* after an engine action: the save is the truth */
 /* ---------- fx ---------- */
 function relPos(x,y){const r=root.getBoundingClientRect();return[x-r.left,y-r.top]}
 function floatTxt(x,y,txt,color){const f=D.el('div','gear-float',txt),p=relPos(x,y);f.style.left=p[0]+'px';f.style.top=p[1]+'px';if(color)f.style.color=color;root.appendChild(f);later(()=>f.remove(),1100)}
@@ -2556,41 +2590,68 @@ const elI=i=>[...gridEl.children].find(e=>e.dataset.i===i);
 function undoBar(txt,fn){root.querySelectorAll('.gear-undo').forEach(e=>e.remove());const b=D.el('div','gear-undo',`<span>${txt}</span><button class="dk-btn">Undo</button>`);b.querySelector('button').onclick=()=>{b.remove();fn()};root.appendChild(b);clearTimeout(undoT);undoT=setTimeout(()=>b.remove(),7000)}
 /* ---------- actions: same names and rules as the phone's A.* (line numbers are index.html) ---------- */
 function put(it,off){ /* 4297 eq, 4298 eqo */
+if(ENG()){if(!it||!known(it)||!P.bag.includes(it)||!wearInto(P.eq,P.bag,it,off))return false;
+const id=it.i,r0=it.r,n0=nm(it),q0=PH.myPow();if(!eng(off?'eqo':'eq',id))return false;sync();const k0=wornK(id);if(!k0)return false;
+sel={z:'eq',k:k0};paintAll();const d0=PH.myPow()-q0,e0=eqEls[k0],c0=center(e0);restart(e0,'gear-flash');sparks(c0.x,c0.y,col(r0),16);if(r0>=3)sparks(c0.x,c0.y,'#fff',6);restart(heroEl,'gear-hit');
+D.toast(`${spans(n0,col(r0))} is on.${d0?' '+spans((d0>0?'+':'\u2212')+Math.abs(d0)+' power',d0>0?'#8fcf72':'#d9492f'):''}`);return true}
 if(isRO())return deny('Wearing gear');
 const w=known(it)&&P.bag.includes(it)&&wearInto(P.eq,P.bag,it,off);if(!w)return false;const p0=PH.myPow();
 P.eq=w.eq;P.bag=w.bag;sel={z:'eq',k:w.k};PH.use(P);const d=PH.myPow()-p0;commit();
 const e=eqEls[w.k],c=center(e);restart(e,'gear-flash');sparks(c.x,c.y,col(it.r),16);if(it.r>=3)sparks(c.x,c.y,'#fff',6);restart(heroEl,'gear-hit');
 D.toast(`${spans(nm(it),col(it.r))} is on.${d?' '+spans((d>0?'+':'\u2212')+Math.abs(d)+' power',d>0?'#8fcf72':'#d9492f'):''}`);return true}
 function junk(a){ /* 4023 */
+if(ENG()){if(!a.length)return;const v0=a.reduce((s,i)=>s+PH.scrapVal(i),0),e0=a.length===1&&elI(a[0].i),c0=center(e0||footEl),ids=a.map(x=>x.i),all=weaker(),one=ids.length===1,
+whole=!one&&all.length===ids.length&&all.every(x=>ids.includes(x.i));
+if(whole)eng('weak');else ids.forEach(i=>eng('sc',i));sync();if(ids.some(i=>P.bag.some(x=>x.i===i)))return;
+floatTxt(c0.x,c0.y-8,'+'+fmt(v0),'#f0b43c');sparks(c0.x,c0.y,'#f0b43c',12);
+if(one||whole)undoBar('+'+fmt(v0)+' scrap',()=>{eng('undo');sync()});return}
 if(isRO())return deny('Scrapping gear');if(!a.length)return;
 const v=a.reduce((s,i)=>s+PH.scrapVal(i),0),e=a.length===1&&elI(a[0].i),c=center(e||footEl);
 P.bag=P.bag.filter(x=>!a.includes(x));P.scrap+=v;commit();floatTxt(c.x,c.y-8,'+'+fmt(v),'#f0b43c');sparks(c.x,c.y,'#f0b43c',12);
 undoBar('+'+fmt(v)+' scrap',()=>{if(P.scrap<v)return D.toast('Too late, that scrap is spent.');P.bag.push(...a);P.scrap-=v;commit()})}
 const A={
 eq:i=>put(find(i)),eqo:i=>{const it=find(i);if(it&&PH.isOneH(it))put(it,1)},
-uneq(k){if(isRO())return deny('Taking gear off');if(!['o','h','l','f'].includes(k)||!P.eq[k])return;if(P.bag.length>=PH.slots())return D.toast('Your stash is full.');P.bag.push(P.eq[k]);delete P.eq[k];commit()},
+uneq(k){if(ENG()){if(!['o','h','l','f'].includes(k)||!P.eq[k])return;if(P.bag.length>=PH.slots())return D.toast('Your stash is full.');eng('uneq',k);sync();return}
+if(isRO())return deny('Taking gear off');if(!['o','h','l','f'].includes(k)||!P.eq[k])return;if(P.bag.length>=PH.slots())return D.toast('Your stash is full.');P.bag.push(P.eq[k]);delete P.eq[k];commit()},
 sc(i){const it=P.bag.find(x=>x.i===i);if(it&&known(it))junk([it])},
 weak(){junk(weaker())},
-best(){if(isRO())return deny('Wearing the best set');const odd=P.bag.filter(x=>!known(x));P.bag=P.bag.filter(known);PH.use(P);PH.gearFor(PH.topZ());P.bag=P.bag.concat(odd);commit();restart(heroEl,'gear-hit');D.toast('Wearing the best set for '+PH.Z[PH.topZ()][0]+', protection counted.')},
-up(i){if(isRO())return deny('Upgrading gear');const it=find(i);if(!it||it.u>=PH.capU())return;const c=PH.upCost(it);if(P.scrap<c)return;P.scrap-=c;it.u++;const k=wornK(i);commit();if(k){restart(eqEls[k],'gear-flash');const z=center(eqEls[k]);floatTxt(z.x,z.y-10,'+'+it.u,'#8fcf72')}},
-hat(k){if(isRO())return deny('Changing hats');if(!P.hats.includes(k))return;P.hat=P.hat===k?'':k;const on=P.hat;commit();D.toast(esc(PH.HAT()[k][0])+(on?' on.':' off.'))}, /* 4580 */
-hv(b){if(isRO())return deny('Showing and hiding hats');P.hv^=+b;commit()}, /* 5115 */
+best(){if(ENG()){if(eng('best')){sync();restart(heroEl,'gear-hit')}return}   /* the engine says which place it dressed for */
+if(isRO())return deny('Wearing the best set');const odd=P.bag.filter(x=>!known(x));P.bag=P.bag.filter(known);PH.use(P);PH.gearFor(PH.topZ());P.bag=P.bag.concat(odd);commit();restart(heroEl,'gear-hit');D.toast('Wearing the best set for '+PH.Z[PH.topZ()][0]+', protection counted.')},
+up(i){if(ENG()){const it=find(i);if(!it||it.u>=PH.capU()||P.scrap<PH.upCost(it))return;const u0=it.u|0;eng('up',i);sync();const n=find(i),k=wornK(i);
+if(n&&(n.u|0)>u0&&k){restart(eqEls[k],'gear-flash');const z=center(eqEls[k]);floatTxt(z.x,z.y-10,'+'+n.u,'#8fcf72')}return}
+if(isRO())return deny('Upgrading gear');const it=find(i);if(!it||it.u>=PH.capU())return;const c=PH.upCost(it);if(P.scrap<c)return;P.scrap-=c;it.u++;const k=wornK(i);commit();if(k){restart(eqEls[k],'gear-flash');const z=center(eqEls[k]);floatTxt(z.x,z.y-10,'+'+it.u,'#8fcf72')}},
+hat(k){if(ENG()){if(P.hats.includes(k)&&eng('hat',k))sync();return}   /* the engine says on or off */
+if(isRO())return deny('Changing hats');if(!P.hats.includes(k))return;P.hat=P.hat===k?'':k;const on=P.hat;commit();D.toast(esc(PH.HAT()[k][0])+(on?' on.':' off.'))}, /* 4580 */
+hv(b){if(ENG()){   /* no action for this on the phone: it listens for a change on a [data-hv] box (5115), so hand it one */
+const d=engDoc();if(!d||!d.body)return;try{const c=d.createElement('input');c.type='checkbox';c.setAttribute('data-hv',String(+b));c.checked=!!((P.hv|0)&+b);c.hidden=true;d.body.appendChild(c);
+c.dispatchEvent(new(d.defaultView||window).Event('change',{bubbles:true}));c.remove()}catch(e){}
+P.hv=(P.hv|0)^+b;paintAll();return}
+if(isRO())return deny('Showing and hiding hats');P.hv^=+b;commit()}, /* 5115 */
 pick(){if(sel){sel.pick=!sel.pick;paintBag(1);paintDet()}},
 go(v){if(D.views[v])D.go(v)},
-bench(){if(isRO())return deny('Building the workbench');if(P.sh.bench||P.scrap<PH.SH_BENCH[0])return;P.scrap-=PH.SH_BENCH[0];P.sh.bench=1;(S.shelter=S.shelter||Object.assign({},P.sh)).bench=1;commit()},
+bench(){if(ENG()){if(P.sh.bench||P.scrap<PH.SH_BENCH[0])return;eng('sh','bench');sync();return}
+if(isRO())return deny('Building the workbench');if(P.sh.bench||P.scrap<PH.SH_BENCH[0])return;P.scrap-=PH.SH_BENCH[0];P.sh.bench=1;(S.shelter=S.shelter||Object.assign({},P.sh)).bench=1;commit()},
 wbt(t){WB.tab=t;paintBench();paintBag()},
 wbr(r){WB.r=+r;WB.sel=[];paintBench();paintBag()}, /* 4619 */
 wbsel(i){const it=P.bag.find(x=>x.i===i);if(!it||!known(it)||PH.wbLv()<1)return;if(it.r>=5)return D.toast('Legendaries cannot go in.');WB.tab='comb';if(it.r!==WB.r){WB.r=it.r;WB.sel=[]} /* 4620 */
 WB.sel=WB.sel.includes(i)?WB.sel.filter(x=>x!==i):WB.sel.length<3?[...WB.sel,i]:WB.sel;paintBench();paintBag();paintDet()},
 wbauto(){WB.sel=P.bag.filter(i=>known(i)&&i.r===WB.r).sort((a,b)=>PH.pow(a)-PH.pow(b)).slice(0,3).map(i=>i.i);paintBench();paintBag()}, /* 4622 */
-wbcomb(){if(isRO())return deny('Combining gear');if(PH.wbLv()<1)return;const it=WB.sel.map(id=>P.bag.find(i=>i.i===id));if(it.length!==3||it.some(i=>!i)||new Set(it.map(i=>i.r)).size!==1||it[0].r>=5)return; /* 4623 */
+wbcomb(){if(ENG()){if(PH.wbLv()<1)return;const it=WB.sel.map(id=>P.bag.find(i=>i.i===id));if(it.length!==3||it.some(i=>!i)||new Set(it.map(i=>i.r)).size!==1||it[0].r>=5)return;
+if(P.scrap<PH.wbCombCost(it[0].r,it))return D.toast('Not enough scrap for that.');const had=new Set(P.bag.map(x=>x.i)),ids=WB.sel.slice();
+eng('wbr',it[0].r);ids.forEach(i=>eng('wbsel',i));eng('wbcomb');engShut();sync();   /* the engine keeps its own three picks: give it ours, then press its button */
+const nw=P.bag.find(x=>!had.has(x.i));if(!nw)return;WB.sel=[];sel={z:'bag',i:nw.i};paintAll();
+const e=elI(nw.i);if(e){e.scrollIntoView({block:'nearest'});restart(e,'gear-flash');const z=center(e);sparks(z.x,z.y,col(nw.r),20)}D.toast('Off the bench: '+spans(nm(nw),col(nw.r)),3600);return}
+if(isRO())return deny('Combining gear');if(PH.wbLv()<1)return;const it=WB.sel.map(id=>P.bag.find(i=>i.i===id));if(it.length!==3||it.some(i=>!i)||new Set(it.map(i=>i.r)).size!==1||it[0].r>=5)return; /* 4623 */
 const c=PH.wbCombCost(it[0].r,it);if(P.scrap<c)return D.toast('Not enough scrap for that.');P.scrap-=c;P.bag=P.bag.filter(i=>!it.includes(i));const nw=PH.wbMake(it[0].r+1);nw.art=nw.b;P.bag.push(nw);WB.sel=[];sel={z:'bag',i:nw.i};commit();
 const e=elI(nw.i);if(e){e.scrollIntoView({block:'nearest'});restart(e,'gear-flash');const z=center(e);sparks(z.x,z.y,col(nw.r),20)}D.toast('Off the bench: '+spans(nm(nw),col(nw.r)),3600)},
 rr(i){WB.rr=i||'';WB.tab='rr';paintBench();paintBag()}, /* 4626 */
-wbrrgo(){if(isRO())return deny('Rerolling a bonus');if(PH.wbLv()<4)return;const it=find(WB.rr);if(!it||!known(it))return;const c=PH.wbRrCost(it);if(P.scrap<c)return D.toast('Not enough scrap for that.');const was=nm(it),p0=PH.pow(it);P.scrap-=c;PH.wbReroll(it);commit(); /* 4627 */
+wbrrgo(){if(ENG()){if(PH.wbLv()<4)return;const it=find(WB.rr);if(!it||!known(it))return;if(P.scrap<PH.wbRrCost(it))return D.toast('Not enough scrap for that.');
+eng('wbrr',it.i);eng('wbrrgo');sync();return}
+if(isRO())return deny('Rerolling a bonus');if(PH.wbLv()<4)return;const it=find(WB.rr);if(!it||!known(it))return;const c=PH.wbRrCost(it);if(P.scrap<c)return D.toast('Not enough scrap for that.');const was=nm(it),p0=PH.pow(it);P.scrap-=c;PH.wbReroll(it);commit(); /* 4627 */
 const d=PH.pow(it)-p0;D.toast(`${was} is now ${spans(nm(it),col(it.r))}: ${d>=0?'+':'\u2212'}${Math.abs(d)} power.`,3600)},
 wbrodsel(i){WB.rod=i;paintBench()},
-wbrod(i,j){if(isRO())return deny('Retuning a rod');if(PH.wbLv()<7)return;const d=P.rods.find(x=>x.i===i);j=+j;if(!d||!d.t[j])return;const c=PH.wbRodCost(d);if(P.scrap<c)return D.toast('Not enough scrap for that.');const was=PH.RTRAIT[d.t[j]][0];P.scrap-=c;PH.wbRetune(d,j);if(d.src)d.src.traits=d.t;commit();D.toast(`${esc(was)} is now ${esc(PH.RTRAIT[d.t[j]][0])}.`)} /* 4629 */
+wbrod(i,j){if(ENG()){if(PH.wbLv()<7)return;const d=P.rods.find(x=>x.i===i);if(!d||!d.t[+j])return;if(P.scrap<PH.wbRodCost(d))return D.toast('Not enough scrap for that.');eng('wbrod',i,+j);sync();return}
+if(isRO())return deny('Retuning a rod');if(PH.wbLv()<7)return;const d=P.rods.find(x=>x.i===i);j=+j;if(!d||!d.t[j])return;const c=PH.wbRodCost(d);if(P.scrap<c)return D.toast('Not enough scrap for that.');const was=PH.RTRAIT[d.t[j]][0];P.scrap-=c;PH.wbRetune(d,j);if(d.src)d.src.traits=d.t;commit();D.toast(`${esc(was)} is now ${esc(PH.RTRAIT[d.t[j]][0])}.`)} /* 4629 */
 };
 const run=a=>{const p=String(a).split(':');if(hasOwn(A,p[0]))A[p[0]](...p.slice(1))};
 listen(root,'click',e=>{
@@ -2932,6 +2993,130 @@ self.api={run,state:()=>P,WB,PH,calc:()=>calc(P,P.eq)};
 window.__gear=self.api;
 }
 D.view('gear',{title:'Survivor',icon:'th_gear',mount,unmount(){if(I&&I.cleanup){I.cleanup()}I=null}});
+})();
+/* Ashwake DESKTOP :: CAMPX. Camp + market bridge to the engine frame (the phone game running out of sight).
+Buttons still go through LIVE.act with the phone's own action names. This only covers what an action name cannot
+reach: the phone handlers that live in a page (garden shop, casino table, fishing water), its inputs, and its canvas.
+Nothing here writes to the save; it presses the phone's own controls. */
+(function(){
+'use strict';
+if(window.CAMPX)return;
+const D=window.DESK;if(!D)return;
+const fw=()=>{try{const f=document.querySelector('.eng-frame');return(f&&f.contentWindow)||null}catch(e){return null}};
+const fd=()=>{try{const w=fw();return(w&&w.document)||null}catch(e){return null}};
+const $=id=>{try{const d=fd();return d?d.getElementById(id):null}catch(e){return null}};
+const q=s=>{try{const d=fd();return d?d.querySelector(s):null}catch(e){return null}};
+const qa=s=>{try{const d=fd();return d?Array.from(d.querySelectorAll(s)):[]}catch(e){return[]}};
+const on=()=>!!(window.LIVE&&LIVE.engine&&LIVE.state==='live');
+const has=n=>{try{return on()&&LIVE.has(n)}catch(e){return false}};
+const st=()=>{try{return fw().ASH.state()}catch(e){return null}};
+const S=()=>{const s=st();return(s&&s.save)||null};
+const tab=()=>{const s=st();return s?String(s.tab||''):''};
+function act(n){if(!has(n)){try{D.toast('That needs the newest version of the game. Refresh the page.')}catch(e){}return false}try{return LIVE.act.apply(LIVE,arguments)}catch(e){return false}}
+/* re-read the save now (cxr with an unknown range does nothing in the phone) */
+const sync=()=>{try{if(has('cxr'))LIVE.act('cxr','_')}catch(e){}};
+const dlg=()=>$('dlg');
+const dlgOpen=()=>{const g=dlg();return!!(g&&g.open)};
+const dlgClose=()=>{const g=dlg();try{if(g&&g.open)g.close()}catch(e){}};
+const dlgHas=s=>{const g=dlg();try{return!!(g&&g.open&&g.querySelector(s))}catch(e){return false}};
+const dlgText=()=>{const g=dlg();try{return g&&g.open?String(g.textContent||'').replace(/\s+/g,' ').trim():''}catch(e){return''}};
+/* a phone action whose own sheet the desktop draws itself: shut the phone's sheet straight away */
+function quiet(){const r=act.apply(null,arguments);dlgClose();return r}
+const click=s=>{const e=typeof s==='string'?q(s):s;if(!e||e.disabled)return false;try{e.click()}catch(x){return false}return true};
+const setVal=(s,v)=>{const e=typeof s==='string'?q(s):s,w=fw();if(!e||!w)return false;e.value=String(v);try{e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}))}catch(x){}return true};
+const wait=(fn,ms,step)=>new Promise(r=>{const t0=Date.now();(function go(){let v=null;try{v=fn()}catch(e){}if(v)return r(v);if(Date.now()-t0>(ms||3000))return r(null);setTimeout(go,step||30)})()});
+/* the garden and the fishing water need the phone laid out (off screen is fine, display:none is not): if a shell hides it harder, give it its box back, still out of sight */
+function box(){try{const f=document.querySelector('.eng-frame');if(!f)return;const b=f.getBoundingClientRect();if(b.width>=200&&b.height>=300)return;
+for(let n=f;n&&n!==document.body;n=n.parentElement){if(getComputedStyle(n).display==='none')n.style.setProperty('display','block','important')}
+const w=f.closest('.eng-wrap')||f;w.style.setProperty('position','fixed','important');w.style.setProperty('left','-10000px','important');w.style.setProperty('top','0','important');w.style.setProperty('width','420px','important');w.style.setProperty('height','860px','important');w.style.setProperty('pointer-events','none','important');
+f.style.setProperty('width','420px','important');f.style.setProperty('height','860px','important')}catch(e){}}
+/* put the phone on one of its own pages */
+function page(t){if(!st())return false;if(t==='farm'||t==='fish')box();
+if(t==='casino'){if(!q('#cx-tabs')){dlgClose();act('casgo')}return!!q('#cx-tabs')}
+if(t==='farm'){if(!(tab()==='shelter'&&q('#fsubs'))){dlgClose();act('camp','shelter.farm')}return!!q('#fsubs')}
+if(tab()!==t){dlgClose();act('tab',t)}return tab()===t}
+/* a pointer on the phone's scene canvas, at a fraction of its width and height */
+function poke(type,x,y){const c=$('scene'),w=fw();if(!c||!w)return false;const b=c.getBoundingClientRect(),own=Object.prototype.hasOwnProperty.call(c,'setPointerCapture');
+if(!own)c.setPointerCapture=function(){};
+try{c.dispatchEvent(new w.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:b.left+(x==null?.5:x)*b.width,clientY:b.top+(y==null?.5:y)*b.height}))}catch(e){}
+if(!own)try{delete c.setPointerCapture}catch(e){}
+return true}
+/* run fn and hand back the markup of the sheet the phone opened while it ran (the desktop then draws its own) */
+function shown(fn){let h='',off=null;try{off=fw().ASH.on(e=>{if(e&&e.type==='show'&&e.data)h=String(e.data.html||'')})}catch(e){}try{fn()}catch(e){}try{off&&off()}catch(e){}return h}
+/* the words of a phone sheet, without its buttons (parsed inert, never run) */
+function plain(h){try{const d=new DOMParser().parseFromString(String(h||''),'text/html');d.querySelectorAll('.act,button,canvas,script,style,h2').forEach(n=>n.remove());return String(d.body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return''}}
+/* ---- garden: the phone's own layout (index.html layout() 2440), so a plot on the desktop is the same plot there ---- */
+function farmXY(i,rows,cols){const c=$('scene');if(!c||!c.width)return null;const U=Math.max(2,Math.floor(Math.min(c.width/150,c.height/92))),LW=Math.floor(c.width/U),LH=Math.floor(c.height/U),top=Math.round(LH*.36),bot=LH-10,step=(bot-top)/rows,r=Math.floor(i/cols),k=i%cols,sc=.78+.22*(r/Math.max(1,rows-1)),cw=Math.min(20,Math.floor(LW*.66/cols))*sc,x0=(LW-cw*cols)/2-LW*.02,y=Math.round(top+step*(r+1)-2),x=Math.round(x0+k*cw),ww=Math.round(cw)-1;
+return[(x+ww/2)*U/c.width,(y-5)*U/c.height]}
+function farmTool(tool,sel){if(!page('farm'))return false;const ft=q('#ftools [data-ft]'),isC=!!(ft&&ft.classList.contains('on'));
+if(tool==='compost'){if(!isC)click(ft)}else{const b=q('#ftools [data-fs="'+sel+'"]');if(b){if(isC||!b.classList.contains('on'))click(b)}else if(isC)click(ft)}
+return true}
+let farmQ=Promise.resolve(),farmDown=false;
+const farmSpot=(type,i,rows,cols)=>{const p=farmXY(i,rows,cols);if(p)poke(type,p[0],p[1])};
+const farm={
+/* was the phone already showing the garden (its plot layout is only fresh after it has drawn a frame there) */
+ready(){return tab()==='shelter'&&!!q('#fsubs')&&!dlgOpen()},
+open(){return page('farm')},
+down(i,rows,cols,tool,sel){const fresh=farm.ready();farmDown=true;farmQ=farmQ.then(()=>{dlgClose();farmTool(tool,sel);return fresh?null:new Promise(r=>setTimeout(r,140))}).then(()=>{farmSpot('pointerdown',i,rows,cols)})},
+move(i,rows,cols){if(farmDown)farmQ=farmQ.then(()=>{farmSpot('pointermove',i,rows,cols)})},
+up(){if(!farmDown)return;farmDown=false;farmQ=farmQ.then(()=>{poke('pointerup',.5,.02);poke('pointermove',.5,.02);sync()})},
+/* a button on one of the phone garden's sub pages */
+press(sub,sel){if(!page('farm'))return false;const b=q('#fsubs [data-fsub="'+sub+'"]');if(b&&b.getAttribute('aria-current')!=='true')click(b);const ok=click('#fbody '+sel);sync();return ok}
+};
+/* ---- the phone's scene canvas, drawn into a desktop canvas (fishing) ---- */
+function mirror(cv){let id=0,alive=true;const x=cv.getContext('2d');
+const f=()=>{if(!alive)return;id=requestAnimationFrame(f);const s=$('scene');if(!s||!s.width||document.hidden)return;if(cv.width!==s.width||cv.height!==s.height){cv.width=s.width;cv.height=s.height}try{x.imageSmoothingEnabled=false;x.clearRect(0,0,cv.width,cv.height);x.drawImage(s,0,0)}catch(e){}};
+id=requestAnimationFrame(f);return{stop(){alive=false;cancelAnimationFrame(id)}}}
+/* copy the phone's small drawn icons (canvases) across after its markup is reused on the desktop */
+function copyCanvases(from,to){try{const a=from.querySelectorAll('canvas'),b=to.querySelectorAll('canvas');for(let i=0;i<a.length&&i<b.length;i++){b[i].width=a[i].width;b[i].height=a[i].height;b[i].getContext('2d').drawImage(a[i],0,0)}}catch(e){}}
+/* ---- The Last Ledger: one move at the phone's own table ---- */
+const casRound=k=>{const s=S(),c=s&&s.cas,rs=c&&Array.isArray(c.rounds)?c.rounds:[];for(let i=rs.length-1;i>=0;i--)if(rs[i]&&rs[i].game===k)return rs[i];return null};
+const casSig=k=>{const r=casRound(k);try{return r?JSON.stringify([r.id,r.status,r.bet,r.pub]):''}catch(e){return''}};
+const CASBTN={mines:{start:'#cx-mgo',cash:'#cx-mgo'},crow:{start:'#cx-cgo',cash:'#cx-cgo',hop:'#cx-chop'},bj:{deal:'#cx-bdeal',hit:'#cx-bh',stand:'#cx-bs2',double:'#cx-bd'},hilo:{start:'#cx-hgo',cash:'#cx-hgo'}};
+async function cas(k,a,args){args=args||{};
+if(!page('casino'))throw{why:'server'};
+if(dlgOpen())dlgClose();
+const t=q('#cx-tabs .xtab[data-g="'+k+'"]');if(!t)throw{why:'server'};
+if(!t.classList.contains('on')){click(t);if(!await wait(()=>{const n=q('#cx-tabs .xtab[data-g="'+k+'"]');return n&&n.classList.contains('on')},1500))throw{why:'live_round'}}
+const begin=a==='start'||a==='deal';
+if(begin){
+if(k==='mines'&&args.walkers){const m=q('#cx-mc');if(m&&!m.disabled&&+m.value!==+args.walkers)setVal(m,args.walkers)}
+if(k==='crow'&&args.diff){const b=q('#cx-ctl [data-d="'+args.diff+'"]');if(b&&!b.classList.contains('on'))click(b)}
+if(!setVal('#cx-bet',Math.floor(args.bet)))throw{why:'server'}}
+let sel=k==='mines'&&a==='pick'?'#cx-stage .xtile[data-t="'+(+args.tile)+'"]':k==='hilo'&&a==='guess'?(args.g==='skip'?'#cx-hskip':'#cx-ctl [data-hg="'+args.g+'"]'):(CASBTN[k]||{})[a];
+if(!sel)throw{why:'action'};
+const before=casSig(k);let said='';const w=fw();
+const btn=await wait(()=>{const b=q(sel);return b&&!b.disabled?b:null},2500);
+if(!btn)throw{why:begin?'live_round':'no_round'};
+/* the phone says why a bet is refused in a toast: keep the words */
+let off=null;try{off=w.ASH.on(e=>{if(e&&e.type==='toast'&&e.data&&e.data.text)said=String(e.data.text)})}catch(e){}
+click(btn);
+const ok=await wait(()=>casSig(k)!==before||said,6000,25);
+try{off&&off()}catch(e){}
+if(!ok||casSig(k)===before){sync();throw{why:'',text:said}}
+sync();return casRound(k)}
+/* small desktop prompt (one text box) */
+function ask(title,note,ph,yes,fn){const o=D.el('div','campx-ask');o.innerHTML='<div class="campx-ask-b"></div><div class="dk-panel campx-ask-c"><h3></h3><p class="dk-dim"></p><input class="campx-in" maxlength="40" autocomplete="off" spellcheck="false"><p class="campx-msg" role="status"></p><div class="campx-act"><button class="dk-btn gold" data-y></button><button class="dk-btn" data-n>Close</button></div></div>';
+o.querySelector('h3').textContent=title;o.querySelector('p').textContent=note;const i=o.querySelector('input'),m=o.querySelector('.campx-msg');i.placeholder=ph||'';o.querySelector('[data-y]').textContent=yes;
+const shut=()=>{o.remove();removeEventListener('keydown',key,true)},key=e=>{if(e.key==='Escape'){e.stopPropagation();shut()}else if(e.key==='Enter'&&document.activeElement===i){e.preventDefault();go()}};
+const go=()=>{const v=i.value.trim();if(v)fn(v,{say(t,good){m.textContent=t;m.className='campx-msg'+(good?' ok':'')},shut})};
+o.querySelector('[data-y]').onclick=go;o.querySelector('[data-n]').onclick=shut;o.querySelector('.campx-ask-b').onclick=shut;addEventListener('keydown',key,true);
+document.body.appendChild(o);setTimeout(()=>{try{i.focus()}catch(e){}},30);return{shut}}
+/* redeem a code: the phone's own sheet does the asking of the server; the desktop only shows the box */
+function code(){if(!has('code')||!has('codego'))return false;
+ask('Redeem a code','Codes come from the people who run Ashwake. Most work once per survivor; a few come back every day.','Code','Redeem',async(v,ui)=>{
+act('code');const i=$('codein');if(!i){dlgClose();return ui.say('Codes need you signed in to your account.')}
+i.value=v;ui.say('Checking…');act('codego');
+const txt=await wait(()=>{const m=$('codemsg'),t=m?String(m.textContent||'').trim():'';if(!$('codein')){const g=dlg();return'Code accepted. '+(g&&g.open?plain(g.innerHTML):'')}return t&&!/^Checking/.test(t)?t:null},9000,60);
+const good=!$('codein');dlgClose();sync();ui.say(txt||'No answer. Try again in a moment.',good)});
+return true}
+try{const s=document.createElement('style');s.textContent='.campx-ask{position:fixed;inset:0;z-index:9000;display:grid;place-items:center}.campx-ask-b{position:absolute;inset:0;background:rgba(6,8,7,.72)}.campx-ask-c{position:relative;width:min(440px,92vw);padding:18px 20px}.campx-ask-c h3{margin:0 0 6px}.campx-in{width:100%;margin:12px 0 4px;padding:10px 12px;font:600 18px/1.2 inherit;letter-spacing:.06em;color:#dad8c9;background:#0e1110;border:1px solid #3a4038;border-radius:4px;box-sizing:border-box}.campx-msg{min-height:20px;margin:6px 0 10px;color:#ff8a70}.campx-msg.ok{color:#8fcf72}.campx-act{display:flex;gap:8px;justify-content:flex-end}'
++'.fxa-eng{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;padding:10px;box-sizing:border-box}.fxa-engcv{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;background:#0b0d0c;border:1px solid #2c322b;border-radius:4px;cursor:pointer;touch-action:none}.fxa-engbar{display:flex;align-items:center;gap:12px;flex:none}.fxa-engbar .dk-btn{min-width:140px}.fxa-engres{flex:none;min-height:64px}.fxa-engres .row{display:flex;align-items:center;gap:12px;padding:8px 10px;background:#141815;border:1px solid #2c322b;border-radius:4px}.fxa-engres .row>div:first-of-type{flex:1}.fxa-engres h3{margin:0 0 2px;font-size:17px}.fxa-engres p{margin:0}.fxa-engres .dim{color:#9ba294}.fxa-engres .facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:13px}.fxa-engres .facts span{padding:1px 7px;border:1px solid #3a4038;border-radius:3px}.fxa-engres .act{display:flex;gap:8px;flex:none}.fxa-engres canvas{width:108px;height:60px;image-rendering:pixelated;flex:none}';
+document.head.appendChild(s)}catch(e){}
+/* tell the desktop views when the phone opens one of its own sheets, so the view that owns it can answer on the desktop */
+let hooked=null;setInterval(()=>{let a=null;try{const w=fw();a=w&&w.ASH}catch(e){}if(!a||a===hooked||typeof a.on!=='function')return;hooked=a;
+try{a.on(e=>{if(e&&e.type==='show'){const h=String(e.data&&e.data.html||'');setTimeout(()=>{try{D.emit('campx:sheet',h)}catch(x){}},0)}})}catch(e){}},700);
+window.CAMPX={shown,plain,fw,fd,$,q,qa,on,has,S,tab,act,quiet,sync,dlgOpen,dlgClose,dlgHas,dlgText,click,setVal,wait,page,poke,farm,mirror,copyCanvases,cas,ask,code};
 })();
 /* Ashwake DESKTOP: HIDEOUT (view id 'outpost'). The phone's camp as one living cutaway: 16 rooms, Buildings, Garden, Ash rig.
 Every name, price, level and rule is the phone's (index.html line numbers in the comments); only the picture is ours. */
@@ -3641,36 +3826,38 @@ w.anim+=dt*7;
 /* ---------- rats ---------- */
 function initRats(){rats.length=0;[[2,40,22],[3,200,16],[3,60,19],[2,260,14]].forEach(([z,x,s])=>rats.push({z,x,s:s*(Math.random()<.5?-1:1),w:rnd(0,3),f:0,pause:0}))}
 function updRats(dt){rats.forEach(r=>{if(r.pause>0){r.pause-=dt;return}r.x+=r.s*dt;r.f+=dt*10;const lo=r.z===2?8:8,hi=r.z===2?312:312;if(r.x<lo||r.x>hi){r.s=-r.s;r.x=clamp(r.x,lo,hi);r.pause=rnd(1,4)}if(Math.random()<dt*.15){r.s=-r.s;r.pause=rnd(.5,2.5)}if(Math.random()<dt*.1)r.s=Math.sign(r.s)*rnd(14,34)})}
-/* ---------- actions: the phone's own (line numbers per method). View-only beta: every one goes through LIVE.deny ---------- */
-const done=()=>{if(D.state&&D.state.shelter)Object.assign(D.state.shelter,H.sh);ui.dirty=true;D.emit('state')};
+/* ---------- actions: the phone's own (line numbers per method). Live: each one runs the phone's action in the engine (CAMPX), and the save comes back through LIVE ---------- */
+const CX=window.CAMPX;
+const done=()=>{if(isRO()){ui.dirty=true;return}if(D.state&&D.state.shelter)Object.assign(D.state.shelter,H.sh);ui.dirty=true;D.emit('state')};
 const ACT={
-rig(){if(isRO())return deny('Collecting scrap');const p=pool();if(!p)return D.toast('Nothing to collect yet.');D.state.scrap=scrap()+p;H.rigT=now();coinBurst(RB.rig,'scrap',Math.min(10,3+Math.floor(p/60)));D.toast('+'+fmt(p)+' scrap out of the rig.');done()}, /* :4634 */
-mine(){if(isRO())return deny('Emptying the ash rig');const l=H.sh.mine;if(!l)return;const got=Math.floor(ashPool());if(got<1)return D.toast('Nothing yet.'); /* :4307 */
+rig(){if(isRO()){const p=pool();if(!p)return D.toast('Nothing to collect yet.');if(CX.act('rig')){coinBurst(RB.rig,'scrap',Math.min(10,3+Math.floor(p/60)));D.toast('+'+fmt(p)+' scrap out of the rig.')}return done()}const p=pool();if(!p)return D.toast('Nothing to collect yet.');D.state.scrap=scrap()+p;H.rigT=now();coinBurst(RB.rig,'scrap',Math.min(10,3+Math.floor(p/60)));D.toast('+'+fmt(p)+' scrap out of the rig.');done()}, /* :4634 */
+mine(){const l=H.sh.mine;if(!l)return;const got=Math.floor(ashPool());if(got<1)return D.toast('Nothing yet.');if(isRO()){if(CX.act('mine'))coinBurst(RB.ash,'ash',Math.min(10,3+Math.floor(got/20)));return done()} /* :4307 */
 D.state.ash=ash()+got;H.mined+=got;H.mineT=Math.min(now(),Math.max(H.mineT,now()-ashCapH(l)*HR)+got/ashRate(l)*HR);coinBurst(RB.ash,'ash',Math.min(10,3+Math.floor(got/20)));D.toast('+'+fmt(got)+' $ASH out of the rig.');done()},
-sh(k){if(!hasOwn(SH,k))return;if(isRO())return deny((H.sh[k]?'Upgrading: ':'Building: ')+SH[k][0]);const cst=shCost(k),r=ROOMS.find(x=>x.k===k); /* :4635 */
+sh(k){if(!hasOwn(SH,k))return;const cst=shCost(k),r=ROOMS.find(x=>x.k===k); /* :4635 */
 if(H.sh[k]>=MAXU)return D.toast(SH[k][0]+' is maxed out.');if(r&&!H.sh[k]&&OPENS[r.id]&&H.lv<OPENS[r.id])return D.toast('Opens at level '+OPENS[r.id]+'.');if(scrap()<cst)return D.toast('Not enough scrap.');
-if(k==='rig'||k==='stash'){D.state.scrap=scrap()+pool();H.rigT=now()}pay(cst);H.sh[k]++;const first=H.sh[k]===1;bgDirty=true;
+let first=false;if(isRO()){const was=H.sh[k];CX.quiet('sh',k);const s2=CX.S();if(!s2||!s2.sh||(s2.sh[k]|0)<=was)return;H.sh[k]=s2.sh[k]|0;bgDirty=true}
+else{if(k==='rig'||k==='stash'){D.state.scrap=scrap()+pool();H.rigT=now()}pay(cst);H.sh[k]++;first=H.sh[k]===1;bgDirty=true}
 if(k==='dock'&&first){H.fcT=null;D.toast('The dock is up, and there is a bent aerial leaning on it. Fishing is open.')}
 if(k==='pen'&&first)D.toast('The pen is up. Two animals in, one out.');if(k==='farm'&&first)D.toast('The garden is dug. Six ashcorn and three beet seeds to start.');if(k==='mine'&&first){H.mineT=now();D.toast('The rig is turning. It fills on its own from here.')}
 if(r){const cx=r.x+r.w/2;float(cx,r.y+8,'LEVEL '+H.sh[k],GOLD,20,-10);for(let i=0;i<40;i++)part({x:cx+rnd(-r.w/2,r.w/2),y:r.y+r.h/2+rnd(-r.h/3,r.h/3),vx:rnd(-40,40),vy:rnd(-60,-10),g:60,life:rnd(.6,1.3),col:i%2?GOLD:'#fff2b0',s:1+(i%3===0?1:0)});selFlash=1}
 done()},
-veh(k){if(!hasOwn(VEH,k))return;const v=VEH[k];if(isRO())return deny('Building the '+v[0].toLowerCase());if(H.v[k]||H.sh[v[2]]<v[3]||scrap()<v[4])return;pay(v[4]);H.v[k]=1; /* :4504 */
+veh(k){if(!hasOwn(VEH,k))return;const v=VEH[k];if(H.v[k]||H.sh[v[2]]<v[3]||scrap()<v[4])return;if(isRO()){CX.quiet('veh',k);const s2=CX.S();if(!s2||!s2.v||!s2.v[k])return;H.v[k]=1}else{pay(v[4]);H.v[k]=1} /* :4504 */
 ui.ask(v[0]+' is ready',v[1]+'. '+(k==='boat'?'The coast is open.':k==='plane'?'Northwall is open.':'The relay is open. Whoever has been talking is up there.'),'Go',()=>D.go('world'),'Later');done()},
-buy2(k){if(!hasOwn(COSM,k))return;const cs=COSM[k];if(isRO())return deny('Building: '+cs[0]);if(H.cos[k]||scrap()<cs[2])return;pay(cs[2]);H.cos[k]=1;D.toast(cs[0]+' is up at camp.');done()}, /* :4633 */
-heal(){if(isRO())return deny('Patching up');if(!hurt())return;const cst=healCost();if(scrap()<cst)return D.toast('Not enough scrap for that.');pay(cst);H.hurt=0;D.toast('Patched up. Full power.');done()}, /* :4507 */
-pres(){if(!H.v.rocket)return;if(isRO())return deny('Retiring your survivor'); /* :4508 */
+buy2(k){if(!hasOwn(COSM,k))return;const cs=COSM[k];if(H.cos[k]||scrap()<cs[2])return;if(isRO()){CX.act('buy2',k);return done()}pay(cs[2]);H.cos[k]=1;D.toast(cs[0]+' is up at camp.');done()}, /* :4633 */
+heal(){if(isRO()){if(hurt())CX.act('heal');return done()}if(!hurt())return;const cst=healCost();if(scrap()<cst)return D.toast('Not enough scrap for that.');pay(cst);H.hurt=0;D.toast('Patched up. Full power.');done()}, /* :4507 */
+pres(){if(!H.v.rocket)return; /* :4508 */
 ui.ask('Retire '+H.name+'?','They stay at camp as a stone. You start again at level 1 with nothing: no weapons, no gear, no stash, no scrap, and the shelter back to bare ground. In return every survivor after them is 10% stronger and finds 10% more scrap, for good, and it stacks each time. Your vehicles, pets and hats stay, and '+(petSlots()<3?'one more pet can come along with you ('+(petSlots()+1)+' in all).':'all three pet places stay.'),'Retire them',ACT.pres2,'Keep going')},
-pres2(){if(isRO())return deny('Retiring your survivor');H.lg++;H.lv=1;H.runs=0;H.hurt=0;H.m=null;H.bag=0;H.mined=0;SHK.forEach(k=>{H.sh[k]=0});H.rigT=H.mineT=now(); /* :4509 */
+pres2(){if(isRO()){CX.quiet('pres2');bgDirty=true;return done()}H.lg++;H.lv=1;H.runs=0;H.hurt=0;H.m=null;H.bag=0;H.mined=0;SHK.forEach(k=>{H.sh[k]=0});H.rigT=H.mineT=now(); /* :4509 */
 const s=D.state;s.lv=1;s.xp=[0,45];s.scrap=60;if(Array.isArray(s.inv))s.inv.length=0;if(s.equip)Object.keys(s.equip).forEach(k=>{s.equip[k]=null});bgDirty=true;D.toast('Legacy '+H.lg+'. Everything you do is '+H.lg*10+'% better now'+(H.lg<=2?', and another pet can come along.':'.'));done()},
-auto(k){if(!hasOwn(GU,k))return;const T_=GU[k];if(isRO())return deny('Building: '+T_[0]);const l=H.au[k]|0;if(l>=T_[2])return D.toast('That is as far as it goes.');if(H.sh.farm<T_[5][l])return D.toast('Build the garden up to level '+T_[5][l]+' first.');if(scrap()<T_[3])return D.toast('Not enough scrap.'); /* :2281 */
+auto(k){if(!hasOwn(GU,k))return;const T_=GU[k];if(isRO()){CX.act('auto',k);return done()}const l=H.au[k]|0;if(l>=T_[2])return D.toast('That is as far as it goes.');if(H.sh.farm<T_[5][l])return D.toast('Build the garden up to level '+T_[5][l]+' first.');if(scrap()<T_[3])return D.toast('Not enough scrap.'); /* :2281 */
 pay(Math.round(T_[3]*Math.pow(T_[4],l)));H.au[k]=l+1;D.toast({barrel:'Gutters run into the barrels now. Crops need less water.',crow:'A scarecrow in a hi-vis vest. The crows keep off.',sprk:'Sprinklers hiss along the rows.',hand:'A farmhand turns up with a hoe and no questions.',silo:'A silo made from a grain truck. Nothing rots now.'}[k]);done()},
-cook(k){const f=H.farm,r=RECIPE.find(x=>x.k===k);if(!r)return;if(isRO())return deny('Cooking');if(!canCook(r))return;for(const[cr,n]of Object.entries(r.need)){if(cr==='*'){let m=n;for(const gk in f.glowing)while(m&&f.glowing[gk]){f.glowing[gk]--;m--}}else f.bag[cr]-=n}f.pantry[k]=(f.pantry[k]|0)+1;D.toast('Cooked '+r.n+'.');done()}, /* :2407 */
-eat(k){const f=H.farm,r=RECIPE.find(x=>x.k===k);if(!r)return;if(isRO())return deny(r.xp?'Feeding your pet':'Eating a meal');if(!(f.pantry[k]>0))return; /* :2411 */
+cook(k){const f=H.farm,r=RECIPE.find(x=>x.k===k);if(!r)return;if(!canCook(r))return;if(isRO()){CX.farm.press('kitchen','[data-fcook="'+k+'"]');return done()}for(const[cr,n]of Object.entries(r.need)){if(cr==='*'){let m=n;for(const gk in f.glowing)while(m&&f.glowing[gk]){f.glowing[gk]--;m--}}else f.bag[cr]-=n}f.pantry[k]=(f.pantry[k]|0)+1;D.toast('Cooked '+r.n+'.');done()}, /* :2407 */
+eat(k){const f=H.farm,r=RECIPE.find(x=>x.k===k);if(!r)return;if(!(f.pantry[k]>0))return;if(isRO()){CX.farm.press('kitchen','[data-feat="'+k+'"]');return done()} /* :2411 */
 if(r.xp&&!H.pet)return D.toast('Take a pet along first. Treats go to the pet with you.');if(r.meal&&H.meal&&H.meal!==k&&!r.xp)return D.toast('You already ate. That meal is waiting for your next mission.');if(r.meal&&(!H.meal||r.xp))H.meal=k;D.toast(r.xp?'Your pet wolfed it down: +'+r.xp+' XP.':'Ate the '+r.n+'. '+r.gives+'.');f.pantry[k]--;done()},
-fbuy(k){if(!hasOwn(CROP,k)||CROP[k].hy)return;if(isRO())return deny('Buying seeds');const cst=CROP[k].seed*6;if(scrap()<cst)return D.toast('Not enough scrap.');pay(cst);H.farm.seeds[k]=(H.farm.seeds[k]|0)+6;done()}, /* :2418 */
-fsell(a){if(isRO())return deny('Selling your produce');const f=H.farm;let t=0;if(a){const[k,gl]=a.split('.'),B=gl==='1'?f.glowing:f.bag;if(!hasOwn(CROP,k))return;t=(B[k]|0)*CROP[k].val*(gl==='1'?6:1);B[k]=0}else{t=produce();f.bag={};f.glowing={}}if(!t)return D.toast('Nothing to sell.');D.state.scrap=scrap()+t;D.toast('Sold your produce for '+fmt(t)+' scrap.');done()}, /* :2416 */
-heap(){if(isRO())return deny('Adding junk to the heap');const f=H.farm;if(f.junk<1)return D.toast('No junk. Rubbish you fish up lands here.');f.junk--;f.comp+=20;D.toast('Tipped some junk on the heap: +20 compost.');done()}, /* :2419 */
-shovel(){if(isRO())return deny('Shovelling scrap');if(scrap()<30)return D.toast('Not enough scrap.');pay(30);H.farm.comp+=20;D.toast('Shovelled 30 scrap of bits on the heap: +20 compost.');done()} /* :2420 */
+fbuy(k){if(!hasOwn(CROP,k)||CROP[k].hy)return;const cst=CROP[k].seed*6;if(scrap()<cst)return D.toast('Not enough scrap.');if(isRO()){CX.farm.press('market','[data-fbuy="'+k+'"]');return done()}pay(cst);H.farm.seeds[k]=(H.farm.seeds[k]|0)+6;done()}, /* :2418 */
+fsell(a){if(isRO()){let ok;if(a){const[k,gl]=a.split('.');ok=hasOwn(CROP,k)&&CX.farm.press('market','[data-fsl="'+k+'"][data-g="'+(gl==='1'?1:0)+'"]')}else ok=CX.farm.press('market','#fsell');if(!ok)D.toast('Nothing to sell.');return done()}const f=H.farm;let t=0;if(a){const[k,gl]=a.split('.'),B=gl==='1'?f.glowing:f.bag;if(!hasOwn(CROP,k))return;t=(B[k]|0)*CROP[k].val*(gl==='1'?6:1);B[k]=0}else{t=produce();f.bag={};f.glowing={}}if(!t)return D.toast('Nothing to sell.');D.state.scrap=scrap()+t;D.toast('Sold your produce for '+fmt(t)+' scrap.');done()}, /* :2416 */
+heap(){const f=H.farm;if(f.junk<1)return D.toast('No junk. Rubbish you fish up lands here.');if(isRO()){CX.farm.press('shed','#fheap');return done()}f.junk--;f.comp+=20;D.toast('Tipped some junk on the heap: +20 compost.');done()}, /* :2419 */
+shovel(){if(scrap()<30)return D.toast('Not enough scrap.');if(isRO()){CX.farm.press('shed','#fshovel');return done()}pay(30);H.farm.comp+=20;D.toast('Shovelled 30 scrap of bits on the heap: +20 compost.');done()} /* :2420 */
 };
 const canCook=r=>Object.entries(r.need).every(([k,n])=>k==='*'?Object.values(H.farm.glowing).reduce((a,b)=>a+b,0)>=n:(H.farm.bag[k]|0)>=n);
 const produce=()=>{let v=0;for(const[k,n]of Object.entries(H.farm.bag))v+=n*CROP[k].val;for(const[k,n]of Object.entries(H.farm.glowing))v+=n*CROP[k].val*6;return v};
@@ -4037,16 +4224,16 @@ const pl=hover>=0?f.spots[hover]:null,s=F.state(pl),rd=F.ready();
 put(pageEl.querySelector('.outpost-gtip'),hover>=0?(F.tool==='compost'?(pl&&pl.p<1&&!pl.comp?'Tap or drag to compost: 30% off the rest of the wait, one more at harvest.':'Compost only goes on something still growing.'):!pl?`Plant ${CROP[F.sel].n} (${f.seeds[F.sel]|0} seeds). Ripe in ${F.fdur(F.growMs(F.sel,hover))}. Hold and drag to plant a row.`:s==='thirsty'?'Thirsty. Tap to water, or drag across the row.':s==='prime'?'Prime! Pick it now for a chance at an extra one.':s==='over'?'Overripe. Still worth picking, and more likely to glow.':s==='wither'?'Withered. Pick it to clear the spot.':CROP[pl.c].n+'. '+F.left(pl,hover)):rd.pick?rd.pick+' ready to pick. Drag across them.':rd.water?rd.water+' thirsty. Drag across them to water.':'Pick a seed below, then tap or drag across empty spots.')}
 const spotAt=e=>{const v=e.target.closest&&e.target.closest('.outpost-gcv');if(!v)return-1;const b=v.getBoundingClientRect(),px=(e.clientX-b.left)*v.width/b.width/gU,py=(e.clientY-b.top)*v.height/b.height/gU;let best=-1,bd=1e9;for(const r of spots){if(px<r.x-1||px>r.x+r.w+1||py<r.y-16||py>r.y+4)continue;const d=Math.abs(px-(r.x+r.w/2))+Math.abs(py-(r.y-5))*.5;if(d<bd){bd=d;best=r.i}}return best};
 const DENYF={plant:'Planting',water:'Watering',pick:'Picking',compost:'Composting'};
-pageEl.addEventListener('pointerdown',e=>{const i=spotAt(e);if(i<0||e.button)return;const m=FARM.modeOf(i);if(m!=='look'&&isRO()){deny(DENYF[m]);return}FARM.act(i,m);if(m!=='look')press={m,done:new Set([i])}});
-pageEl.addEventListener('pointermove',e=>{const i=spotAt(e);hover=i;if(press&&i>=0&&!press.done.has(i)){press.done.add(i);FARM.act(i,press.m)}});
+pageEl.addEventListener('pointerdown',e=>{const i=spotAt(e);if(i<0||e.button)return;const m=FARM.modeOf(i);if(m!=='look'&&isRO()){CX.farm.down(i,FARM.rows(),FARM.COLS,FARM.tool,FARM.sel);FARM.pops.push({i,c:'#f1e7b8',txt:'',t:performance.now()});press={m,done:new Set([i]),eng:1};return}FARM.act(i,m);if(m!=='look')press={m,done:new Set([i])}});
+pageEl.addEventListener('pointermove',e=>{const i=spotAt(e);hover=i;if(press&&i>=0&&!press.done.has(i)){press.done.add(i);if(press.eng){CX.farm.move(i,FARM.rows(),FARM.COLS);FARM.pops.push({i,c:'#f1e7b8',txt:'',t:performance.now()})}else FARM.act(i,press.m)}});
 pageEl.addEventListener('pointerleave',()=>{hover=-1});
 function renderPage(){pageEl.dataset.p=page;page==='farm'?farmPage():page==='rig'?ashPage():buildPage()}
-function setPage(p){if(p==='pets'||p==='fishing')return D.go(p);const so=p==='souv';if(so)p='build';if(p!==page){page=p;put(pageEl,'');hover=-1;pageEl.hidden=p==='camp';strip.hidden=p!=='camp';side.hidden=p!=='camp';pageEl.scrollTop=0;D.tip.hide()}ui.dirty=true;ui.tick(0);if(so){const n=pageEl.querySelector('#outpost-souv');if(n)n.scrollIntoView({block:'start'})}}
+function setPage(p){if(p==='pets'||p==='fishing')return D.go(p);const so=p==='souv';if(so)p='build';if(p!==page){page=p;if(p==='farm'&&isRO())try{CX.farm.open()}catch(e){}put(pageEl,'');hover=-1;pageEl.hidden=p==='camp';strip.hidden=p!=='camp';side.hidden=p!=='camp';pageEl.scrollTop=0;D.tip.hide()}ui.dirty=true;ui.tick(0);if(so){const n=pageEl.querySelector('#outpost-souv');if(n)n.scrollIntoView({block:'start'})}}
 ui.setPage=setPage;
 ui.ask=(t,txt_,yes,fn,no)=>{askFn=fn;askEl.hidden=false;put(askEl,`<div class="dk-panel"><h3>${esc(t)}</h3><p>${esc(txt_)}</p><div class="outpost-acts"><button class="dk-btn gold" data-a="yes">${yes}</button><button class="dk-btn" data-a="no">${no}</button></div></div>`)};
 ui.closeAsk=()=>{if(askEl.hidden)return false;askEl.hidden=true;askFn=null;return true};
 /* ---- events ---- */
-const upEv=()=>{down=false;if(press){press=null;FARM.flush();done()}};root.addEventListener('pointerdown',()=>{down=true},true);addEventListener('pointerup',upEv);addEventListener('pointercancel',upEv);ui.off=()=>{removeEventListener('pointerup',upEv);removeEventListener('pointercancel',upEv)};
+const upEv=()=>{down=false;if(press){const en=press.eng;press=null;if(en)CX.farm.up();else FARM.flush();done()}};root.addEventListener('pointerdown',()=>{down=true},true);addEventListener('pointerup',upEv);addEventListener('pointercancel',upEv);ui.off=()=>{removeEventListener('pointerup',upEv);removeEventListener('pointercancel',upEv)};
 root.addEventListener('click',e=>{const at=s=>e.target.closest(s);let b;
 if(b=at('[data-tab]'))return setPage(b.dataset.tab);
 if(b=at('[data-room]')){const r=RB[b.dataset.room];return select(r===sel?null:r)}
@@ -4097,7 +4284,7 @@ window.__outpost={step,sel:id=>select(id&&RB[id]||null),page:p=>ui.setPage(p),ac
 }
 function cycle(d){if(ui.page()!=='camp')return;const i=sel?ORDER.indexOf(sel.id):-1;select(RB[ORDER[(i+d+ORDER.length*2)%ORDER.length]])}
 function unmount(){alive=false;cancelAnimationFrame(raf);if(ro)ro.disconnect();if(ui.off)ui.off();D.tip.hide()}
-D.on('state',()=>{if(alive)ui.dirty=true});
+D.on('state',()=>{if(!alive)return;if(isRO()&&window.LIVE&&LIVE.save){try{const k0=JSON.stringify([H.sh,H.v,H.cos,H.lg]);bindState();if(JSON.stringify([H.sh,H.v,H.cos,H.lg])!==k0)bgDirty=true}catch(e){}}ui.dirty=true});
 D.on('era',e=>{if(alive){eraT=e.era;setTimeout(()=>{if(alive)getBG(e.era)},0)}});
 D.view('outpost',{title:'Hideout',icon:'hideout',mount,unmount});
 })();
@@ -4417,7 +4604,7 @@ root.innerHTML=`<div class="casino-scene"><canvas class="casino-cv"></canvas><di
 <div class="casino-sign"><div class="casino-sign-in"><span>THE LAST L<i class="casino-bad">E</i>DGER</span></div></div>
 <div class="casino-hs"></div><div class="casino-np"></div><div class="casino-bubble"></div></div>
 <aside class="casino-side"></aside>
-<div class="casino-foot">${RO()?'<b>View only</b><span>&nbsp;·&nbsp;Your real rank and bets. Play on the phone game.</span>':'<b>Prototype</b><span>&nbsp;·&nbsp;Real rules on a practice save.</span>'}<span>&nbsp;·&nbsp;Every game shows its odds, and the house keeps 1%.</span></div>
+<div class="casino-foot">${RO()?'<b>Live</b><span>&nbsp;·&nbsp;Your real scrap, rank and bets.</span>':'<b>Prototype</b><span>&nbsp;·&nbsp;Real rules on a practice save.</span>'}<span>&nbsp;·&nbsp;Every game shows its odds, and the house keeps 1%.</span></div>
 <canvas class="casino-fx"></canvas>`;
 const $=s=>root.querySelector(s),scene=$('.casino-scene'),cv=$('.casino-cv'),g=cv.getContext('2d'),hs=$('.casino-hs'),bubble=$('.casino-bubble'),sign=$('.casino-sign'),side=$('.casino-side'),fxc=$('.casino-fx'),fx=mkFx(fxc);
 /* ----- sidebar: the phone's chips, rank card, recent bets and net line (2030-2108) ----- */
@@ -4439,8 +4626,10 @@ const h=past(),n=d.net;$('.casino-bets-l').innerHTML=(h.length?h.map(r=>{const v
 const l=LEDGER.liveR();root.querySelectorAll('.casino-st').forEach(s=>s.classList.toggle('open',!!l&&TABLE_OF[l.game]===s.dataset.g))}
 const onState=()=>{if(alive)updateSide()};D.on('state',onState);
 $('.casino-fair').onclick=()=>fairness();
-$('.casino-owed').onclick=()=>{if(DENY('Rank rewards'))return;tierUp()};
-$('.casino-claim').onclick=()=>{if(DENY('Claiming rakeback'))return;const d=LEDGER.book(),s=Math.floor(d.rs),a=Math.floor(d.ra);if(!s&&!a)return;LEDGER.add(s);D.state.ash=num(D.state.ash)+a;d.rs-=s;d.ra-=a;SFX.cash();
+$('.casino-owed').onclick=()=>{if(RO())return tierLive(true);tierUp()};
+$('.casino-claim').onclick=()=>{const d=LEDGER.book(),s=Math.floor(d.rs),a=Math.floor(d.ra);if(!s&&!a)return;
+if(RO()){const X2=window.CAMPX;if(X2.page('casino')&&X2.click('#cx-claim')){X2.sync();SFX.cash();const r=root.getBoundingClientRect();fx.shower(0,r.width,90,1.3);say(pickL(LINES.rake))}else D.toast('Marrow shakes her head.');return}
+LEDGER.add(s);D.state.ash=num(D.state.ash)+a;d.rs-=s;d.ra-=a;SFX.cash();
 const r=root.getBoundingClientRect();fx.shower(0,r.width,90,1.3);D.toast([s?`+${fmt(s)} scrap`:'',a?`+${fmt(a)} $ASH`:''].filter(Boolean).join(' · '));say(pickL(LINES.rake));D.emit('state')};   /* 2108 */
 /* ----- Marrow speech ----- */
 let sayEnd=0;
@@ -4584,19 +4773,29 @@ async function fairness(){const s=LEDGER.book().seed;if(!s){dlg('<h2>Fairness</h
 const h=await LEDGER.sha(s.server);if(!alive)return;const o=dlg(`<h2>Fairness</h2><p>Every round is decided by HMAC-SHA256(server seed, “client seed:nonce:cursor”) before you make a move. You can see the server seed’s hash now. Rotating reveals the old seed, so you can check every round it decided.</p>
 <label>Server seed (hashed)</label><code>${esc(h)}</code><label>Your client seed</label><input maxlength="64" value="${esc(s.client)}" spellcheck="false"><label>Next nonce</label><code>${fmt(s.nonce)}</code>
 ${s.prev?`<label>Previous server seed (revealed)</label><code>${esc(s.prev)}</code><p>Used with client seed “${esc(s.pc)}” for nonces 0 to ${fmt(Math.max(0,s.pn-1))}.</p>`:''}<div class="casino-dact"><button class="dk-btn" data-rot>Rotate seed</button><button class="dk-btn gold" data-save>Save</button></div>`);
-o.querySelector('[data-save]').onclick=()=>{const v=o.querySelector('input').value.trim();if(v&&v!==s.client){if(DENY('Changing your seed'))return;if(LEDGER.liveR())return D.toast(WHY.live_round);s.client=v.slice(0,64);D.toast('Client seed saved.')}o.shut()};
-o.querySelector('[data-rot]').onclick=()=>{if(DENY('Rotating your seed'))return;if(LEDGER.liveR())return D.toast(WHY.live_round);Object.assign(s,{prev:s.server,pc:s.client,pn:s.nonce,server:LEDGER.rhex(32),nonce:0});o.shut();fairness()}}
+o.querySelector('[data-save]').onclick=()=>{const v=o.querySelector('input').value.trim();if(v&&v!==s.client){if(LEDGER.liveR())return D.toast(WHY.live_round);if(RO()){const X2=window.CAMPX;o.shut();if(X2.page('casino')&&X2.click('#cx-fair'))X2.wait(()=>X2.$('cx-cseed'),2500,40).then(i=>{if(i){i.value=v.slice(0,64);X2.click(X2.$('cx-fsave'))}X2.dlgClose();X2.sync()});return}s.client=v.slice(0,64);D.toast('Client seed saved.')}o.shut()};
+o.querySelector('[data-rot]').onclick=()=>{if(LEDGER.liveR())return D.toast(WHY.live_round);if(RO()){const X2=window.CAMPX,was=s.server;o.shut();if(X2.page('casino')&&X2.click('#cx-fair'))X2.wait(()=>X2.$('cx-rot'),2500,40).then(b=>{if(b)X2.click(b);return X2.wait(()=>{const c=X2.S();return c&&c.cas&&c.cas.seed&&c.cas.seed.server!==was},1500,40)}).then(()=>X2.wait(()=>X2.dlgOpen(),600,40)).then(()=>{X2.dlgClose();X2.sync();if(alive)fairness()});return}Object.assign(s,{prev:s.server,pc:s.client,pn:s.nonce,server:LEDGER.rhex(32),nonce:0});o.shut();fairness()}}
 const owed=()=>{const d=LEDGER.book(),ti=LEDGER.tierOf(d.pts);let s=0;TIERS.forEach((t,i)=>{if(i>d.paid&&i<=ti)s+=t.rs});return[ti,s]};
 function tierUp(){const d=LEDGER.book(),[ti,s]=owed();if(RO()||ti<=d.paid||root.querySelector('.casino-dlg'))return;const t=TIERS[ti],r=root.getBoundingClientRect();SFX.big();fx.burst(r.width/2,r.height/2,60,{spread:1.6,speed:520});say(pickL(LINES.tier));
 const o=dlg(`<div class="casino-dbadge">${badge(ti,9)}</div><h2 style="color:${t.c}">${t.n} rank</h2><p>Marrow writes your name a little bigger. Rakeback is now ${Math.round(t.rb*100)}% of the house's cut.</p><p class="casino-dbig">+${fmt(s)} scrap</p><div class="casino-dact"><button class="dk-btn gold">Take it</button></div>`);
 o.querySelector('.casino-mback').onclick=null;o.querySelector('button').onclick=()=>{o.shut();if(d.paid>=ti)return;LEDGER.add(s);d.paid=ti;SFX.cash();D.emit('state')}}
+/* live: the phone pays a rank reward from its own sheet (#cx-tclaim). The desktop presses it and shows its own card. */
+let tierBusy=false;
+async function tierLive(ask){const X2=window.CAMPX,[ti,s]=owed();if(tierBusy||!alive||!X2||ti<=LEDGER.book().paid)return;tierBusy=true;
+try{if(ask&&!X2.dlgHas('#cx-tclaim')){X2.dlgClose();X2.act('casgo')}
+if(await X2.wait(()=>X2.dlgHas('#cx-tclaim'),ask?2600:1800,60)){X2.click(X2.$('cx-tclaim'));X2.dlgClose();X2.sync();if(alive&&!root.querySelector('.casino-dlg')){const t=TIERS[ti],r=root.getBoundingClientRect();SFX.big();fx.burst(r.width/2,r.height/2,60,{spread:1.6,speed:520});say(pickL(LINES.tier));
+const o=dlg(`<div class="casino-dbadge">${badge(ti,9)}</div><h2 style="color:${t.c}">${t.n} rank</h2><p>Marrow writes your name a little bigger. Rakeback is now ${Math.round(t.rb*100)}% of the house's cut.</p><p class="casino-dbig">+${fmt(s)} scrap</p><div class="casino-dact"><button class="dk-btn gold">Take it</button></div>`);o.querySelector('button').onclick=()=>o.shut()}}}
+finally{tierBusy=false}}
+const onSheet=h=>{if(alive&&RO()&&/cx-tclaim/.test(String(h)))tierLive(false)};D.on('campx:sheet',onSheet);
+/* one move at the phone's own table; what comes back is the round as the save now has it */
+const liveMove=async(k,a,args)=>{const raw=await window.CAMPX.cas(k,a,args);if(!raw)throw{why:'server'};const r=LEDGER.book().rounds.find(x=>x.id===raw.id)||null;if(r&&r.status!=='live'&&k==='mines'&&raw.secret)r.secret={w:arr(raw.secret.w).filter(x=>Number.isInteger(x)&&x>=0&&x<25)};return r};
 /* ================= a table ================= */
 const VIEW={};let LOCK=false;
 const mf=m=>'×'+(m>=1000?fmt(Math.floor(m)):m.toFixed(2)),sleep=ms=>new Promise(r=>tm(r,ms));   /* fx2: 1840 */
 function openTable(id){if(T)return;const k=GAMEDEF[id].k,l=LEDGER.liveR();if(l&&l.game!==k){D.toast(WHY.live_round);return}
 D.tip.hide();const def=GAMEDEF[id],m=el('div','casino-modal');
 m.innerHTML=`<div class="casino-mback"></div><div class="casino-mcard" style="--acc:${def.acc}"><div class="casino-flash"></div>
-<div class="casino-mhead"><span class="casino-mtitle">${def.name}<small>${def.sub}</small></span>${RO()?'<span class="casino-demo">View only: play it on the phone game</span>':''}<button class="casino-x" title="Close (Esc)">Esc &#10005;</button></div>
+<div class="casino-mhead"><span class="casino-mtitle">${def.name}<small>${def.sub}</small></span><button class="casino-x" title="Close (Esc)">Esc &#10005;</button></div>
 <div class="casino-mbody"><div class="casino-play"></div><div class="casino-ctl"></div></div>
 <div class="casino-rec"><span class="casino-rec-l">Your recent bets</span><div class="casino-rec-in"></div></div></div>`;
 root.appendChild(m);const q=s=>m.querySelector(s),t=T={id,k,m,q,r:l||null,card:q('.casino-mcard'),play:q('.casino-play'),ctl:q('.casino-ctl')};
@@ -4607,9 +4806,9 @@ t.shake=()=>{t.card.classList.remove('casino-shake');void t.card.offsetWidth;t.c
 t.win=mult=>{const p=t.play.getBoundingClientRect(),b=root.getBoundingClientRect(),x=p.left-b.left+p.width/2,y=p.top-b.top+p.height*.45;t.flash('gold');t.float(mf(mult),'win');if(mult>=10){SFX.big();fx.burst(x,y,90,{speed:700,spread:1.5});t.shake();say(pickL(LINES.big))}else{SFX.cash();fx.burst(x,y,Math.min(60,10+mult*6));say(pickL(LINES.win))}};
 t.lose=l2=>{SFX.bad();t.flash('red');t.shake();say(pickL(l2||LINES.lose))};
 /* one move. The engine decides; the view only draws what comes back. act(): 2122 */
-t.act=async(a,args)=>{if(LOCK)return null;if(DENY('The Last Ledger'))return null;LOCK=true;let r=null;try{r=await LEDGER.G[k](a,args||{})}catch(e){if(!e||!e.why)console.error(e);D.toast(WHY[e&&e.why]||'Marrow shakes her head.')}LOCK=false;if(!r||!alive)return null;
-t.r=r;if(r.status!=='live'){recent(t);if(owed()[0]>LEDGER.book().paid)tm(tierUp,r.payout>0?900:600);if(LEDGER.bal()<1)tm(()=>say(pickL(LINES.dry)),1600)}D.emit('state');return r};
-t.bet=()=>{const v=parseInt(q('.casino-bet').value,10);if(!(v>=1)){D.toast(WHY.bet_min);return 0}if(DENY('The Last Ledger'))return 0;if(v>LEDGER.bal()){D.toast(WHY.funds);return 0}if(v>CFG.max_bet){D.toast(WHY.bet_max);return 0}UI.bet=v;return v};
+t.act=async(a,args)=>{if(LOCK)return null;LOCK=true;let r=null;try{r=RO()?await liveMove(k,a,args||{}):await LEDGER.G[k](a,args||{})}catch(e){if(!e||(e.why==null&&e.text==null))console.error(e);if(!(e&&e.text))D.toast(WHY[e&&e.why]||'Marrow shakes her head.')}LOCK=false;if(!r||!alive)return null;
+t.r=r;if(r.status!=='live'){recent(t);if(owed()[0]>LEDGER.book().paid)tm(RO()?()=>tierLive(false):tierUp,r.payout>0?900:600);if(LEDGER.bal()<1)tm(()=>say(pickL(LINES.dry)),1600)}D.emit('state');return r};
+t.bet=()=>{const v=parseInt(q('.casino-bet').value,10);if(!(v>=1)){D.toast(WHY.bet_min);return 0}if(v>LEDGER.bal()){D.toast(WHY.funds);return 0}if(v>CFG.max_bet){D.toast(WHY.bet_max);return 0}UI.bet=v;return v};
 q('.casino-x').onclick=closeTable;q('.casino-mback').onclick=closeTable;m.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b)b.blur()});
 t.v=VIEW[k](t);t.v.ctl();t.v.stage();recent(t);say(t.on()?LINES.open:def.tip);requestAnimationFrame(()=>m.classList.add('in'))}
 function closeTable(){if(!T)return;const t=T;T=null;t.v.stop&&t.v.stop();t.m.classList.remove('in');setTimeout(()=>t.m.remove(),180);D.tip.hide()}   /* an open round waits in the book, as on the phone */
@@ -4640,7 +4839,7 @@ return`<button class="casino-tile ${c}" data-t="${i}" ${on&&!o?'':'disabled'} ar
 VIEW.crow=t=>{const DF=LEDGER.DIFF,cM=LEDGER.crMult,A={hop:null,die:null,cam:0,fe:null};let rf=0,buf=null,shown=t.r?t.r.pub.lane:0;const wk=Array.from({length:130},(_,i)=>({x:40+i*7.3+Math.random()*5,ph:Math.random()*6,r:Math.random()<.4,d:Math.random()*3|0})),sky=Array.from({length:60},(_,i)=>({x:i*22+Math.random()*10,h:14+Math.random()*30,w:12+Math.random()*12}));
 const mkS=(rows,pal)=>{const c=mkc(Math.max(...rows.map(r=>r.length)),rows.length);blit(c.getContext('2d'),rows,pal,0,0);return c},CS={c:mkS(PSP.crow,PPAL),c2:mkS(PSP.crow2,PPAL),w:mkS(PSP.walker,PPAL),wr:mkS(PSP.walker,{...PPAL,s:'#7f8f6c',t:'#4a3f36'}),h:mkS(PSP.hand,PPAL)};
 const start=async()=>{const bet=t.bet();if(!bet)return;const r=await t.act('start',{bet,diff:UI.diff});if(!r)return;A.die=A.fe=null;shown=0;SFX.click();v.ctl();v.head()};
-const hop=async()=>{if(!t.on()||A.hop||LOCK)return;if(DENY('The Last Ledger'))return;A.hop={from:t.r.pub.lane,t0:performance.now()};SFX.hop();v.ctl();const[r]=await Promise.all([t.act('hop'),sleep(330)]);A.hop=null;if(!r)return v.ctl();shown=r.pub.lane;if(r.status==='lost'){A.die={t0:performance.now()};t.lose(LINES.crowdie)}else if(r.status==='won')t.win(r.mult);else SFX.good(r.pub.lane);v.ctl();v.head()};
+const hop=async()=>{if(!t.on()||A.hop||LOCK)return;A.hop={from:t.r.pub.lane,t0:performance.now()};SFX.hop();v.ctl();const[r]=await Promise.all([t.act('hop'),sleep(330)]);A.hop=null;if(!r)return v.ctl();shown=r.pub.lane;if(r.status==='lost'){A.die={t0:performance.now()};t.lose(LINES.crowdie)}else if(r.status==='won')t.win(r.mult);else SFX.good(r.pub.lane);v.ctl();v.head()};
 const cash=async()=>{if(A.hop)return;const r=await t.act('cash');if(!r)return;t.win(r.mult);v.ctl();v.head()};
 function paint(now){if(T!==t)return;rf=requestAnimationFrame(paint);const cv2=t.play.querySelector('canvas');if(!cv2||document.hidden)return;const cw=cv2.clientWidth,ch=cv2.clientHeight;if(!cw)return;const W2=Math.ceil(cw/3),H2=Math.ceil(ch/3);if(!buf||buf.width!==W2||buf.height!==H2)buf=mkc(W2,H2);if(cv2.width!==cw||cv2.height!==ch){cv2.width=cw;cv2.height=ch}
 const r=t.r,on=t.on(),d=r?r.pub.d:UI.diff,L=DF[d].L,lane=r?shown:0,dead=r&&r.status==='lost',x=buf.getContext('2d'),gy=H2-12,top=gy-36,PX=36,pX=i=>30+i*PX;
@@ -4700,21 +4899,75 @@ const nudge=setInterval(()=>{if(document.hidden)return;const d=LEDGER.book();d.m
 const ro=new ResizeObserver(()=>{if(alive){layout();updateSide()}});ro.observe(scene);
 layout();updateSide();raf=requestAnimationFrame(frame);
 const open0=LEDGER.liveR();tm(()=>say(open0?LINES.open:pickL(LINES.hi)),900);
-tm(()=>{if(owed()[0]>LEDGER.book().paid)tierUp()},600);
+tm(()=>{if(owed()[0]>LEDGER.book().paid)RO()?tierLive(true):tierUp()},600);
 CLEAN=function(){alive=false;cancelAnimationFrame(raf);ro.disconnect();clearInterval(nudge);timers.forEach(clearTimeout);timers.clear();fx.stop();document.removeEventListener('keydown',onKey,true);
-if(T){T.v.stop&&T.v.stop();T=null}LOCK=false;[['state',onState],['era',onEra]].forEach(([k,f])=>{const L=D._ev[k],i=L?L.indexOf(f):-1;if(i>=0)L.splice(i,1)});D.tip.hide();host.innerHTML=''};
+if(T){T.v.stop&&T.v.stop();T=null}LOCK=false;[['state',onState],['era',onEra],['campx:sheet',onSheet]].forEach(([k,f])=>{const L=D._ev[k],i=L?L.indexOf(f):-1;if(i>=0)L.splice(i,1)});D.tip.hide();host.innerHTML=''};
 },
 unmount(){if(CLEAN){CLEAN();CLEAN=null}}
 });
 /* the invitation: CAS.invite 2213, shown once the ash rig is built (3728), casgo 4343. In the live beta it can only be accepted on the phone */
-const invite=()=>{const s=D.state;if(RO()||LEDGER.book().inv||!(num(obj(s.shelter).mine)>0)||document.querySelector('.casino-invite'))return;LEDGER.book().inv=1;
+const invite=()=>{const s=D.state;if(RO()){const X2=window.CAMPX;if(!X2||!X2.dlgHas('#cx-inv')||document.querySelector('.casino-invite'))return;X2.dlgClose()}
+else{if(LEDGER.book().inv||!(num(obj(s.shelter).mine)>0)||document.querySelector('.casino-invite'))return;LEDGER.book().inv=1}
 const o=el('div','casino-modal casino-dlg casino-invite in',`<div class="casino-mback"></div><div class="casino-dcard"><h2>Somebody at the fence</h2><p>A teller in a green visor is leaning on your wire, watching the rig turn. <i>“Nice little ash pile you’ve got going. I keep a window across the lot. Bring scrap. Come play a hand.”</i></p><p>The Last Ledger is open.</p><div class="casino-dact"><button class="dk-btn gold">Go to the window</button><button class="dk-btn">Later</button></div></div>`);
 o.style.position='fixed';o.style.zIndex=800;document.body.appendChild(o);const b=o.querySelectorAll('button');b[0].onclick=()=>{o.remove();D.go('casino')};b[1].onclick=()=>o.remove();D.emit('state')};
-D.on('state',invite);
+D.on('state',invite);D.on('campx:sheet',invite);
+})();
+/* ================================================================
+SOCIAL ENGINE BRIDGE (window.SOCE). Guild, party, chat and the survivors list call the phone game's own actions
+through this and redraw when the engine's social state changes. It reads LIVE.engineState() and never writes to it.
+================================================================ */
+(function(){
+'use strict';
+const D=window.DESK;if(!D||window.SOCE)return;
+const frame=()=>{try{const w=document.getElementById('eng-wrap');return w?w.querySelector('iframe'):null}catch(e){return null}};
+const ewin=()=>{try{const f=frame();return f?f.contentWindow:null}catch(e){return null}};
+const edoc=()=>{try{const f=frame();return f?f.contentDocument:null}catch(e){return null}};
+const st=()=>{try{const s=window.LIVE&&LIVE.engine&&LIVE.engineState?LIVE.engineState():null;return s&&s.save&&typeof s.save==='object'?s:null}catch(e){return null}};
+const on=()=>!!st();
+const has=n=>{try{return!!(window.LIVE&&LIVE.has(n))}catch(e){return false}};
+/* my player id. The phone hook gives it (phone_patch.py); without it, the member row that carries my name */
+const uid=()=>{const s=st();if(!s)return'';if(s.uid)return String(s.uid);const n=s.save.name,L=[].concat((s.party&&s.party.PM)||[],(s.guild&&s.guild.OM)||[]),m=L.find(x=>x&&x.name===n);return m?String(m.id):''};
+const mid=id=>{const u=uid();return u&&String(id)===u?'me':String(id)};
+const rid=id=>id==='me'?uid():String(id);
+const tms=v=>typeof v==='number'?v:(v&&/^\d+$/.test(v)?+v:(Date.parse(v)||0));
+const RN=['common','uncommon','rare','epic','exotic','legend'];
+const item=r=>{if(!r||typeof r!=='object')return null;try{if(LIVE.adaptItem){const x=LIVE.adaptItem(r,'');if(x)return x}}catch(e){}return r.b?{id:String(r.b),rar:RN[Math.max(0,Math.min(5,r.r|0))],lv:Math.max(1,r.l|0),uid:String(r.i||'')}:null};
+const look=l=>{if(typeof l==='number')return l|0;try{if(LIVE.heroIdx)return LIVE.heroIdx(l)|0}catch(e){}let h=0;try{const j=JSON.stringify(l||0);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0}catch(e){}return Math.abs(h)%4};
+/* the desktop draws its own chest, so the phone need not reopen its chest sheet after a put */
+function quiet(){try{const w=ewin();if(w&&w.ASH&&!w.ASH.quiet)w.ASH.quiet=true}catch(e){}}
+function act(n){const a=[].slice.call(arguments,1);if(!on()||!has(n)){D.toast('The game is still loading. Try again in a moment.');return false}quiet();let ok=false;try{ok=LIVE.act.apply(LIVE,[n].concat(a))}catch(e){ok=false}kick();return ok}
+/* some phone actions read a text box on the phone page (#ocode, #pcode, #addcode, #repwhy). Fill it, or stand one in for the call */
+function field(id,v,n){const a=[].slice.call(arguments,3),d=edoc();if(!d||!on()||!has(n))return act(n);let e=d.getElementById(id),made=null;if(!e){made=e=d.createElement('input');e.id=id;e.hidden=true;(d.body||d.documentElement).appendChild(e)}try{e.value=v}catch(x){}const ok=act.apply(null,[n].concat(a));if(made)made.remove();return ok}
+const report=(id,why)=>field('repwhy',why,'prepgo',id);
+/* ask the phone to fetch now: 'chat' (guild + global rooms) or 'guild' (bank, board, run, chest). Needs phone_patch.py; else its own timers do it */
+function refresh(k){const n=k==='chat'?'cpoll':'orefresh',t=Date.now();if(!on()||!has(n)||t-(refresh[k]||0)<2500)return false;refresh[k]=t;try{ewin().ASH.act(n)}catch(e){}kick();return true}
+/* make the phone's guild-run picks equal ids (engine ids) */
+function picks(ids){const s=st();if(!s)return;const cur=(Array.isArray(s.opicks)?s.opicks:[]).map(String),want=ids.map(String);cur.filter(i=>want.indexOf(i)<0).forEach(i=>act('opick',i));want.filter(i=>cur.indexOf(i)<0).forEach(i=>act('opick',i))}
+/* change watch: one signature of everything social; subscribers run when it moves */
+const subs=new Set(),tsubs=new Set();let sig='',tm=0,hooked=null,unhook=null,sq=0;
+const soon=()=>{if(sq)return;sq=setTimeout(()=>{sq=0;check()},80)};
+function hook(){const w=ewin(),a=w&&w.ASH;if(!a||a===hooked||typeof a.on!=='function')return;try{unhook&&unhook()}catch(e){}hooked=a;
+try{unhook=a.on(e=>{if(!e)return;if(e.type==='toast'&&e.data&&e.data.text){const t=String(e.data.text).replace(/<[^>]*>/g,'');tsubs.forEach(f=>{try{f(t)}catch(x){}})}else if(e.type==='change')soon()})}catch(e){}}
+function sigOf(){const s=st();if(!s)return'';const S=s.save;try{return JSON.stringify([s.signedIn,s.uid,s.guild,s.party,s.chat,s.chest,s.opicks,s.muted,S.op,S.party,S.gb,S.blk,S.fr,S.crew,S.pq,S.lv,S.name])}catch(e){return''}}
+function check(){hook();const k=sigOf();if(k===sig)return;sig=k;subs.forEach(f=>{try{f()}catch(e){try{console.error('[social]',e)}catch(x){}}})}
+function kick(){[150,500,1200,2600].forEach(ms=>setTimeout(check,ms))}
+function watch(f){subs.add(f);if(!tm)tm=setInterval(check,900);return()=>subs.delete(f)}
+const onToast=f=>{tsubs.add(f);return()=>tsubs.delete(f)};
+/* what is waiting for you in the party and the guild, for the Ready list */
+function ready(){const s=st(),L=[];if(!s)return L;const u=uid(),p=s.party||{},g=s.guild||{},S=s.save,now=Date.now(),inc=(a,x)=>Array.isArray(a)&&a.map(String).indexOf(x)>=0;
+const I=Array.isArray(p.INV)?p.INV:[];if(I.length)L.push({g:'people',to:'party',txt:String(I[I.length-1].fromName||'Someone')+' invited you to a party'});
+const post=(Array.isArray(p.PT)?p.PT:[]).filter(t=>t&&String(t.to)===u).length;if(S.party&&post)L.push({g:'people',to:'party',txt:post>1?post+' things are waiting in the party post':'Something is waiting in the party post'});
+const P=p.P;if(S.party&&P){const seen=S.pq&&Number.isInteger(S.pq[S.party])?S.pq[S.party]:0,all=(Array.isArray(P.log)?P.log:[]).slice(-20);if(P.exp&&now>=P.exp.end)all.push(P.exp);const n=all.filter(e=>e&&e.n>seen&&inc(e.who,u)).length;if(n)L.push({g:'people',to:'party',txt:n>1?n+' party hauls are waiting for you':'The party is back. Your share is waiting'})}
+const R=g.ORun;if(S.op&&R&&tms(R.ends)<=now&&inc(R.who,u)&&!inc(R.claimed,u))L.push({g:'guild',to:'guild',txt:'The guild run is home. Your share is waiting'});
+return L}
+try{const c=document.createElement('style');c.textContent='.dk-shell-msg b button{float:right;background:none;border:0;color:var(--dim);font:700 16px var(--ui);cursor:pointer;padding:0 4px;line-height:1}.dk-shell-msg b button:hover{color:var(--ink)}.dk-shell-rooms button{position:relative}.dk-shell-rooms button.unr::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;background:var(--red)}.dk-shell-cnote{margin:0;padding:0 12px 10px;font-size:12px;color:var(--dim)}.dk-shell-cnote.err{color:var(--red)}.dk-shell-say input:disabled{opacity:.5}';document.head.appendChild(c)}catch(e){}
+window.SOCE={on,st,uid,mid,rid,tms,item,look,act,field,report,refresh,picks,watch,onToast,ready,kick,REASONS:null};
 })();
 (function(){
 const D=DESK,S=D.state,$=D.$,el=D.el;
-const RO=()=>!!(window.LIVE&&window.LIVE.ro);
+/* engine build: the party is the phone game's, so nothing here is view-only once the engine is up */
+const ENG=()=>!!(window.SOCE&&SOCE.on()),PROTO=()=>!(window.LIVE&&(LIVE.ro||LIVE.engine));
+const RO=()=>!!(window.LIVE&&window.LIVE.ro)&&!ENG();
 const DENY=n=>{if(RO()){LIVE.deny(n);return true}return false};
 const num=v=>{v=Number(v);return isFinite(v)?v:0};
 const fmtN=n=>{n=num(n);return Math.abs(n)>=1e15?n.toExponential(2).replace('e+','e'):D.fmt(n)};
@@ -4728,7 +4981,7 @@ const tipAttr=h=>`data-tip="${esc(h)}"`;
 const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.className='soc-cv';return c};
 const R=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function sparks(layer,x,y,n,cols){const r=layer.getBoundingClientRect();for(let i=0;i<n;i++){const s=el('div','soc-spark');const a=rnd()*6.28,d=30+rnd()*70;s.style.cssText=`left:${x-r.left}px;top:${y-r.top}px;background:${pk(cols||['#f0b43c','#ffd37a','#fff'])};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-30}px`;layer.appendChild(s);setTimeout(()=>s.remove(),950)}}
-const soc=RO()?{}:(S.social=S.social||{});
+const soc=PROTO()?(S.social=S.social||{}):{};
 /* ---------- party rules, copied by value from the phone game (index.html line numbers) ---------- */
 const EXP=[['Supply convoy',120,'Three trucks, one road, no cover. An afternoon job.',1.3],['The long crossing',360,'Out past the breakwater. Nobody sails this alone.',1.45],['Deep dive',720,'Down where the lights stop working. Bring everyone.',1.6]]; /* 1446 */
 const PK=.45,RAIDMS=72e5,NWZ=30,PCH=['s','f','w'];                                                                                             /* 1638, 553, 550; PCH = chest art per expedition */
@@ -4784,12 +5037,24 @@ mem:[meRow(),pmem('u1','Dutch','ghost',13,2,131,[12,8,26],4,1),pmem('u2','Mags',
 log:[{n:1,i:1,start:t-72e5-216e5,end:t-72e5,ch:.78,seed:20261,cl:{ghost:1,mech:1,med:1,scav:1},who:[MEID,'u1','u2','u3']}],
 chat:[{id:'c1',by:'u2',name:'Mags',text:'back from the crossing, open yours',t:t-3e6},{id:'c2',by:'u1',name:'Dutch',text:'sending you a hood, check the post',t:t-24e4}],
 post:[{id:'t1',from:'u1',fromName:'Dutch',to:MEID,toName:'',item:{id:'hoodie',rar:'uncommon',lv:12}}],inv:[{id:'i1',fromName:'Sable',code:'H4TR'}]}}
-const P=soc.party=soc.party&&soc.party.mem?soc.party:RO()?{code:'',host:'',mem:[meRow()],exp:null,log:[],chat:[],post:[],inv:[],sel:'e0',n:0}:mkParty();
-if(!RO()&&!S.kc)S.kc={red:1,blue:0,black:0};
+const P=soc.party=soc.party&&soc.party.mem?soc.party:!PROTO()?{code:'',host:'',mem:[meRow()],exp:null,log:[],chat:[],post:[],inv:[],sel:'e0',n:0}:mkParty();
+if(PROTO()&&!S.kc)S.kc={red:1,blue:0,black:0};
 const kcN=c=>num((S.kc||{})[c]),pcode=()=>RO()?String(S.partyCode||''):P.code;
-function syncMe(){const m=P.mem.find(x=>x.me);if(m){m.n=String(S.name==null?'Survivor':S.name);m.lv=num(S.lv)||1;m.look=num(S.look)||0;m.cls=myCls();m.pow=myPower();m.t=pNow()}P.mem.sort((a,b)=>b.pow-a.pow);}
+/* engine build: P mirrors the phone's party (members, expedition, log, chat, post, invites). Ids are the phone's, with mine as MEID */
+function psync(){if(!ENG())return;const s=SOCE.st(),p=s.party||{},sv=s.save,u=SOCE.uid(),mid=id=>u&&String(id)===u?MEID:String(id),code=String(sv.party||''),PP=code?p.P:null,blk=Array.isArray(sv.blk)?sv.blk:[],A=v=>Array.isArray(v)?v:[];
+P.code=code;P.name=PP&&PP.name?String(PP.name):code?'Party '+code:'';P.host=PP?mid(PP.host):'';P.n=num(PP&&PP.n);
+const mem=(code?A(p.PM):[]).map(m=>({id:mid(m.id),me:mid(m.id)===MEID,n:String(m.name||'Survivor'),cls:clsKey(m.cls),lv:num(m.lv)||1,look:SOCE.look(m.look),pow:num(m.pow),pr:Array.isArray(m.pr)?m.pr.map(num):[0,0,0],t:num(m.t)||pNow(),seen:num(m.seen),off:false}));
+let mm=mem.find(m=>m.me);if(!mm){mm=meRow();mem.unshift(mm)}mm.seen=sv.pq&&Number.isInteger(sv.pq[code])?sv.pq[code]:0;P.mem=mem;
+const ex=e=>e&&typeof e==='object'&&(EXP[e.i]||e.rd!=null)?Object.assign({},e,{who:A(e.who).map(mid),cl:e.cl&&typeof e.cl==='object'?e.cl:{}}):null;
+P.exp=PP?ex(PP.exp):null;P.log=(PP?A(PP.log):[]).map(ex).filter(e=>e&&(e.rd==null||RAID[e.rd]));if(P.exp&&P.exp.rd!=null&&!RAID[P.exp.rd])P.exp=null;
+P.chat=(code?A(p.PC):[]).filter(m=>m&&!blk.includes(m.by)).map(m=>({id:String(m.id),by:mid(m.by),name:String(m.name||'Someone'),text:String(m.text||''),t:num(m.t)}));
+P.post=(code?A(p.PT):[]).map(t=>{if(!t)return null;const it=t.item?SOCE.item(t.item):null;if(!it&&!KC[t.kc])return null;const o={id:String(t.id),from:mid(t.from),fromName:String(t.fromName||'Someone'),to:mid(t.to),toName:String(t.toName||'them')};if(it)o.item=it;else o.kc=t.kc;return o}).filter(Boolean);
+P.inv=A(p.INV).filter(v=>v&&typeof v.code==='string').map(v=>({id:String(v.id),fromName:String(v.fromName||'Someone'),code:String(v.code)}));
+if(!/^[er]\d$/.test(String(P.sel)))P.sel='e0'}
+function syncMe(){psync();const m=P.mem.find(x=>x.me);if(m){m.n=String(S.name==null?'Survivor':S.name);m.lv=num(S.lv)||1;m.look=num(S.look)||0;m.cls=myCls();m.pow=myPower();m.t=pNow()}P.mem.sort((a,b)=>b.pow-a.pow);}
 syncMe();
 const spOnState=[];D.on('state',()=>spOnState.forEach(f=>f()));
+if(window.SOCE){SOCE.REASONS=REASONS;SOCE.watch(()=>{if(ENG()&&partyCtx&&partyCtx.sync)partyCtx.sync()})}
 /* ================================================================ PARTY */
 let partyCtx=null;
 /* mission reward chests: same build as the game's guild chest (CHSVG), recoloured and dressed up per tier. s convoy, f crossing, w deep dive, b raids */
@@ -4819,7 +5084,7 @@ root.innerHTML=`<div class="soc-scroll"><div class="soc-scene"><canvas class="so
 <div class="soc-lower">
 <section class="dk-panel soc-missions"><h3>${px('missions','#9ba294',14)} Party expedition</h3><div class="soc-mlist"></div><div class="soc-cta"></div></section>
 <section class="dk-panel soc-crew"><h3>${px('people','#9ba294',14)} Your crew<span class="soc-sp"></span><span class="dk-dim soc-crn"></span></h3><div class="soc-crl"></div></section>
-<section class="dk-panel soc-phone"><h3>${px('th_trade','#9ba294',14)} Phone<span class="soc-sp"></span><span class="dk-dim soc-h3s">Everyone in the party sees this.</span></h3><div class="soc-mail"></div><div class="soc-chat"></div><div class="soc-say"><input maxlength="120" placeholder="Say something" aria-label="Message the party"><button class="soc-btn" data-say>Send</button></div></section>
+<section class="dk-panel soc-phone"><h3>${px('th_trade','#9ba294',14)} Radio<span class="soc-sp"></span><span class="dk-dim soc-h3s">Everyone in the party sees this.</span></h3><div class="soc-mail"></div><div class="soc-chat"></div><div class="soc-say"><input maxlength="120" placeholder="Say something" aria-label="Message the party"><button class="soc-btn" data-say>Send</button></div></section>
 </div></div><div class="soc-ov soc-cd"></div><div class="soc-ov soc-res"></div><div class="soc-ov soc-ask"></div>`;
 const slots=$('.soc-slots',root),scene=$('.soc-scene',root),cdOv=$('.soc-cd',root),resOv=$('.soc-res',root);
 const me=()=>P.mem.find(m=>m.me),byId=id=>P.mem.find(m=>m.id===id),inParty=()=>!!pcode(),isHost=m=>!RO()&&!!m&&!!P.code&&m.id===P.host;
@@ -4859,6 +5124,8 @@ scene.addEventListener('contextmenu',e=>{e.preventDefault();const m=slotMem(e);i
 /* only the leader promotes, demotes, hands over or removes. Every action checks again when clicked */
 const asLead=(m,deny,f)=>()=>{if(DENY(deny)||!isLead()||m.me||!P.mem.includes(m))return;f();renderAll()};
 function memberMenu(m,x,y){const nm=esc(m.n),it=[];
+if(ENG()){const r=SOCE.rid(m.id);if(INV().length||KCK.some(kcN))it.push({label:'Send gear',fn:()=>askGive(m)});if(isLead())it.push({label:'Make leader...',fn:()=>askHand(m)},{label:'Remove',danger:1,fn:()=>{if(isLead())SOCE.act('pkick',r)}});if(it.length)D.menu(x,y,it);return}
+
 if(INV().length||KCK.some(kcN))it.push({label:'Send gear',fn:()=>askGive(m)});
 if(isLead())it.push(isOff(m)?{label:'Remove officer rank',fn:asLead(m,'Changing party ranks',()=>{m.off=false;D.toast(nm+' is a member again')})}
 :{label:'Make officer (can send the party)',fn:asLead(m,'Changing party ranks',()=>{m.off=true;D.toast(nm+' is now an officer and can send the party')})},
@@ -4871,14 +5138,14 @@ function closeAsk(){askH=null;askOv.classList.remove('show')}
 function ask(html,h){askH=h||{};askOv.innerHTML=`<div class="soc-askb">${html}</div>`;askOv.classList.add('show');const b=$('[data-x=no]',askOv);b&&b.focus()}
 askOv.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(e.target===askOv||(b&&b.dataset.x==='no'))return closeAsk();if(b&&askH&&askH[b.dataset.x])askH[b.dataset.x](b.dataset.v)});
 const askHand=m=>ask(`<b>Hand the lead to ${esc(m.n)}?</b><p>They will send the party, set ranks and remove people. You become a member and only they can give it back.</p><div class="row"><button class="soc-btn" data-x="no">Keep the lead</button><button class="soc-btn gold" data-x="yes">Hand it over</button></div>`,
-{yes:()=>{closeAsk();asLead(m,'Handing over the lead',()=>{me().off=false;P.host=m.id;m.off=false;D.toast('They lead now.')})()}});
+{yes:()=>{closeAsk();if(ENG())return SOCE.act('phand',SOCE.rid(m.id));asLead(m,'Handing over the lead',()=>{me().off=false;P.host=m.id;m.off=false;D.toast('They lead now.')})()}});
 /* send gear or a keycard: it leaves your stash now and waits in the post (4561 pgive, 4565 psend, 4527 pkc) */
 const itLine=(it,btn)=>`<div class="soc-gi"><span class="ic" style="--rc:${itCol(it)}">${spr(it.id,30)}</span><span class="n"><b style="color:${itCol(it)}">${esc(itName(it))}</b><small>Level ${num(it.lv)} · ${fmtN(itPow(it))} power</small></span>${btn||''}</div>`;
 function askGive(m){const bag=INV().slice().sort((a,b)=>itPow(b)-itPow(a)).slice(0,40),cards=KCK.filter(kcN);
 const post=x=>{P.post.push(Object.assign({id:puid(),from:MEID,fromName:me().n,to:m.id,toName:m.n},x));closeAsk();renderAll();D.emit('state')};
 ask(`<b>Send gear to ${esc(m.n)}</b><p>It leaves your stash now and waits for them to take it.</p>${cards.length?`<div class="soc-kcs">${cards.map(c=>`<button class="soc-btn" data-x="kc" data-v="${c}">${kcIcon(c,18)} Send a ${c} card (${kcN(c)})</button>`).join('')}</div>`:''}<div class="soc-gl">${bag.map((it,i)=>itLine(it,`<button class="soc-btn sm" data-x="it" data-v="${i}">Send</button>`)).join('')||'<p>Nothing in your stash.</p>'}</div><div class="row"><button class="soc-btn" data-x="no">Close</button></div>`,
-{kc:c=>{if(DENY('Sending keycards')||kcN(c)<1||!byId(m.id))return;S.kc[c]--;D.toast(KC[c][0]+' is on its way.');post({kc:c})},
-it:i=>{if(DENY('Sending gear')||!byId(m.id))return;const it=bag[+i],k=INV().indexOf(it);if(k<0)return;INV().splice(k,1);D.toast(esc(itName(it))+' is on its way.');post({item:it})}})}
+{kc:c=>{if(DENY('Sending keycards')||kcN(c)<1||!byId(m.id))return;if(ENG()){closeAsk();return SOCE.act('pkc',SOCE.rid(m.id),c)}S.kc[c]--;D.toast(KC[c][0]+' is on its way.');post({kc:c})},
+it:i=>{if(DENY('Sending gear')||!byId(m.id))return;const it=bag[+i],k=INV().indexOf(it);if(k<0)return;if(ENG()){closeAsk();return it.uid?SOCE.act('psend',SOCE.rid(m.id),it.uid):false}INV().splice(k,1);D.toast(esc(itName(it))+' is on its way.');post({item:it})}})}
 const kdown=e=>{if(e.key==='Escape'&&askH)closeAsk();else if(e.key==='Enter'&&root.contains(e.target)){if(e.target.closest('.soc-say'))say();else if(e.target.classList.contains('soc-pcode'))join()}};
 document.addEventListener('keydown',kdown);
 /* ---- expeditions and raids (3541 pbody, 576 rdSection) ---- */
@@ -4909,18 +5176,18 @@ btn=`<button class="soc-btn gold big" data-launch ${!RO()&&(c.lock||!have)?'disa
 else btn='<button class="soc-btn gold big" data-launch>SEND PARTY</button>';
 cta.innerHTML=`<div class="row desc"><span>${d}</span></div>${why?`<div class="row">${why}.</div>`:''}${btn}`}
 ml.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;if(q('[data-make]'))make();else if(q('[data-join]'))join();else if(q('[data-claim]'))claim();else if(b=q('[data-acc]'))accept(b.dataset.acc);
-else if(b=q('[data-dec]')){if(DENY('Party invites'))return;P.inv=P.inv.filter(v=>v.id!==b.dataset.dec);renderMissions()}
+else if(b=q('[data-dec]')){if(DENY('Party invites'))return;if(ENG())return SOCE.act('pno',b.dataset.dec);P.inv=P.inv.filter(v=>v.id!==b.dataset.dec);renderMissions()}
 else if((b=q('[data-m]'))&&canSend()){P.sel=b.dataset.m;renderMissions()}});
-cta.addEventListener('click',e=>{const q=s=>e.target.closest(s);if(q('[data-launch]'))send();else if(q('[data-call]'))callOff();else if(q('[data-lead]')){if(DENY('Taking the lead')||!hostAway())return;P.host=MEID;me().off=false;D.toast('You lead the party now.');renderAll()}});
+cta.addEventListener('click',e=>{const q=s=>e.target.closest(s);if(q('[data-launch]'))send();else if(q('[data-call]'))callOff();else if(q('[data-lead]')){if(DENY('Taking the lead')||!hostAway())return;if(ENG())return SOCE.act('plead');P.host=MEID;me().off=false;D.toast('You lead the party now.');renderAll()}});
 $('.soc-leave',root).addEventListener('click',()=>leave());
 /* ---- party membership (4510 pmake, 4512 pjoin, 4517 pacc, 4519 pleave) ---- */
 function setParty(o){Object.assign(P,{exp:null,log:[],chat:[],post:[],n:0,sel:'e0'},o);const m=me();m.seen=0;m.off=false;syncMe();renderAll()}
-function make(){if(DENY('Starting a party'))return;if(P.code)return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');setParty({code,name:me().n+"'s party",host:MEID,mem:[me()]});D.toast('Party '+code+' is open. Give the code to your friends.')}
-function join(){if(DENY('Joining a party'))return;const c=($('.soc-pcode',root).value||'').trim().toUpperCase();if(c.length!==4)return D.toast('Four letters, like the one your friend sent.');const v=P.inv.find(x=>x.code===c);v?accept(v.id):D.toast('No party with that code.')}
-function accept(id){if(DENY('Joining a party'))return;const v=P.inv.find(x=>x.id===id);if(!v)return;if(P.code){if(hauls().length)return D.toast('Open your party hauls first.');leave(1)}
+function make(){if(DENY('Starting a party'))return;if(P.code)return;if(ENG())return SOCE.act('pmake');const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');setParty({code,name:me().n+"'s party",host:MEID,mem:[me()]});D.toast('Party '+code+' is open. Give the code to your friends.')}
+function join(){if(DENY('Joining a party'))return;const c=($('.soc-pcode',root).value||'').trim().toUpperCase();if(c.length!==4)return D.toast('Four letters, like the one your friend sent.');if(ENG())return SOCE.field('pcode',c,'pjoin');const v=P.inv.find(x=>x.code===c);v?accept(v.id):D.toast('No party with that code.')}
+function accept(id){if(DENY('Joining a party'))return;if(ENG())return SOCE.act('pacc',id);const v=P.inv.find(x=>x.id===id);if(!v)return;if(P.code){if(hauls().length)return D.toast('Open your party hauls first.');leave(1)}
 P.inv=P.inv.filter(x=>x!==v);setParty({code:v.code,name:v.fromName+"'s party",host:'u9',mem:[me(),pmem('u9',v.fromName,'enf',16,1,166,[14,10,22],12,0)]});D.toast('You are in.')}
-function leave(q){if(DENY('Leaving the party'))return;if(!P.code)return;if(hauls().length&&!q)return D.toast('Open your party hauls first — they stay behind if you leave.');setParty({code:'',name:'',host:'',mem:[me()]})}
-function callOff(){if(DENY('Calling the party back')||!isLead()||!expOn())return;P.exp=null;say('Called it off. Everyone back to camp.');renderAll()}
+function leave(q){if(DENY('Leaving the party'))return;if(!P.code)return;if(ENG())return SOCE.act('pleave');if(hauls().length&&!q)return D.toast('Open your party hauls first — they stay behind if you leave.');setParty({code:'',name:'',host:'',mem:[me()]})}
+function callOff(){if(DENY('Calling the party back')||!isLead()||!expOn())return;if(ENG())return SOCE.act('pcall');P.exp=null;say('Called it off. Everyone back to camp.');renderAll()}
 /* ---- your crew: friends added by code, and crew trips (3518 crewPanel, 4587 celaunch, 4589 cecall, 4590 ceclaim) ---- */
 const crl=$('.soc-crl',root),crew=()=>(Array.isArray(S.crew)?S.crew:[]).filter(c=>c&&typeof c==='object').map(c=>({n:String(c.n==null?'Survivor':c.n),cls:clsKey(c.clsKey||c.cls||c.role),lv:num(c.lv),pow:num(c.pow)}));
 const ceTally=()=>tally([{cls:myCls()},...crew()]);
@@ -4930,9 +5197,9 @@ if(ce){const E=EXP[ce.i],back=pNow()>=ce.end;h+=back?`<div class="soc-row haul">
 :`<div class="soc-out"><b>${E[0]}</b><small>${E[2]}</small><div class="soc-facts"><span>Back in <b data-cd="${num(ce.end)}">${dur(ce.end-pNow())}</b></span><span><b>${Math.round(ce.ch*100)}%</b> success</span><span><b>${num(ce.n)+1}</b> went</span></div><div class="dk-bar"><i data-bar="${num(ce.start)},${num(ce.end)}" style="width:${pin(0,100,(pNow()-ce.start)/(ce.end-ce.start)*100)}%"></i></div><button class="soc-btn" data-cecall>Call it off</button></div>`}
 else h+=EXP.map((e,i)=>{const ch=Math.round(ceCh(i,C.length+1,G)*100),rw=expReward(e[1],e[3]);return`<div class="soc-row">${chestN(PCH[i],rw.n)}<div><b>${e[0]}</b><div class="soc-facts"><span><b>${dur(e[1]*6e4*(1-G.time))}</b></span><span><b class="${up(ch)}">${ch}%</b> with ${C.length+1}</span><span>about <b>${fmtN(rw.xp)}</b> XP</span></div></div><button class="soc-btn ${busy?'':'gold'}" data-ce="${i}" ${busy?'disabled':''}>Set off</button></div>`}).join('')+(busy?'<p class="soc-hint">You are out on a mission. The crew can go when you are back.</p>':'');
 crl.innerHTML=h}
-crl.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;if(b=q('[data-ce]')){if(DENY('Crew trips')||S.mission||S.ce)return;const i=+b.dataset.ce,c=ceTally(),G=gb(c),n=crew().length,t=pNow();S.ce={i,start:t,end:t+Math.round(EXP[i][1]*6e4*(1-G.time)),cl:c,seed:Math.random()*2**31|0,ch:ceCh(i,n+1,G),n};renderCrew();D.emit('state')}
-else if(q('[data-cecall]')){if(DENY('Crew trips')||!S.ce||pNow()>=S.ce.end)return;S.ce=null;renderCrew();D.emit('state')}
-else if(q('[data-ceclaim]')){if(DENY('Opening crew hauls')||!S.ce||pNow()<S.ce.end)return;const c=S.ce,o=expOut(c,1,phash(''));S.ce=null;pay(o.ok?'EVERYONE CAME BACK':'ROUGH ONE OUT THERE',[`${EXP[c.i][0]}, you and ${c.n} of the crew`],o.xp,o.sc,o.got)}});
+crl.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;if(b=q('[data-ce]')){if(DENY('Crew trips')||S.mission||S.ce)return;if(ENG())return SOCE.act('celaunch',+b.dataset.ce);const i=+b.dataset.ce,c=ceTally(),G=gb(c),n=crew().length,t=pNow();S.ce={i,start:t,end:t+Math.round(EXP[i][1]*6e4*(1-G.time)),cl:c,seed:Math.random()*2**31|0,ch:ceCh(i,n+1,G),n};renderCrew();D.emit('state')}
+else if(q('[data-cecall]')){if(DENY('Crew trips')||!S.ce||pNow()>=S.ce.end)return;if(ENG())return SOCE.act('cecall');S.ce=null;renderCrew();D.emit('state')}
+else if(q('[data-ceclaim]')){if(DENY('Opening crew hauls')||!S.ce||pNow()<S.ce.end)return;if(ENG())return SOCE.act('ceclaim');const c=S.ce,o=expOut(c,1,phash(''));S.ce=null;pay(o.ok?'EVERYONE CAME BACK':'ROUGH ONE OUT THERE',[`${EXP[c.i][0]}, you and ${c.n} of the crew`],o.xp,o.sc,o.got)}});
 /* ---- phone and post (3553 chat, 3549 gear in the post, 4557 psay, 4569 ptake, 4575 pback, 4321 pmsg) ---- */
 const post=$('.soc-mail',root),chatEl=$('.soc-chat',root),sayIn=$('.soc-say input',root),blk=()=>S.blk=Array.isArray(S.blk)?S.blk:[];
 function renderPhone(){$('.soc-say',root).style.display=inParty()?'':'none';
@@ -4941,17 +5208,18 @@ const row=(t,inb)=>{const ic=t.kc?`<span class="ic">${kcIcon(t.kc,30)}</span>`:`
 return`<div class="soc-gi">${ic}<span class="n"><b>${inb?esc(t.fromName)+' sent you '+(t.kc?'a '+nm.toLowerCase():esc(nm)):'Waiting for '+esc(t.toName)}</b><small>${inb?t.kc?'It opens '+RAID.find(x=>x.c===t.kc).n+'.':full?'Your stash is full.':'Room in your stash.':esc(nm)}</small></span><button class="soc-btn sm ${inb?'gold':''}" data-take="${t.id}" ${full?'disabled':''}>${inb?'Take it':'Take it back'}</button></div>`};
 const inb=P.post.filter(t=>t.to===MEID),out=P.post.filter(t=>t.from===MEID);post.innerHTML=inb.length||out.length?`<div class="soc-sec">Gear in the post</div>${inb.map(t=>row(t,1)).join('')}${out.map(t=>row(t,0)).join('')}`:'';
 const L=P.chat.filter(m=>!blk().includes(m.by)).slice(-30);chatEl.innerHTML=L.length?L.map(m=>`<div class="soc-msg ${m.by===MEID?'me':''}"><b>${esc(m.name)}${m.by===MEID?'':`<button data-rep="${m.id}" title="Report or block" aria-label="Report or block ${esc(m.name)}">⋯</button>`}</b>${esc(m.text)}</div>`).join(''):'<p class="soc-hint">No messages yet.</p>';chatEl.scrollTop=chatEl.scrollHeight}
-function say(txt){if(DENY('Party messages'))return;const t=String(txt!=null?txt:sayIn.value).replace(/\s+/g,' ').trim().slice(0,120);if(!P.code||!t)return;if(txt==null)sayIn.value='';P.chat.push({id:puid(),by:MEID,name:me().n,text:t,t:pNow()});P.chat=P.chat.slice(-30);renderPhone()}
+function say(txt){if(DENY('Party messages'))return;const t=String(txt!=null?txt:sayIn.value).replace(/\s+/g,' ').trim().slice(0,120);if(!P.code||!t)return;if(txt==null)sayIn.value='';if(ENG())return SOCE.act('psay',t);P.chat.push({id:puid(),by:MEID,name:me().n,text:t,t:pNow()});P.chat=P.chat.slice(-30);renderPhone()}
 $('[data-say]',root).addEventListener('click',()=>say());
-post.addEventListener('click',e=>{const b=e.target.closest('[data-take]');if(!b||DENY('Party post'))return;const t=P.post.find(x=>x.id===b.dataset.take);if(!t)return;const inb=t.to===MEID,full=!t.kc&&INV().length>=stashMax();if(inb&&full)return D.toast('Your stash is full.');P.post=P.post.filter(x=>x!==t);
+post.addEventListener('click',e=>{const b=e.target.closest('[data-take]');if(!b||DENY('Party post'))return;const t=P.post.find(x=>x.id===b.dataset.take);if(!t)return;if(ENG())return SOCE.act(t.to===MEID?'ptake':'pback',t.id);const inb=t.to===MEID,full=!t.kc&&INV().length>=stashMax();if(inb&&full)return D.toast('Your stash is full.');P.post=P.post.filter(x=>x!==t);
 if(t.kc)S.kc[t.kc]=kcN(t.kc)+1;else if(full)S.scrap=num(S.scrap)+scrapVal(t.item);else INV().push(t.item);if(inb)D.toast('Took the '+esc(t.kc?KC[t.kc][0].toLowerCase():itName(t.item))+'.');renderAll();D.emit('state')});
 chatEl.addEventListener('click',e=>{const b=e.target.closest('[data-rep]'),m=b&&P.chat.find(x=>x.id===b.dataset.rep);if(!m)return;
 ask(`<b>${esc(m.name)}</b><p>“${esc(m.text)}”</p><h4>Report this message</h4><p>It goes to the people who run Ashwake, with the message and who sent it. They will not see that it was you.</p><select class="soc-sel"><option value="">What is wrong with it?</option>${REASONS.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select><div class="row"><button class="soc-btn" data-x="no">Cancel</button><button class="soc-btn" data-x="block">Block ${esc(m.name)}</button><button class="soc-btn gold" data-x="rep">Send report</button></div>`,
-{rep:()=>{if(DENY('Reporting players'))return;if(!$('select',askOv).value)return D.toast('Pick what is wrong with it first.');D.toast('Reports need you signed in to your account.')},block:()=>{if(DENY('Blocking players'))return;blk().push(m.by);closeAsk();D.toast('Blocked. You will not see their messages or invites.');renderPhone()}})});
+{rep:()=>{if(DENY('Reporting players'))return;if(!$('select',askOv).value)return D.toast('Pick what is wrong with it first.');if(ENG()){const w=$('select',askOv).value;closeAsk();return SOCE.report(m.id,w)}D.toast('Reports need you signed in to your account.')},block:()=>{if(DENY('Blocking players'))return;if(ENG()){closeAsk();return SOCE.act('pblock',SOCE.rid(m.by))}blk().push(m.by);closeAsk();D.toast('Blocked. You will not see their messages or invites.');renderPhone()}})});
 D.tip.bind(root,t=>{const n=t.closest&&t.closest('[data-tip]');return n?n.dataset.tip:null});
 /* ---- send: everyone goes at once, online or not (4523 plaunch, 4530 prun). The splash is only for show ---- */
 function send(){if(DENY('Sending the party out'))return;const s=sel(),R=s.raid?RAID[s.i]:null;if(!P.code||!canSend()||expOn())return;const c=R?rdCheck(R,P.mem):null;
 if(R&&kcN(R.c)<1)return D.toast('You need a '+KC[R.c][0].toLowerCase()+' for that.');if(R&&c.lock)return D.toast(c.n<2?'Raids need at least two of you.':c.weak?'The party is not strong enough for that yet.':'The party needs more protection for that.');
+if(ENG())return SOCE.act(R?'prun':'plaunch',s.i);
 if(P.exp)P.log.push(P.exp);P.log=P.log.slice(-20);const who=P.mem.slice(0,R?4:6),cl=tally(who),G=gb(cl),t=pNow(),n=Math.max(num(P.n),0,...P.log.map(e=>e.n))+1;P.n=n;
 if(R)S.kc[R.c]--;P.exp=Object.assign({n,i:R?0:s.i,start:t,end:t+(R?RAIDMS:Math.round(EXP[s.i][1]*6e4*(1-G.time))),cl:R?{}:cl,seed:Math.random()*2**31|0,ch:R?c.ch:expCh(s.i,who.length,G),who:who.map(m=>m.id)},R?{rd:s.i}:{});
 cdOv.innerHTML=`<div class="t1">MOVING OUT</div><div class="t2">${exInfo(P.exp)[0]}</div><div class="mem">${who.map(m=>`<span>${esc(m.n)}</span>`).join('')}</div>`;cdOv.classList.add('show');later(()=>cdOv.classList.remove('show'),1500);
@@ -4964,7 +5232,7 @@ for(let k=0,n=(ok?rw.n:Math.max(1,rw.n-1))+(r()<G.extra?1:0);k<n;k++)got.push({k
 function rdOut(e){const R=RAID[e.rd],r=prng((e.seed|0)+phash(MEID)),ok=r()<e.ch,lv=Math.max(R.lv+6,Math.min(num(S.lv),R.lv+16)),rw=expReward(120,2.2),got=[],n=ok?3+(r()<.35?1:0):1;for(let k=0;k<n;k++)got.push({k:'b',it:ok?pLoot(r,lv,.05,4,5,.18):pLoot(r,lv,.05,3,4,0)});
 S.hats=Array.isArray(S.hats)?S.hats:[];const hat=ok&&!S.hats.includes(R.hat)&&r()<.3?R:null,card=ok&&r()<.12?KCK[Math.min(2,KCK.indexOf(R.c)+(r()<.5?0:1))]:'';if(hat)S.hats.push(R.hat);if(card)S.kc[card]=kcN(card)+1;
 return{R,ok,hat,card,got,xp:Math.round(rw.xp*(ok?1.2:.4)),sc:Math.round(rw.scrap*(ok?1.5:.4)*legacyX())}}
-function claim(){if(DENY('Opening party hauls'))return;const H=hauls();if(!H.length)return;let xp=0,sc=0;const got=[],lines=[];
+function claim(){if(DENY('Opening party hauls'))return;if(ENG())return SOCE.act('pclaim');const H=hauls();if(!H.length)return;let xp=0,sc=0;const got=[],lines=[];
 for(const e of H){const o=e.rd!=null?rdOut(e):expOut(e,PK,phash(MEID)),f=o.got.length;xp+=o.xp;sc+=o.sc;got.push(...o.got);
 lines.push(`<b>${exInfo(e)[0]}</b> ${e.rd!=null?'raid ':''}with ${e.who.length} · ${o.ok?e.rd!=null?'cleared it':'everyone came back':e.rd!=null?'had to pull out':'rough one out there'} · ${f} find${f>1?'s':''}`);if(o.hat)lines.push(`Raid trophy: <b>${o.hat.hn}</b>`);if(o.card)lines.push(`${kcIcon(o.card,20)} There was a <b>${KC[o.card][0].toLowerCase()}</b> inside.`)}
 me().seen=H[H.length-1].n;pay(H.length>1?H.length+' PARTY HAULS':'BACK WITH THE PARTY',lines,xp,sc,got)}
@@ -4989,7 +5257,8 @@ renderAll();
 let was=expOn()+'|'+!!(S.ce&&pNow()<S.ce.end);
 T.push(setInterval(()=>{const t=pNow();root.querySelectorAll('[data-cd]').forEach(x=>x.textContent=dur(+x.dataset.cd-t));root.querySelectorAll('[data-bar]').forEach(x=>{const[a,b]=x.dataset.bar.split(',').map(Number);x.style.width=pin(0,100,(t-a)/(b-a)*100)+'%'});const w=expOn()+'|'+!!(S.ce&&t<S.ce.end);if(w!==was){was=w;renderMissions();renderCrew();renderSlots()}},1000));
 const stf=()=>{if(resOv.classList.contains('show')||(document.activeElement&&document.activeElement.classList.contains('soc-pcode')))return;syncMe();renderSlots();renderMissions();renderCrew()};spOnState.push(stf);
-return{destroy(){T.forEach(id=>{clearTimeout(id);clearInterval(id)});cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('keydown',kdown);const i=spOnState.indexOf(stf);i>=0&&spOnState.splice(i,1);D.tip.hide()}}}
+return{sync(){if(resOv.classList.contains('show'))return;syncMe();renderSlots();renderCrew();renderPhone();if(!(document.activeElement&&document.activeElement.classList.contains('soc-pcode')))renderMissions()},
+destroy(){T.forEach(id=>{clearTimeout(id);clearInterval(id)});cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('keydown',kdown);const i=spOnState.indexOf(stf);i>=0&&spOnState.splice(i,1);D.tip.hide()}}}
 /* the guild screen lives in guildbase.js */
 })();
 /* Market and Crypto: the phone game's market() and cxPage(), drawn for a desktop. The phone decides what exists: the black market
@@ -5049,7 +5318,8 @@ return mk(b,q,Math.max(1,l+Math.floor(r()*3)-1),P,Sx)}
 /* trader(): 1574. Three items a day, seeded by the day and the survivor */
 function traderAt(V,g){const r=rng(hash(day()+V.cid));return[0,1,2].map(i=>{const it=loot(V,r,V.d.tl,.06,i===2?2:1,5,undefined,g);it.i='t'+i;return{it,cost:Math.round(20+base(it)*(4+it.r*1.5))}})}
 /* the guild's signal building nudges the rolls and is not in the save: if any level of it would change an item, that item is not shown as fact */
-function trader(V){const A=traderAt(V,0);if(!(RO()&&V.op))return A;const same=(a,b)=>['b','r','l','p','s'].every(k=>a.it[k]===b.it[k]);
+function trader(V){if(RO()&&V.op&&window.LIVE&&LIVE.engineState){const es=LIVE.engineState(),ob=es&&es.guild&&es.guild.OB;if(ob&&typeof ob==='object')return traderAt(V,ni(ob.sig,0,T_.OPMAX))}
+const A=traderAt(V,0);if(!(RO()&&V.op))return A;const same=(a,b)=>['b','r','l','p','s'].every(k=>a.it[k]===b.it[k]);
 for(let g=1;g<=T_.OPMAX;g++){const B=traderAt(V,g);A.forEach((a,i)=>{if(!same(a,B[i]))a.unsure=true})}return A}
 const cosPool=(V,lo,hi)=>[...Object.keys(T_.HAT).filter(k=>T_.HAT[k][1]>=lo&&T_.HAT[k][1]<=hi&&V.hats.indexOf(k)<0&&T_.NOHAT.indexOf(k)<0).map(k=>['hat',k]),
 ...Object.keys(T_.COSM).filter(k=>!V.cos[k]&&(lo>=4?T_.COSM[k][2]>=10000:T_.COSM[k][2]<10000)).map(k=>['cos',k])];   /* 1536 */
@@ -5163,7 +5433,7 @@ let alive=true;const timers=[],raf={id:0};
 const T=(fn,ms)=>{const i=setInterval(fn,ms);timers.push(i);return i};
 root.innerHTML=`<div class="market-root"><div class="market-hero"><canvas class="market-cv"></canvas><div class="market-hs"></div><div class="market-scan"></div><div class="market-bub"></div></div>
 <div class="market-tick"><div class="market-tick-in"></div></div>
-<nav class="market-tabs"></nav><div class="market-body"></div><div class="market-foot">${RO()?'<b>View only</b> Stock, prices and odds are your real ones. Buying and opening happen on the phone game.':'<b>Prototype</b> Real rules on a practice save.'}</div><div class="market-reveal"></div></div>`;
+<nav class="market-tabs"></nav><div class="market-body"></div><div class="market-foot">${RO()?'<b>Live</b> Your real stock, prices and odds. What you buy and open here is yours.':'<b>Prototype</b> Real rules on a practice save.'}</div><div class="market-reveal"></div></div>`;
 const R0=D.$('.market-root',root),hero=D.$('.market-hero',R0),cv=D.$('.market-cv',R0),hs=D.$('.market-hs',R0),bub=D.$('.market-bub',R0),tabsEl=D.$('.market-tabs',R0),body=D.$('.market-body',R0),rev=D.$('.market-reveal',R0);
 const TABS=[['black','Black market','th_bm'],['crates','Crates','th_crate'],['bazaar','Trader','th_trader'],['trade','Broker','th_broker'],['looks','Looks','th_looks']];
 const HSX={bazaar:.14,trade:.38,crates:.62,black:.86};
@@ -5396,7 +5666,8 @@ renderTick();T(()=>{if(D.era>=4)renderTick()},60000);
 /* =============== results window (the phone's dialogs) =============== */
 function show(col,html,acts){rev.innerHTML=`<div class="market-rev-in" style="--rc:${col}"><div class="market-rays"></div><div class="market-rev-card">${html}<div class="market-res-b">${acts.map((a,i)=>`<button class="dk-btn ${i?'':'gold'}" data-i="${i}">${a[0]}</button>`).join('')}</div></div></div>`;rev.classList.add('on');
 rev.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=acts[+b.dataset.i][1];rev.classList.remove('on');f&&f();paint()};const h=rev.getBoundingClientRect();burst(rev,h.width/2,h.height/2,col,34)}
-const wearHat=k=>{if(DENY('Wearing hats'))return;D.state.hat=k;if(D.state.heroRaw)D.state.heroRaw.hat=k;commit()};
+const MX=window.CAMPX,jcopy=o=>{try{return JSON.parse(JSON.stringify(o))}catch(e){return null}};
+const wearHat=k=>{if(RO()){MX.quiet('hatw',k);return}D.state.hat=k;if(D.state.heroRaw)D.state.heroRaw.hat=k;commit()};
 /* =============== THE TRADER: trader() 1574, market() 3488, buy() 4503 =============== */
 const midnight=()=>{const m=new Date();m.setHours(24,0,0,0);return m-now()};
 hooks.bazaar=()=>{const V=SV(),p=panes.bazaar;
@@ -5405,8 +5676,9 @@ p.innerHTML=`<div class="market-lead"><h2>The trader</h2><span class="dk-dim">�
 if(t.unsure)return`<div class="market-card big" style="--rc:var(--line)"><div class="market-card-art"><span class="dk-px market-bmpx">${D.px('th_trader','#6a726a')}</span></div><b class="market-card-n">Item ${k+1}</b><p>Your guild's buildings can change this roll. Open the phone game to see it.</p></div>`;
 const it=t.it,sold=V.d.buy.includes(k),no=sold||V.scrap<t.cost||V.bagN>=slots(V);
 return`<div class="market-card big ${sold?'out':''}" style="--rc:${rc(it.r)}"><div class="market-card-art">${D.item(it.b,6)}</div><b class="market-card-n" style="color:${rc(it.r)}">${esc(nm(it))}</b>${facts(V,it)}${ws(it)}<button class="dk-btn ${no?'':'gold'} market-go" data-buy="${k}" ${no?'disabled':''}>${sold?'Sold':'Buy, '+fmt(t.cost)+' scrap'}</button>${!sold&&V.bagN>=slots(V)?'<small class="dk-dim">Your stash is full.</small>':''}</div>`}).join('')}</div>`};
-panes.bazaar.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b||b.disabled)return;if(DENY('Buying from the trader'))return;
+panes.bazaar.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b||b.disabled)return;
 const V=SV(),k=+b.dataset.buy,t=trader(V)[k];if(!t||V.d.buy.includes(k)||V.scrap<t.cost||V.bagN>=slots(V))return;
+if(RO()){flt(b,'−'+fmt(t.cost),'#d9492f');MX.act('buy',k);return}
 pay('scrap',t.cost);V.d.buy.push(k);t.it.i=uid();D.state.inv.push(toDesk(t.it));flt(b,'−'+fmt(t.cost),'#d9492f');commit();D.toast(esc(nm(t.it))+' is in your stash.')});
 /* =============== CRATES: CRATE 673, market() 3480, buyc() 4488 =============== */
 const pc=panes.crates;pc.classList.add('market-crt');
@@ -5420,7 +5692,7 @@ pc.innerHTML=`<div class="market-crt-l"><section class="dk-panel market-reel-w">
 <section class="dk-panel market-crt-r2"><h3>Crates</h3><div class="market-tiers" data-tiers></div></section><div class="market-res" data-res></div>`;
 const strip=D.$('[data-strip]',pc),resEl=D.$('[data-res]',pc),tiersEl=D.$('[data-tiers]',pc),oddsEl=D.$('[data-odds]',pc),reelEl=D.$('.market-reel',pc),openB=D.$('[data-copen]',pc),fastB=D.$('[data-fast]',pc);
 fastB.checked=RO()?!!obj(window.LIVE.save).fast:!!proto().fast;   /* S.fast: 4646 */
-fastB.onchange=()=>{if(DENY('Changing the case animation')){fastB.checked=!fastB.checked;return}proto().fast=fastB.checked};
+fastB.onchange=()=>{if(RO()){if(!!obj(MX.S()).fast!==fastB.checked)MX.quiet('fast');return}proto().fast=fastB.checked};
 const tileOf=(c,b,r)=>`<div class="market-tile" style="--rc:${rc(r)}"><span>${c.rod?`<span class="dk-px market-rodpx">${D.px('fish',rc(r))}</span>`:D.item(b,4)}</span><i>${esc(c.rod?T_.RODB[b][0]:T_.IT[b][0])}</i></div>`;
 const RODS=Object.keys(T_.RODB).filter(k=>k!=='grand'&&k!=='aerial');
 const filler=c=>tileOf(c,pickA(c.rod?RODS:c.prot?kitIds(c.prot):LOOT),crRoll(c.o));
@@ -5433,12 +5705,19 @@ openB.textContent=need?'Needs the fishing dock':label(V,cr.k);openB.disabled=!ca
 D.$('[data-cinfo]',pc).innerHTML=`${money(c.p,'scrap')} · you have ${money(V.scrap,'scrap')}`;
 if(!cr.spin&&cr.shown!==cr.k&&!resEl.classList.contains('on'))fillStrip()};
 tiersEl.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||cr.spin)return;cr.k=b.dataset.k;hooks.crates()});
-function openCrate(){if(cr.spin||tab!=='crates'||resEl.classList.contains('on'))return;const V=SV(),c=T_.CRATE[cr.k];if(!crCan(V,cr.k))return;if(DENY('Opening crates'))return;
-pay('scrap',c.p);if(c.lim==='day')V.d.cr=1;
-const q=crRoll(c.o);let it=null,rod=null,full=false;
+function openCrate(){if(cr.spin||tab!=='crates'||resEl.classList.contains('on'))return;const V=SV(),c=T_.CRATE[cr.k];if(!crCan(V,cr.k))return;
+let it=null,rod=null,full=false,said='';
+if(RO()){const S0=obj(MX.S()),bag0=new Set(arr(S0.bag).map(x=>x&&x.i)),rods0=new Set(arr(S0.rods).map(x=>x&&x.i)),m0=num(S0.scrap);
+const html=MX.shown(()=>MX.quiet('buyc',cr.k)),S1=obj(MX.S());if(!html&&num(S1.scrap)===m0)return;
+if(c.rod){const d=jcopy(arr(S1.rods).find(x=>x&&!rods0.has(x.i)));if(d&&own(T_.RODB,d.b))rod={d:{i:d.i,b:d.b,r:ni(d.r,0,5),t:arr(d.t).filter(k=>own(T_.RTRAIT,k))},auto:S1.rodOn===d.i,note:''}}
+else{const g=arr(S1.bag).find(x=>x&&!bag0.has(x.i));it=g?cleanIt(jcopy(g)):null;if(it&&g.i)it.i=g.i;full=!it}
+if(!it&&!rod)said=MX.plain(html)}
+else{pay('scrap',c.p);if(c.lim==='day')V.d.cr=1;
+const q=crRoll(c.o);
 if(c.rod)rod=rodGive(rodRoll(q));
-else{it=c.prot?mk(pick(Math.random,kitIds(c.prot)),q,V.lv):crLoot(V,q);full=V.bagN>=slots(V);if(full)D.state.scrap+=scrapVal(V,it);else toBag(it)}
+else{it=c.prot?mk(pick(Math.random,kitIds(c.prot)),q,V.lv):crLoot(V,q);full=V.bagN>=slots(V);if(full)D.state.scrap+=scrapVal(V,it);else toBag(it)}}
 cr.spin=true;commit();
+if(!it&&!rod){cr.spin=false;cr.shown='';resEl.style.setProperty('--rc','#8a7658');resEl.innerHTML=`<div class="market-res-card"><div class="market-rev-n">${esc(c.n)}</div><p>${esc(said||'It is yours.')}</p><div class="market-res-b"><button class="dk-btn gold" data-keep>Take it</button></div></div>`;resEl.classList.add('on');resEl._it=null;hooks.crates();return}
 const WIN=56;let h='';for(let i=0;i<70;i++)h+=i===WIN?tileOf(c,rod?rod.d.b:it.b,rod?rod.d.r:it.r):filler(c);strip.innerHTML=h;
 const vw=reelEl.clientWidth,end=-(WIN*TW+TW/2+(Math.random()-.5)*TW*.6)+vw/2,start=-TW*3,ms=fastB.checked?1:2600,t0=performance.now();
 const step=n=>{if(!alive)return;const p=Math.max(0,Math.min(1,(n-t0)/ms));strip.style.transform=`translateX(${start+(end-start)*(1-Math.pow(1-p,5))}px)`;if(p<1)requestAnimationFrame(step);else land(it,rod,full)};requestAnimationFrame(step)}
@@ -5450,13 +5729,18 @@ if(!full)acts+=`${up?'<button class="dk-btn" data-wear>Wear it</button>':''}<but
 resEl.innerHTML=`<div class="market-res-card r-${D.RAR[q]}">${b}<div class="market-res-b">${acts}</div></div>`;resEl.classList.add('on');resEl._it=it;const r=resEl.getBoundingClientRect();burst(resEl,r.width/2,r.height/2,rc(q),q>=5?64:q>=3?44:26);hooks.crates()}
 resEl.addEventListener('click',e=>{const t=e.target,it=resEl._it,s=D.state,shut=()=>{resEl.classList.remove('on');hooks.crates()};
 if(t.closest('[data-keep]'))return shut();const g=t.closest('[data-goto]');if(g){resEl.classList.remove('on');return D.go(g.dataset.goto)}
-if(t.closest('[data-scrap]')){if(DENY('Scrapping'))return;const V=SV(),i=s.inv.findIndex(x=>x.uid===it.i),v=scrapVal(V,it);if(i>=0){s.inv.splice(i,1);s.scrap+=v;V.d.scr=(V.d.scr|0)+1;commit();D.toast('Scrapped for '+fmt(v)+'.')}return shut()}   /* 4484 */
-if(t.closest('[data-wear]')){if(DENY('Wearing gear'))return;const i=s.inv.findIndex(x=>x.uid===it.i),k=slotOf(it),E=s.equip;if(i>=0){const o=s.inv.splice(i,1)[0];if(k==='w'&&isTwo(it)&&E.o){s.inv.push(E.o);E.o=null}if(k==='o'&&isTwo(fromDesk(E.w))){s.inv.push(E.w);E.w=null}if(E[k])s.inv.push(E[k]);E[k]=o;commit();D.toast(esc(nm(it))+' is on. Whatever you were wearing went to the stash.')}return shut()}});   /* wear: 4019 */
+if(t.closest('[data-scrap]')){if(RO()){if(it&&it.i)MX.act('cscrap',it.i);return shut()}const V=SV(),i=s.inv.findIndex(x=>x.uid===it.i),v=scrapVal(V,it);if(i>=0){s.inv.splice(i,1);s.scrap+=v;V.d.scr=(V.d.scr|0)+1;commit();D.toast('Scrapped for '+fmt(v)+'.')}return shut()}   /* 4484 */
+if(t.closest('[data-wear]')){if(RO()){if(it&&it.i&&MX.act('cwear',it.i))D.toast(esc(nm(it))+' is on. Whatever you were wearing went to the stash.');return shut()}const i=s.inv.findIndex(x=>x.uid===it.i),k=slotOf(it),E=s.equip;if(i>=0){const o=s.inv.splice(i,1)[0];if(k==='w'&&isTwo(it)&&E.o){s.inv.push(E.o);E.o=null}if(k==='o'&&isTwo(fromDesk(E.w))){s.inv.push(E.w);E.w=null}if(E[k])s.inv.push(E[k]);E[k]=o;commit();D.toast(esc(nm(it))+' is on. Whatever you were wearing went to the stash.')}return shut()}});   /* wear: 4019 */
 openB.onclick=openCrate;
 /* =============== THE BROKER: market() 3489, cosPool 1536 =============== */
 hooks.trade=()=>{const V=SV();panes.trade.innerHTML=`<div class="market-lead"><h2>The Broker</h2><span class="dk-dim">He only takes <u data-tip="${esc(T_.TIP.ash)}">$ASH</u>, and he only sells things to look at. <u data-tip="${esc(T_.TIP.crdup)}">Never a duplicate</u> while there is still something you have not got. Hats live in the gear tab.</span></div><div class="market-two">${COS.map(k=>{const c=T_.CRATE[k],n=cosPool(V,c.lo,c.hi).length,can=crCan(V,k),out=!crLeft(V,k);
 return`<div class="market-card big ${out?'out':''}" style="--rc:${T_.CRC[k]}"><div class="market-card-art">${crImg(k,6)}</div><b class="market-card-n">${esc(c.n)}</b><p>${esc(c.d)}</p><div class="market-facts"><span>${money(c.p,'ash')}</span><span data-tip="${esc(T_.TIP.crdup)}"><b>${n}</b> you have not got</span>${out?'<span class="dk-red">Taken already</span>':''}</div><button class="dk-btn ${can?'gold':''} market-go" data-cos="${k}" ${can?'':'disabled'}>${label(V,k)}</button></div>`}).join('')}</div>`};
-panes.trade.addEventListener('click',e=>{const b=e.target.closest('[data-cos]');if(!b||b.disabled)return;if(DENY('Opening crates'))return;const V=SV(),k=b.dataset.cos,c=T_.CRATE[k];if(!crCan(V,k))return;
+panes.trade.addEventListener('click',e=>{const b=e.target.closest('[data-cos]');if(!b||b.disabled)return;const V=SV(),k=b.dataset.cos,c=T_.CRATE[k];if(!crCan(V,k))return;
+if(RO()){const S0=obj(MX.S()),h0=new Set(arr(S0.hats)),c0=Object.assign({},obj(S0.cos)),a0=num(S0.ash),html=MX.shown(()=>MX.quiet('buyc',k)),S1=obj(MX.S());if(!html&&num(S1.ash)===a0)return;
+const hat=arr(S1.hats).find(x=>!h0.has(x)),cs=Object.keys(obj(S1.cos)).find(x=>!c0[x]);
+if(hat&&own(T_.HAT,hat)){const H=T_.HAT[hat];show(rc(H[1]),`<div class="market-rev-tag">${RAR[H[1]][0]}</div><div class="market-rev-art">${hatImg(hat,8)}</div><div class="market-rev-n">${esc(H[0])}</div><p>Yours. Wear it from the gear tab whenever you like.</p>`,[['Put it on',()=>wearHat(hat)],['Later']])}
+else if(cs&&own(T_.COSM,cs)){const C=T_.COSM[cs];show('#f0b43c',`<div class="market-rev-n">${esc(C[0])}</div><p>${esc(C[1])} It is up at the camp now.</p>`,[['Have a look']])}
+else show('#f0b43c',`<div class="market-rev-n">${esc(c.n)}</div><p>${esc(MX.plain(html)||'It is yours.')}</p>`,[['Nice']]);return}
 const g=pick(Math.random,cosPool(V,c.lo,c.hi)),s=D.state;pay('ash',c.p);if(c.lim==='week')proto().wk=week();
 if(g[0]==='hat'){const H=T_.HAT[g[1]];s.hats.push(g[1]);if(!s.hat)s.hat=g[1];commit();show(rc(H[1]),`<div class="market-rev-tag">${RAR[H[1]][0]}</div><div class="market-rev-art">${hatImg(g[1],8)}</div><div class="market-rev-n">${esc(H[0])}</div><p>Yours. Wear it from the gear tab whenever you like.</p>`,[['Put it on',()=>wearHat(g[1])],['Later']])}
 else{const C=T_.COSM[g[1]];s.cosmetics.push(g[1]);commit();show('#f0b43c',`<div class="market-rev-n">${esc(C[0])}</div><p>${esc(C[1])} It is up at the camp now.</p>`,[['Have a look']])}});
@@ -5466,8 +5750,9 @@ hooks.black=()=>{const V=SV(),t=now(),B=bmDay(t),p=panes.black;bmWas=B.open;p.cl
 if(!B.open){const N=bmDay(t+864e5);p.innerHTML=`<div class="market-shut"><div class="market-shut-door"></div><div class="market-shut-c"><div class="market-bm-t">The black market</div><b>${t<B.s?`Opens today at ${bmHour(B.s)}, in <span data-left>${dur(B.s-t)}</span>.`:`Shut for today. Tomorrow it opens at ${bmHour(N.s)}.`}</b><p>One hour a day. Same hour for everyone, a different hour every day. Rare eggs, exotic chests, smuggled rods, a hat you cannot get anywhere else. Expensive.</p></div></div>`;return}
 const L=bmStock(V,t);p.innerHTML=`<div class="market-bm-head"><div><div class="market-bm-t">The black market</div><div class="dk-dim">“You did not see me.” One of each, and only until the hour is up.</div></div><div class="market-bm-clock"><span class="dk-dim">Closes in</span><b data-left>${dur(B.e-t)}</b></div></div>
 <div class="market-bm-row" style="--n:${L.length}">${L.map(it=>{const K=T_.BMKIND[it.k],sold=V.d.bm.includes(it.i),poor=V.scrap<it.cost;return`<div class="market-card big ${sold?'out':''}" style="--rc:${K.c}"><div class="market-card-art">${it.hat?hatImg(it.hat,6):`<span class="dk-px market-bmpx">${D.px(K.k,K.c)}</span>`}</div><b class="market-card-n">${esc(it.n)}</b><p>${esc(it.d)}</p><div class="market-facts"><span>${money(it.cost,'scrap')}</span>${it.hat?'<span data-tip="You cannot find this hat anywhere else in the game.">Only sold here</span>':''}</div><button class="dk-btn ${sold||poor?'':'red'} market-go" data-bm="${it.i}" ${sold||poor?'disabled':''}>${sold?'Sold to you':poor?'Not enough':'Buy'}</button></div>`}).join('')}</div>`};
-panes.black.addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b||b.disabled)return;if(DENY('The black market'))return;if(!bmDay().open)return D.toast('The black market is shut.');
-const V=SV(),s=D.state,it=bmStock(V).find(x=>x.i===+b.dataset.bm);if(!it||V.d.bm.includes(it.i)||V.scrap<it.cost)return;const rr=Math.random(),R=(r,t)=>`<b style="color:${rc(r)}">${t}</b>`;let txt='';
+panes.black.addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b||b.disabled)return;if(!bmDay().open)return D.toast('The black market is shut.');
+const V=SV(),s=D.state,it=bmStock(V).find(x=>x.i===+b.dataset.bm);if(!it||V.d.bm.includes(it.i)||V.scrap<it.cost)return;
+if(RO()){const html=MX.shown(()=>MX.quiet('bmbuy',it.i));if(html)show(T_.BMKIND[it.k].c,`<div class="market-rev-n">${esc(it.n)}</div><p>${esc(MX.plain(html))}</p>`,[['Nice']]);return}const rr=Math.random(),R=(r,t)=>`<b style="color:${rc(r)}">${t}</b>`;let txt='';
 const stash=g=>{if(s.inv.length<slots(V)){toBag(g);return 0}const v=scrapVal(V,g);s.scrap+=v;return v};
 if(it.k==='egg'){const P=mkPet(rr<.05?5:rr<.3?4:3),lead=!s.pets.some(x=>x.lead);s.pets.push({id:P.i,k:P.k,kind:T_.PET[P.k][0].replace(/^./,c=>c.toUpperCase()),name:T_.PNAME[P.n],rar:P.r,rarName:RAR[P.r][0],coat:P.c,xp:0,with:lead,lead});txt=`It hatched: <b>${T_.PNAME[P.n]}</b>, a ${R(P.r,RAR[P.r][0])} ${T_.PET[P.k][0]}.`}
 else if(it.k==='chest'){const g=crLoot(V,rr<.2?5:4),v=stash(g);txt=v?`Inside: ${RAR[g.r][0]} ${esc(nm(g))}. Your stash was full, so it went for ${fmt(v)} scrap.`:`Inside: ${R(g.r,RAR[g.r][0]+' '+esc(nm(g)))}.`}
@@ -5478,7 +5763,7 @@ pay('scrap',it.cost);V.d.bm.push(it.i);commit();show(T_.BMKIND[it.k].c,`<div cla
 /* =============== SHELTER LOOKS: LOOKS 805, lkSection 813, lkbuy 4632 =============== */
 hooks.looks=()=>{const V=SV();panes.looks.innerHTML=`<div class="market-lead"><h2>Shelter looks</h2><span class="dk-dim">Scrap only. Looks only. Each one goes up in steps, and the top step is a lot of scrap for something that does nothing at all.</span></div><div class="market-looks">${Object.keys(T_.LOOKS).map(k=>{const L=T_.LOOKS[k],n=L[1].length,t=lkT(V,k),nx=L[1][t],top=t>=n,can=!top&&V.scrap>=nx[2];
 return`<div class="market-card big" style="--rc:${t?'#8b9c78':'var(--line)'}"><div class="market-steps">${L[1].map((x,i)=>`<i class="${i<t?'on':''}"></i>`).join('')}<span>step <b>${t}</b> of ${n}</span></div><b class="market-card-n">${esc(L[0])}${t?' — '+esc(L[1][t-1][0]):''}</b><p>${esc(top?L[1][t-1][1]:nx[1])}</p>${top?'<div class="market-verdict up">All the way up</div>':`<div class="market-facts"><span>next: <b>${esc(nx[0])}</b></span></div><button class="dk-btn ${can?'gold':''} market-go" data-lk="${k}" ${can?'':'disabled'}>${fmt(nx[2])} scrap</button>`}</div>`}).join('')}</div>`};
-panes.looks.addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b||b.disabled)return;if(DENY('Shelter looks'))return;const V=SV(),k=b.dataset.lk,t=lkT(V,k),nx=T_.LOOKS[k][1][t];if(!nx||V.scrap<nx[2])return;pay('scrap',nx[2]);D.state.camp.looks[k]=t+1;flt(b,'−'+fmt(nx[2]),'#d9492f');commit();D.toast(esc(nx[0])+' is up at camp.')});
+panes.looks.addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b||b.disabled)return;const V=SV(),k=b.dataset.lk,t=lkT(V,k),nx=T_.LOOKS[k][1][t];if(!nx||V.scrap<nx[2])return;if(RO()){flt(b,'−'+fmt(nx[2]),'#d9492f');MX.act('lkbuy',k);return}pay('scrap',nx[2]);D.state.camp.looks[k]=t+1;flt(b,'−'+fmt(nx[2]),'#d9492f');commit();D.toast(esc(nx[0])+' is up at camp.')});
 /* clocks */
 let dayWas=day();
 T(()=>{if(document.hidden)return;if(tab==='black'){const t=now(),B=bmDay(t);if(B.open!==bmWas)return hooks.black();const l=D.$('[data-left]',panes.black);if(l)l.textContent=dur((B.open?B.e:B.s)-t)}
@@ -5504,7 +5789,7 @@ root.innerHTML=`<div class="market-root market-cxroot"><div class="market-cxg"><
 <div class="market-cx-side"><section class="dk-panel"><h3>Trade</h3><div class="market-cx-t"><div class="market-mode"><button data-side="buy">Buy $ASH</button><button data-side="sell">Sell $ASH</button></div><label class="market-lab" for="market-cxq">How much $ASH</label><div class="market-cx-q"><input id="market-cxq" class="market-in" inputmode="numeric" maxlength="12" placeholder="0" autocomplete="off"><button class="dk-btn" data-pct=".25">25%</button><button class="dk-btn" data-pct=".5">50%</button><button class="dk-btn" data-pct="1">Max</button></div><div data-tr></div></div></section>
 <section class="dk-panel"><h3>Your $ASH</h3><div class="market-cx-s" data-s></div></section><section class="dk-panel market-cx-hist"><h3>Your trades</h3><div data-hist></div></section></div></div>
 <div class="market-foot">Every survivor sees the same price. It moves on its own, every minute, and nobody can push it. Trades cost 2%. $ASH only exists inside Ashwake: it is not a real coin and cannot be cashed out.</div></div>`;
-const px=D.$('.market-cxroot',root),X=s=>D.$(s,px),qIn=X('#market-cxq');XC.q='';XC.scrub=null;
+const px=D.$('.market-cxroot',root),X=s=>D.$(s,px),qIn=X('#market-cxq');XC.q='';XC.scrub=null;if(RO())try{window.CAMPX.page('crypto')}catch(e){}
 const cxWhen=t=>{const d=new Date(t),r=XC.rng;return r==='1H'||r==='1D'?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):r==='1W'?d.toLocaleDateString([],{weekday:'short'})+' '+d.toLocaleTimeString([],{hour:'numeric'}):d.toLocaleDateString([],{month:'short',day:'numeric'})};
 function cxPrice(){const s=cxSeries(XC.rng),v=s.map(x=>x[1]),n=v.length,sc=XC.scrub,si=sc!=null?Math.round(sc*(n-1)):n-1,p=v[si],o=v[0],d=p-o,c=d/o*100,up=d>=0;
 X('[data-h]').innerHTML=`<b>${fmt(p)} <small>scrap</small></b><span class="${up?'dk-green':'dk-red'}">${up?'+':'−'}${fmt(Math.abs(d))} (${up?'+':'−'}${Math.abs(c).toFixed(2)}%) <i>${sc!=null?cxWhen(s[si][0]):{'1H':'Past hour','1D':'Today','1W':'Past week','1M':'Past month','1Y':'Past year'}[XC.rng]}</i></span>`;
@@ -5526,7 +5811,8 @@ px.addEventListener('click',e=>{const t=e.target,r=t.closest('[data-r]'),s=t.clo
 if(r){XC.rng=r.dataset.r;XC.scrub=null;return cxPrice()}
 if(s){XC.side=s.dataset.side;XC.q=qIn.value='';return cxTrade()}
 if(f){XC.q=qIn.value=String(Math.floor(cxMx(SV(),cxP(cxT()))*+f.dataset.pct));return cxTrade()}
-const g=t.closest('[data-go]');if(!g||g.disabled)return;if(DENY('Trading $ASH'))return;
+const g=t.closest('[data-go]');if(!g||g.disabled)return;
+if(RO()){const n=ni(XC.q,0,1e12),X2=window.CAMPX;if(!n)return;if(!X2.page('crypto'))return D.toast('The market is not open yet. Try again in a moment.');X2.act('cxside',XC.side);if(!X2.setVal('#cxq',n))return D.toast('The market is not open yet. Try again in a moment.');X2.act('cxgo');X2.dlgClose();XC.q=qIn.value='';return cxTrade()}
 const V=SV(),p=cxP(cxNow()),n=ni(XC.q,0,1e12),c=proto().cx,a=V.ash;if(!n||n>cxMx(V,p))return;if(c.d!==cxDay()){c.d=cxDay();c.b=0}   /* cxgo: 4737 */
 if(XC.side==='buy'){const cost=n*cxBuyP(p);pay('scrap',cost);pay('ash',-n);c.b+=n;c.cost+=cost;c.h.unshift({s:0,n,p:cxBuyP(p),t:cxNow()});D.toast('Bought '+fmt(n)+' $ASH for '+fmt(cost)+' scrap.')}
 else{const got=n*cxSellP(p);c.cost=a?c.cost*(a-n)/a:0;pay('ash',n);pay('scrap',-got);c.h.unshift({s:1,n,p:cxSellP(p),t:cxNow()});D.toast('Sold '+fmt(n)+' $ASH for '+fmt(got)+' scrap.')}
@@ -5543,6 +5829,9 @@ the phone's index.html (line numbers in comments). The scene art and the five er
 'use strict';
 const D=window.DESK,el=D.el;
 const RO=()=>!!(window.LIVE&&window.LIVE.ro);
+const ENG=()=>!!(window.LIVE&&LIVE.engine&&typeof LIVE.act==='function');
+const eng=(a,...x)=>{try{if(LIVE.has&&!LIVE.has(a))return false;return LIVE.act(a,...x)!==false}catch(e){return false}};
+const engShut=()=>{try{const f=document.querySelector('#eng-wrap iframe')||document.querySelector('iframe'),g=f&&f.contentDocument&&f.contentDocument.getElementById('dlg');if(g&&g.open)g.close()}catch(e){}};  /* this screen shows its own result, so the engine's sheet is put away */
 const DENY=n=>{if(RO()){window.LIVE.deny(n);return true}return false};
 const esc=s=>String(s==null?'':s).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=n=>D.fmt(Number.isFinite(n)?n:0);
@@ -5827,23 +6116,31 @@ const commit=()=>{D.emit('state');redraw()};
 function select(i){selId=i;const q=rt.get(i);if(q)q.hop=1;redraw()}
 /* ---- the phone's actions ---- */
 const ACT={
-pet(k){if(DENY('Changing who follows you'))return;const P=petOf(B,k);if(!P||!B.pets.includes(P))return;const nm=esc(petName(P));  /* 4612 */
+pet(k){if(ENG()){const P=petOf(B,k);if(!P||!B.pets.includes(P))return;if(!isWith(B,k)&&places(B)>1&&withMe(B).length>=places(B)){D.toast('All '+places(B)+' places are taken. Leave one at camp first.');return}eng('pet',k);redraw();return}
+if(DENY('Changing who follows you'))return;const P=petOf(B,k);if(!P||!B.pets.includes(P))return;const nm=esc(petName(P));  /* 4612 */
 B.pf=B.pf.filter(i=>i!==B.pet&&B.pets.some(p=>p.i===i));
 if(isWith(B,k)){if(B.pet===k)B.pet=B.pf.shift()||'';else B.pf=B.pf.filter(i=>i!==k);commit();D.toast(nm+' stays at camp.');return}
 const cap=places(B);if(withMe(B).length>=cap){if(cap>1){D.toast('All '+cap+' places are taken. Leave one at camp first.');return}B.pet=k}else if(!B.pet)B.pet=k;else B.pf.push(k);
 commit();D.toast(nm+' is coming along.')},
-prel(k){if(DENY('Letting a pet go'))return;const P=petOf(B,k);if(!P||isWith(B,k))return;B.pets=B.pets.filter(x=>x.i!==k);D.state.scrap+=letGo(P);commit();D.toast(esc(petName(P))+' wandered off. +'+fmt(letGo(P))+' scrap.')},  /* 4618 */
+prel(k){if(ENG()){const P=petOf(B,k);if(!P||isWith(B,k))return;eng('prel',k);redraw();return}
+if(DENY('Letting a pet go'))return;const P=petOf(B,k);if(!P||isWith(B,k))return;B.pets=B.pets.filter(x=>x.i!==k);D.state.scrap+=letGo(P);commit();D.toast(esc(petName(P))+' wandered off. +'+fmt(letGo(P))+' scrap.')},  /* 4618 */
 penpick(k){const n=penPick.indexOf(k);if(n>=0)penPick.splice(n,1);else if(penPick.length<2)penPick.push(k);redraw()},  /* 4344: only a choice, nothing is saved */
 penclr(){penPick=[];redraw()},
 penask(){const A=petOf(B,penPick[0]),Z=petOf(B,penPick[1]);if(!A||!Z||B.pen)return;const R=breed(A,Z);if(R.err)return;   /* 4346 */
 dialog(root,`<h3>Into the pen?</h3><div class="camp-slots">${icon(A,102)}<b>+</b>${icon(Z,102)}</div><p><b>${esc(petName(A))}</b> and <b>${esc(petName(Z))}</b> go in, and <b class="dk-red">neither of them comes back out</b>. Their levels go with them.</p><p class="dk-dim">What comes out: ${R.what}</p><p class="dk-dim">Takes ${dur(penMs(B.penLv))}.</p><div class="camp-macts">${btn('pengo','Put them in','gold')}${btn('close','Not yet')}</div>`)},
-pengo(){closeDlg();if(DENY('Breeding'))return;const A=petOf(B,penPick[0]),Z=petOf(B,penPick[1]);if(!A||!Z||B.pen||!B.penLv)return;const R=breed(A,Z,Math.random);if(R.err)return;  /* 4351 */
+pengo(){closeDlg();if(ENG()){const A=petOf(B,penPick[0]),Z=petOf(B,penPick[1]);if(!A||!Z||B.pen||!B.penLv)return;
+eng('penclr');eng('penpick',A.i);eng('penpick',Z.i);eng('pengo');eng('penclr');penPick=[];redraw();return}   /* the engine keeps its own two picks */
+if(DENY('Breeding'))return;const A=petOf(B,penPick[0]),Z=petOf(B,penPick[1]);if(!A||!Z||B.pen||!B.penLv)return;const R=breed(A,Z,Math.random);if(R.err)return;  /* 4351 */
 B.pets=B.pets.filter(p=>p!==A&&p!==Z);B.pf=B.pf.filter(i=>i!==A.i&&i!==Z.i);if(B.pet===A.i||B.pet===Z.i)B.pet=B.pf.shift()||'';
 B.pen={a:A,b:Z,o:R.P,s:Date.now(),end:Date.now()+penMs(B.penLv)};penPick=[];commit();D.toast(esc(petName(A))+' and '+esc(petName(Z))+' are in the pen.')},
-penget(){if(DENY('Opening the pen'))return;const Pn=B.pen;if(!Pn||Date.now()<Pn.end)return;const P=Pn.o;B.pets.push(P);B.pen=null;B.bred++;selId=P.i;commit();sparks(pensR[2].x+pensR[2].w/2,pensR[2].y+pensR[2].h/2,40);  /* 4355 */
+penget(){if(ENG()){const Pn=B.pen;if(!Pn||Date.now()<Pn.end)return;const had=new Set(B.pets.map(p=>p.i));eng('penget');engShut();redraw();const P=B.pets.find(p=>!had.has(p.i));if(!P)return;selId=P.i;redraw();sparks(pensR[2].x+pensR[2].w/2,pensR[2].y+pensR[2].h/2,40);
+dialog(root,`<div class="camp-born">${icon(P,204)}<h3>${esc(petName(P))} the ${petKind(P)}</h3><p class="dk-dim">${esc(coatOf(P)[0])} · <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b>${P.r>Math.max(Pn.a.r,Pn.b.r)?' <b class="dk-green">— a step up</b>':''}</p><p>${petLine(P)}</p><p class="dk-dim">${esc(PETS[P.k][1])}</p><div class="camp-macts">${btn('pet:'+P.i,'Take along','gold')}${btn('close','Leave at camp')}</div></div>`);return}
+if(DENY('Opening the pen'))return;const Pn=B.pen;if(!Pn||Date.now()<Pn.end)return;const P=Pn.o;B.pets.push(P);B.pen=null;B.bred++;selId=P.i;commit();sparks(pensR[2].x+pensR[2].w/2,pensR[2].y+pensR[2].h/2,40);  /* 4355 */
 dialog(root,`<div class="camp-born">${icon(P,204)}<h3>${esc(petName(P))} the ${petKind(P)}</h3><p class="dk-dim">${esc(coatOf(P)[0])} · <b style="color:${RAR[P.r][1]}">${RAR[P.r][0]}</b>${P.r>Math.max(Pn.a.r,Pn.b.r)?' <b class="dk-green">— a step up</b>':''}</p><p>${petLine(P)}</p><p class="dk-dim">${esc(PETS[P.k][1])}</p><div class="camp-macts">${btn('pet:'+P.i,'Take along','gold')}${btn('close','Leave at camp')}</div></div>`)},
-shpen(){if(DENY('Building the pet pen'))return;const c=penCost(B.penLv);if(B.penLv>=MAXU||D.state.scrap<c)return;D.state.scrap-=c;B.penLv++;commit();if(B.penLv===1)D.toast('The pen is up. Two animals in, one out.')},  /* sh() 4632 */
-evo(){evoPlay()},evodone(){const ov=$('.camp-evoov');ov.classList.remove('on');ov.innerHTML='';evoBusy=false;if(DENY("Finishing a pet's change"))return;B.evoP=B.evoQ.shift()||null;commit();if(B.evoP)evoPlay()},  /* 4372-4373 */
+shpen(){if(ENG()){const c=penCost(B.penLv),was=B.penLv;if(B.penLv>=MAXU||D.state.scrap<c)return;eng('sh','pen');redraw();if(!was&&B.penLv===1)D.toast('The pen is up. Two animals in, one out.');return}
+if(DENY('Building the pet pen'))return;const c=penCost(B.penLv);if(B.penLv>=MAXU||D.state.scrap<c)return;D.state.scrap-=c;B.penLv++;commit();if(B.penLv===1)D.toast('The pen is up. Two animals in, one out.')},  /* sh() 4632 */
+evo(){evoPlay()},evodone(){const ov=$('.camp-evoov');ov.classList.remove('on');ov.innerHTML='';evoBusy=false;if(ENG()){eng('evodone');engShut();redraw();if(B.evoP)evoPlay();return}
+if(DENY("Finishing a pet's change"))return;B.evoP=B.evoQ.shift()||null;commit();if(B.evoP)evoPlay()},  /* 4372-4373 */
 close(){closeDlg()}};
 function closeDlg(){const o=$('.camp-ov');if(o)o.close()}
 function evoPlay(){const E=B.evoP,P=E&&petOf(B,E.i);if(!P||evoBusy)return;evoBusy=true;selId=P.i;redraw();const ov=$('.camp-evoov');  /* 3335 */
@@ -5865,6 +6162,7 @@ if(B.penLv&&!B.pen&&!isHy(P))m.push({label:penPick.includes(P.i)?'Take out of th
 const onKey=e=>{if(e.key==='Escape')closeDlg()};document.addEventListener('keydown',onKey);
 const tick=setInterval(()=>{if(document.hidden||!B.pen)return;const done=Date.now()>=B.pen.end;if(done!==penWas){drawPen();return}if(!done){const t=$('.camp-left-t'),b=$('.camp-penbar');if(t)t.textContent=hms(B.pen.end-Date.now());if(b)b.style.width=clamp((Date.now()-B.pen.s)/(B.pen.end-B.pen.s)*100,0,100)+'%'}},1000);
 const ro=new ResizeObserver(layout);ro.observe(wrap);
+D.on('state',()=>{if(pAlive&&!evoBusy&&!$('.camp-ov[open]'))redraw()});   /* a pet off a mission, a pen that finished, scrap spent elsewhere */
 redraw();layout();raf=requestAnimationFrame(loop);
 stop=()=>{pAlive=false;cancelAnimationFrame(raf);clearInterval(tick);ro.disconnect();document.removeEventListener('keydown',onKey);root.remove()}},
 unmount(){if(stop)stop();stop=null}});
@@ -6036,11 +6334,11 @@ function look(o){closeLook();if(!o)return;const me=meNow()||{pow:0},ov=el('div',
 ov.addEventListener('mousedown',e=>{if(e.target===ov)closeLook()});root.appendChild(ov)}
 const ACT={
 copycode(){const c=$('.rk-code');c.select();(navigator.clipboard?navigator.clipboard.writeText(c.value):Promise.reject()).then(()=>D.toast('Code copied. Send it to a friend.')).catch(()=>D.toast('The code is selected. Copy it with your keyboard.'))},  /* 4581: changes nothing, so it works in the beta */
-addcode(){if(DENY('Adding a survivor'))return;const i=$('.rk-add'),o=readCode(i.value);if(!o)return D.toast('That code did not read right. Ask them to send it again.');const B=protoBox();B.crew=B.crew.filter(x=>x.id!==o.id);B.crew.push(o);if(B.crew.length>12)B.crew.shift();i.value='';render();D.toast(esc(o.name)+' added. Bring them as backup, or take the crew out.')},  /* 4583, 1655 */
-crewdel(id){if(DENY('Removing a survivor'))return;const B=protoBox();B.crew=B.crew.filter(x=>x.id!==id);render()},  /* 4586 */
+addcode(){if(window.SOCE&&SOCE.on()){const i=$('.rk-add'),v=String(i.value||'').trim();if(!v)return D.toast('Paste a code first.');i.value='';return SOCE.field('addcode',v,'addcode')}if(DENY('Adding a survivor'))return;const i=$('.rk-add'),o=readCode(i.value);if(!o)return D.toast('That code did not read right. Ask them to send it again.');const B=protoBox();B.crew=B.crew.filter(x=>x.id!==o.id);B.crew.push(o);if(B.crew.length>12)B.crew.shift();i.value='';render();D.toast(esc(o.name)+' added. Bring them as backup, or take the crew out.')},  /* 4583, 1655 */
+crewdel(id){if(window.SOCE&&SOCE.on())return SOCE.act('crewdel',id);if(DENY('Removing a survivor'))return;const B=protoBox();B.crew=B.crew.filter(x=>x.id!==id);render()},  /* 4586 */
 see(id){look(find(id))},rand(){const o=others();if(!o.length)return D.toast('Nobody else out there yet.');look(o[Math.floor(Math.random()*o.length)])},  /* 4642 */
-fr(id){if(DENY('Changing your friends'))return;const B=protoBox(),was=B.fr.includes(id);B.fr=was?B.fr.filter(f=>f!==id):[...B.fr,id];closeLook();render();D.toast(was?'Friend removed.':'Friend added. Bring them as backup on missions.')},  /* 4641 */
-pinv(){DENY('Party invites')},close:closeLook};  /* 4516 */
+fr(id){if(window.SOCE&&SOCE.on()){closeLook();return SOCE.act('fr',id)}if(DENY('Changing your friends'))return;const B=protoBox(),was=B.fr.includes(id);B.fr=was?B.fr.filter(f=>f!==id):[...B.fr,id];closeLook();render();D.toast(was?'Friend removed.':'Friend added. Bring them as backup on missions.')},  /* 4641 */
+pinv(id){if(window.SOCE&&SOCE.on())return SOCE.act('pinv',id);DENY('Party invites')},close:closeLook};  /* 4516 */
 async function load(force){
 if(!live||busy)return;busy=true;render();
 let r=null;try{r=typeof window.LIVE.profiles==='function'?await window.LIVE.profiles(force):null}catch(e){}
@@ -6061,7 +6359,9 @@ if(ref)ref.addEventListener('click',()=>load(true));
 $('.rk-retry').addEventListener('click',()=>load(true));
 const onKey=e=>{if(e.key!=='Escape')return;if($('.rk-ov'))closeLook();else close()};document.addEventListener('keydown',onKey);
 stop=()=>{alive=false;document.removeEventListener('keydown',onKey);root.remove()};
-render();load(false)}
+render();load(false);
+/* friends, crew and party state are the engine's: redraw when they move */
+if(window.SOCE){const un=SOCE.watch(()=>{if(!alive||(document.activeElement&&document.activeElement.classList.contains('rk-add')))return;const top=scr.scrollTop;render();scr.scrollTop=top}),st0=stop;stop=()=>{un();st0()}}}
 const def={title:'Ranks',icon:'th_ranks',mount,unmount(){if(stop)stop();stop=null}};
 D.view('survivors',def);D.view('ranks',def);
 })();
@@ -6259,7 +6559,7 @@ why:k=>{const l=du(k);if(l>=DU[k][2])return'max';if(dockLv()<FX.auto.need(k))ret
 bank:()=>12+6*du('fleet'),
 bestRod(){const R=FX.S().rods;return R.length?R.reduce((a,b)=>b.r>a.r||(b.r===a.r&&b.t.length>a.t.length)?b:a):{b:'aerial',r:0,t:[]}},
 nextCatch:()=>{const f=FX.S();return f.ft==null?36e5:clamp(f.ft+36e5-now(),0,36e5)},
-buy(k){if(!own(DU,k)||DENY('Building dock helpers'))return;const w=FX.auto.why(k);if(w==='max')return toast('That is as far as it goes.');if(w==='lv')return toast(`Build the dock up to level ${FX.auto.need(k)} first.`);
+buy(k){if(!own(DU,k))return;if(FX.practice()){window.CAMPX.act('auto',k);return changed()}const w=FX.auto.why(k);if(w==='max')return toast('That is as far as it goes.');if(w==='lv')return toast(`Build the dock up to level ${FX.auto.need(k)} first.`);
 if(w==='fisher')return toast('Hire the fisherman first.');if(w==='scrap')return toast('Not enough scrap.');
 const f=FX.S(),c=FX.auto.cost(k);st().scrap-=c;f.au[k]=du(k)+1;if(k==='fisher')f.ft=now();toast(k==='wh'?`The catch box holds ${fboxCap()} now.`:DU_TOAST[k]);D.emit('state');changed()},
 /* the fisherman's banked catches; prototype only, the beta never writes */
@@ -6385,15 +6685,15 @@ const ids=D.itemIds().filter(k=>l.t!==5||LEG_IDS.includes(k)),id=pick(ids.length
 return {txt:RAR[l.t][0]+' '+D.itemName(id)+' off the bottom',c:RAR[l.t][1]}}
 /* ------------------------------------------------------------------ ACTIONS (index.html:4312-4318, 4635) */
 FX.act={
-sell(quiet){const r=FX.res;if(!r||r.kind!=='fish'||r.done)return;if(DENY('Selling a catch')){r.done='practice';changed();return}r.done='sold';addScrap(r.pay);changed();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.sp.n.toLowerCase()+'.')},
-keep(quiet){const r=FX.res;if(!r||r.kind!=='fish'||r.done)return;if(DENY('Keeping a catch')){r.done='practice';changed();return}const f=FX.S();r.done='kept';
+sell(quiet){const r=FX.res;if(!r||r.kind!=='fish'||r.done)return;if(FX.practice()){r.done='practice';changed();return}r.done='sold';addScrap(r.pay);changed();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.sp.n.toLowerCase()+'.')},
+keep(quiet){const r=FX.res;if(!r||r.kind!=='fish'||r.done)return;if(FX.practice()){r.done='practice';changed();return}const f=FX.S();r.done='kept';
 f.fbox.unshift(normFish({i:uid(),k:r.sp.n,w:r.w,pay:r.pay,g:r.glow?1:0,at:now()}));
 if(f.fbox.length>fboxCap()){const lo=f.fbox.slice(1).reduce((a,b)=>b.pay<a.pay?b:a);f.fbox.splice(f.fbox.indexOf(lo),1);st().scrap=(st().scrap||0)+lo.pay;toast(`Your catch box was full, so the ${lo.k.toLowerCase()} went for ${fmt(lo.pay)} scrap.`)}
 D.emit('state');changed();if(quiet!==1)toast(r.sp.n+' is in your catch box.')},
-boxSell(i){if(DENY('Selling fish'))return;const f=FX.S(),x=f.fbox.find(q=>q.i===i);if(!x)return;f.fbox.splice(f.fbox.indexOf(x),1);addScrap(x.pay);changed();toast('+'+fmt(x.pay)+' scrap for the '+x.k.toLowerCase()+'.')},
-rodUse(i){if(DENY('Changing rods')||FX.busy)return;const f=FX.S(),d=f.rods.find(q=>q.i===i);if(!d)return;st().rodOn=i;changed();toast('Now fishing with the '+rodName(d)+'.')},
-rodScrap(i){if(DENY('Scrapping rods'))return;const f=FX.S(),d=f.rods.find(q=>q.i===i);if(!d||d.i===f.rodOn)return;const v=rodScrap(d);f.rods.splice(f.rods.indexOf(d),1);st().scrap=(st().scrap||0)+v;D.emit('state');changed();toast('+'+fmt(v)+' scrap for the '+rodName(d)+'.')},
-build(){if(DENY('Building the dock'))return;const s=st(),f=FX.S();if(dockLv()||scrap()<DOCK_COST)return;s.scrap-=DOCK_COST;if(isO(s.shelter))s.shelter.dock=1;s.dock=Object.assign({},s.dock,{lv:1});   /* :4636 */
+boxSell(i){if(FX.practice()){window.CAMPX.act('fboxsell',i);return changed()}const f=FX.S(),x=f.fbox.find(q=>q.i===i);if(!x)return;f.fbox.splice(f.fbox.indexOf(x),1);addScrap(x.pay);changed();toast('+'+fmt(x.pay)+' scrap for the '+x.k.toLowerCase()+'.')},
+rodUse(i){if(FX.busy)return;if(FX.practice()){window.CAMPX.act('rodon',i);return changed()}const f=FX.S(),d=f.rods.find(q=>q.i===i);if(!d)return;st().rodOn=i;changed();toast('Now fishing with the '+rodName(d)+'.')},
+rodScrap(i){if(FX.practice()){window.CAMPX.act('rodscrap',i);return changed()}const f=FX.S(),d=f.rods.find(q=>q.i===i);if(!d||d.i===f.rodOn)return;const v=rodScrap(d);f.rods.splice(f.rods.indexOf(d),1);st().scrap=(st().scrap||0)+v;D.emit('state');changed();toast('+'+fmt(v)+' scrap for the '+rodName(d)+'.')},
+build(){if(FX.practice()){window.CAMPX.quiet('sh','dock');return changed()}const s=st(),f=FX.S();if(dockLv()||scrap()<DOCK_COST)return;s.scrap-=DOCK_COST;if(isO(s.shelter))s.shelter.dock=1;s.dock=Object.assign({},s.dock,{lv:1});   /* :4636 */
 if(!s.rods.length){const d=mkRod('aerial',0,[]);s.rods.push(d);s.rodOn=d.i}f.fcast=fishCap();f.fcT=now();toast('The dock is up, and there is a bent aerial leaning on it. Fishing is open.');D.emit('state');changed()}};
 FX.res=null;FX.busy=false;
 FX.core={version:2};
@@ -7031,7 +7331,7 @@ const btn=(act,label,o)=>{o=o||{};return `<button class="fx-shop-b ${o.cls||''}"
 const facts=a=>{a=a.filter(Boolean);return a.length?`<div class="fx-shop-chips">${a.map(x=>`<span class="fx-shop-chip">${x}</span>`).join('')}</div>`:''};
 const sec=(t,em,body)=>`<section class="fx-shop-sec"><h3><span>${t}</span>${em?`<em>${em}</em>`:''}</h3>${body}</section>`;
 function castsHTML(){const p=Math.floor(FX.fishPool()),cap=FX.fishCap();
-return sec('Casts '+p+' of '+cap,'Dock level '+FX.dockLv(),`<div class="fx-shop-xp"><i style="width:${Math.min(100,p/cap*100)}%"></i></div><div class="fx-shop-perk">${p<cap?'One more in '+dur(FX.fishNext())+'. The dock holds '+cap+'.':'The dock is full. Go and use them.'}${FX.practice()?' Practice casts do not use them.':''}</div>`)}
+return sec('Casts '+p+' of '+cap,'Dock level '+FX.dockLv(),`<div class="fx-shop-xp"><i style="width:${Math.min(100,p/cap*100)}%"></i></div><div class="fx-shop-perk">${p<cap?'One more in '+dur(FX.fishNext())+'. The dock holds '+cap+'.':'The dock is full. Go and use them.'}</div>`)}
 function lastHTML(){const r=FX.res;if(!r||(r.kind==='fish'&&!r.done))return'';
 const loot=r.loot?`<div class="fx-shop-perk">Off the bottom: <b style="color:${r.loot.c}">${esc(r.loot.txt)}</b>.${r.loot.note?' '+esc(r.loot.note):''}</div>`:r.lostLoot?'<div class="fx-shop-perk">You had something from the bottom, but it went down with the lure.</div>':'';
 const notes=(r.notes||[]).length?`<div class="fx-shop-perk">${r.notes.map(esc).join(' &middot; ')}</div>`:'';
@@ -7135,11 +7435,26 @@ l.root.innerHTML=head(0)+`<div class="fxa-none dk-panel"><canvas width="60" heig
 l.root.querySelector('canvas').getContext('2d').drawImage(FX.fishSprite('perch','#343b34'),0,0);
 l.root.querySelector('button').onclick=()=>{FX.act.build();if(live===l&&FX.dockLv()){l.root.innerHTML='';open()}};
 l.off=D.on('state',()=>{if(live===l&&!l.play&&FX.dockLv()){l.root.innerHTML='';open()}})}
+function engStage(sceneEl){const X=window.CAMPX;
+sceneEl.innerHTML='<div class="fxa-eng"><canvas class="fxa-engcv" tabindex="0" aria-label="The water. Click it or press Space."></canvas><div class="fxa-engbar"><button class="dk-btn gold" data-cast>Cast</button><span class="dk-dim" data-info></span></div><div class="fxa-engres" data-res></div></div>';
+const cv=sceneEl.querySelector('canvas'),castB=sceneEl.querySelector('[data-cast]'),info=sceneEl.querySelector('[data-info]'),resEl=sceneEl.querySelector('[data-res]');let alive=true,last=null;
+const ready=()=>X.page('fish');
+const tap=()=>{if(!alive)return;if(X.dlgOpen())X.dlgClose();if(ready())X.poke('pointerdown',.5,.5)};
+ready();const mir=X.mirror(cv);
+cv.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap()});castB.onclick=()=>{castB.blur();tap()};
+const key=e=>{if(!alive||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key===' '||e.code==='Space'){e.preventDefault();e.stopPropagation();tap()}};document.addEventListener('keydown',key,true);
+resEl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const p=String(b.dataset.a).split(':');if(p[0]==='fsell'||p[0]==='fkeep'){X.act(p[0]);X.dlgClose()}});
+const paint=()=>{if(!alive||document.hidden)return;if(X.tab()!=='fish')ready();const src=X.$('fres'),h=src?src.innerHTML:'';
+if(h!==last){last=h;resEl.innerHTML=h||'<div class="row"><div><p class="dim">Click the water or press Space to cast. Each tap kicks the lure up and forward; stop and it sinks. When a fish comes at you, hold still, then tap the moment it grabs.</p></div></div>';if(src)X.copyCanvases(src,resEl);resEl.querySelectorAll('button').forEach(b=>{b.classList.add('dk-btn');if(b.classList.contains('go'))b.classList.add('gold')})}
+const c=X.$('fcn'),n=X.$('fnx'),cb=X.$('fcb'),t=(c?c.textContent:'')+(n?' · '+n.textContent:'');if(info.textContent!==t)info.textContent=t;const lab=cb&&cb.disabled?'Kick up':'Cast';if(castB.textContent!==lab)castB.textContent=lab};
+const iv=setInterval(paint,200);paint();
+const sheet=h=>{if(alive&&/data-a="fkeep"/.test(String(h))){X.dlgClose();D.toast('A big one. Keep it or sell it, under the water.')}};D.on('campx:sheet',sheet);
+return{resume(){},destroy(){alive=false;clearInterval(iv);mir.stop();document.removeEventListener('keydown',key,true);FX.off('campx:sheet',sheet)}}}
 function open(){const l=live,root=l.root;
-root.innerHTML=head(1)+`${FX.practice()?`<div class="fxa-practice" role="note"><b>PRACTICE MODE</b>: these casts use your real rod but change nothing in your game</div>`:''}
+root.innerHTML=head(1)+`
 <div class="fxa-body"><div class="fxa-scene dk-panel"></div><aside class="fxa-side dk-panel"><div class="fxa-tabs"><button class="fxa-tab on" data-t="dock">THE DOCK</button><button class="fxa-tab" data-t="rods">RODS</button></div><div class="fxa-pane" data-p="dock"></div><div class="fxa-pane" data-p="rods" hidden></div></aside></div>`;
 const sceneEl=root.querySelector('.fxa-scene');
-l.scene=FX.scene.create(sceneEl);l.play=FX.play.create(sceneEl,l.scene);
+if(FX.practice()){l.scene={destroy(){}};l.play=engStage(sceneEl)}else{l.scene=FX.scene.create(sceneEl);l.play=FX.play.create(sceneEl,l.scene)}
 FX.shop.mount(root.querySelector('[data-p=dock]'),root.querySelector('[data-p=rods]'));
 l.play.onCatch=res=>{FX.book.showCatch(res,sceneEl,()=>{if(live===l)l.play.resume()})};
 root.querySelectorAll('.fxa-tab').forEach(b=>b.onclick=()=>{b.blur();root.querySelectorAll('.fxa-tab').forEach(x=>x.classList.toggle('on',x===b));root.querySelectorAll('.fxa-pane').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)})}
@@ -7362,7 +7677,7 @@ unmount(){if(cleanup){cleanup();cleanup=null}}
 });
 /* ================= GUIDED TOUR ================= */
 const TOUR=[
-{sel:'.dk-shell-nav',t:'Getting around',d:'The same places as on the phone, each with its own hotkey. New ones appear here as you level up.',pref:['right','below','inside']},
+{sel:'.dk-shell-nav',t:'Getting around',d:'Every place in the game, each with its own hotkey. New ones appear here as you level up.',pref:['right','below','inside']},
 {sel:'.dk-shell-top',t:'Your survivor and wallet',d:'Level, XP, power, scrap and $ASH. Ctrl K finds any screen by name.',pref:['below','above','inside']},
 {sel:'.dk-shell-dock',t:'Ready and Today',d:'Ready lists what is waiting for you: a mission that is back, the garden, the ash rig. Today has the daily job, the supply drop and your chores.',pref:['left','below','inside']},
 {sel:'#dk-stage',t:'The screen you opened',d:'Everything opens here in the middle. In the Hideout, pick a room to see its level and what the next one gives.',pref:['inside']}
@@ -7420,7 +7735,9 @@ Rules, names, costs and limits are copied by value; index.html line numbers are 
 'use strict';
 const D=window.DESK;if(!D)return;
 const S=D.state,$=D.$,el=D.el;
-const RO=()=>!!(window.LIVE&&window.LIVE.ro);
+/* engine build: the outpost is the phone game's, so nothing here is view-only once the engine is up */
+const ENG=()=>!!(window.SOCE&&SOCE.on()),eid=id=>SOCE.rid(id);
+const RO=()=>!!(window.LIVE&&window.LIVE.ro)&&!ENG();
 const num=v=>{v=Number(v);return isFinite(v)?v:0};
 const INV=()=>Array.isArray(S.inv)?S.inv:(RO()?[]:(S.inv=[]));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7541,7 +7858,7 @@ g.board=mem.map(m=>({id:m.id,wk:Math.floor(r()*9000),all:9000+Math.floor(r()*600
 if(kind==='mine')g.run={tier:0,who:['me','m0','m2','m4'],started:now-14*HR,ends:now-2*HR,truck:true,claimed:['m0'],paid:true}}
 return g}
 const blank=()=>({op:'',name:'',leader:'',officers:[],banner:'',mem:[meRow()],B:{},bal:0,ash:0,fuel:0,run:null,board:[],wal:{left:0,today:0},gb:0,tickAt:Date.now(),store:mkStore(8,0)});
-const G=RO()?blank():(S.guildSim=mkGuild('R7KD','mine'));
+const G=(window.LIVE&&(LIVE.ro||LIVE.engine))?blank():(S.guildSim=mkGuild('R7KD','mine'));
 const setGuild=g=>{Object.keys(G).forEach(k=>delete G[k]);Object.assign(G,g)};
 const inOp=()=>RO()?String(S.guildId||''):G.op;
 const OPL=k=>G.B[k]|0;
@@ -7554,15 +7871,31 @@ const runCap=()=>OPL('truck')?6:4;
 const campFast=ids=>ids.some(id=>((G.mem.find(m=>m.id===id)||{}).camp|0)>=4); /* [1514] */
 const runHours=i=>GRUN[i][1]*(OPL('truck')&&G.fuel>=Math.ceil(GRUN[i][1]*(1-OPL('truck')*.04))?(1-OPL('truck')*.04):1); /* [1525] */
 /* stands in for the server's op_tick, at the rates the buildings state; a run that is home pays the bank */
-function opTick(){if(RO()||!G.op)return;const me=G.mem.find(m=>m.me);if(me)Object.assign(me,meRow());const h=Math.floor((Date.now()-G.tickAt)/6e4)/60;if(h>0){G.tickAt+=h*HR;G.bal+=120*OPL('yard')*h;G.fuel+=OPL('still')*h;const a=Math.min(OPL('rig')*.4*h,G.bal/300);G.ash+=a;G.bal-=a*300}
+function opTick(){if(ENG()){gsync();return}if(RO()||!G.op)return;const me=G.mem.find(m=>m.me);if(me)Object.assign(me,meRow());const h=Math.floor((Date.now()-G.tickAt)/6e4)/60;if(h>0){G.tickAt+=h*HR;G.bal+=120*OPL('yard')*h;G.fuel+=OPL('still')*h;const a=Math.min(OPL('rig')*.4*h,G.bal/300);G.ash+=a;G.bal-=a*300}
 if(G.run&&!runOn()&&!G.run.paid){G.run.paid=true;G.bal+=RPAY[G.run.tier]*G.run.who.length}}
 D.guild={G,OPB,OPW,OPMAX,opCost,OPL,isOff,isLead,rankOf,banCol,inOp,BLDART,TRUCK,CLSN,clsKey,runOn};
+/* engine build: G mirrors the phone's outpost (members, bank, buildings, run, board, wallet, chest). Ids are the phone's, with mine as 'me' */
+function gsync(){if(!ENG())return;const s=SOCE.st(),g=s.guild||{},sv=s.save,u=SOCE.uid(),mid=id=>u&&String(id)===u?'me':String(id),A=v=>Array.isArray(v)?v:[],O=g.O,op=String(sv.op||''),ng=blank();
+ng.op=op;ng.gb=num(sv.gb)|0;
+if(op){ng.name=O&&O.name?String(O.name):'Outpost '+op;ng.leader=O?mid(O.leader):'';ng.officers=A(O&&O.officers).map(mid);ng.banner=O&&O.banner?String(O.banner):'';
+const mem=A(g.OM).map(m=>({id:mid(m.id),me:mid(m.id)==='me',n:String(m.name||'Survivor'),look:SOCE.look(m.look),camp:num(m.camp)|0})),mine=mem.find(m=>m.me);
+if(mine){const c=mine.camp;Object.assign(mine,meRow());mine.camp=c}else mem.unshift(meRow());ng.mem=mem;
+Object.keys(g.OB||{}).forEach(k=>{ng.B[k]=num(g.OB[k])|0});ng.bal=num(g.OBal);ng.ash=num(g.OAsh);ng.fuel=num(g.OFuel);
+const R=g.ORun;if(R&&Array.isArray(R.who))ng.run={tier:Math.max(0,Math.min(GRUN.length-1,num(R.tier)|0)),who:R.who.map(mid),started:SOCE.tms(R.started),ends:SOCE.tms(R.ends),truck:!!R.truck,claimed:A(R.claimed).map(mid),paid:true};
+ng.board=A(g.OBoard).map(b=>({id:mid(b.uid),wk:num(b.week),all:num(b.total)})).sort((a,b)=>b.wk-a.wk);
+const w=g.OWal||{};ng.wal={left:num(w.left),today:num(w.today)};
+const C=s.chest;if(C&&C.ok!==false){const R6=RAR();ng.store={slots:num(C.slots)||8,next:C.next||null,next_u:0,
+items:A(C.items).map(x=>{const v=x&&x.item;if(!v||typeof v!=='object')return null;const r=R6[Math.max(0,Math.min(R6.length-1,v.r|0))],it=x.kind==='gear'?SOCE.item(v):x.kind==='rod'?{rar:r,b:String(v.b)}:x.kind==='fish'?{rar:r,k:String(v.k),w:num(v.w),g:v.g?1:0}:null;return it?{u:+x.id,kind:x.kind,item:x.kind==='gear'?Object.assign({},it,{lv:num(it.reallv||it.lv)||1}):it,by:String(x.by||'someone'),at:SOCE.tms(x.at)}:null}).filter(Boolean),
+log:A(C.log).map(l=>({who:String(l.name||'Someone'),act:l.act==='put'||l.act==='take'?l.act:'grow',label:String(l.label||''),at:SOCE.tms(l.at)}))}}}
+setGuild(ng)}
+if(window.SOCE)SOCE.watch(()=>{if(!ENG())return;gsync();if(ctx)ctx.sync()});
+
 /* ================= the screen ================= */
 let ctx=null;
 const bump=b=>{ctx&&b&&ctx.pop(b)};
-const Do=D.guild.act={build(k,b){if(window.LIVE&&LIVE.ro){return LIVE.deny('Building')}const a=OPB[k]||OPW[k];if(!a||!OPL(k))return;if(!isOff()){D.toast('Only the leader and officers spend the bank.');return}if(OPL(k)>=OPMAX){D.toast('That one is finished.');return}const c=opCost(OPL(k));if(G.bal<c){D.toast('The bank is '+D.fmt(Math.ceil(c-G.bal))+' short.');return}G.bal-=c;G.B[k]=OPL(k)+1;bump(b);D.toast(a[0]+' is now level '+G.B[k]+'.');D.emit('state')},
-raise(k,b){if(window.LIVE&&LIVE.ro){return LIVE.deny('Raising the works')}if(!OPW[k])return;if(!isOff()){D.toast('Only the leader and officers can raise one.');return}if(OPL(k)){D.toast('That one already stands.');return}const c=OPW[k][2];if(G.bal<c){D.toast('The bank is '+D.fmt(Math.ceil(c-G.bal))+' short.');return}G.bal-=c;G.B[k]=1;bump(b);D.toast(OPW[k][0]+' is up.');D.emit('state')},
-found(k,b){if(window.LIVE&&LIVE.ro){return LIVE.deny('Founding a building')}if(!OPB[k])return;if(clsKey()!==k){D.toast('Only a '+CLSN[k].toLowerCase()+' can found that.');return}if(num(S.lv)<20){D.toast('You need to be level 20.');return}if(OPL(k)){D.toast('Somebody just founded it.');return}G.B[k]=1;bump(b);D.toast(OPB[k][0]+' is up.');D.emit('state')}};
+const Do=D.guild.act={build(k,b){if(ENG())return SOCE.act('obuild',k);if(window.LIVE&&LIVE.ro){return LIVE.deny('Building')}const a=OPB[k]||OPW[k];if(!a||!OPL(k))return;if(!isOff()){D.toast('Only the leader and officers spend the bank.');return}if(OPL(k)>=OPMAX){D.toast('That one is finished.');return}const c=opCost(OPL(k));if(G.bal<c){D.toast('The bank is '+D.fmt(Math.ceil(c-G.bal))+' short.');return}G.bal-=c;G.B[k]=OPL(k)+1;bump(b);D.toast(a[0]+' is now level '+G.B[k]+'.');D.emit('state')},
+raise(k,b){if(ENG())return SOCE.act('oraise',k);if(window.LIVE&&LIVE.ro){return LIVE.deny('Raising the works')}if(!OPW[k])return;if(!isOff()){D.toast('Only the leader and officers can raise one.');return}if(OPL(k)){D.toast('That one already stands.');return}const c=OPW[k][2];if(G.bal<c){D.toast('The bank is '+D.fmt(Math.ceil(c-G.bal))+' short.');return}G.bal-=c;G.B[k]=1;bump(b);D.toast(OPW[k][0]+' is up.');D.emit('state')},
+found(k,b){if(ENG())return SOCE.act('ofound',k);if(window.LIVE&&LIVE.ro){return LIVE.deny('Founding a building')}if(!OPB[k])return;if(clsKey()!==k){D.toast('Only a '+CLSN[k].toLowerCase()+' can found that.');return}if(num(S.lv)<20){D.toast('You need to be level 20.');return}if(OPL(k)){D.toast('Somebody just founded it.');return}G.B[k]=1;bump(b);D.toast(OPB[k][0]+' is up.');D.emit('state')}};
 const goTab=t=>{D.go('guild');setTimeout(()=>{ctx&&ctx.tab(t)},80)};
 D.openGuildTab=goTab;D.openGuildStorage=()=>goTab('chest');
 D.on('state',()=>{ctx&&ctx.redraw()});
@@ -7601,10 +7934,10 @@ const nameOf=id=>{const m=G.mem.find(x=>x.id===id);return m?m.n:'Someone'};
 pages.join.innerHTML=`<section class="dk-panel op-join"><h3>Outpost</h3><div class="op-bd"><p class="op-p">A party is six of you on one expedition. An outpost is the town you come home to: no member limit, one bank, and six buildings that only the right class can found.</p>
 <div class="op-row"><div><b>Start one</b><span>You lead it, and you get a code to pass around.</span></div><button class="soc-btn gold" data-g="make">Start an outpost</button></div>
 <div class="op-row"><div><b>Join one</b><span>Type the code a friend sent you.</span></div><input class="soc-input op-code" maxlength="4" placeholder="CODE" aria-label="Outpost code"><button class="soc-btn gold" data-g="join">Join</button></div></div></section>`;
-function make(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Starting an outpost')}const A='ABCDEFGHJKLMNPQRSTUVWXYZ',c=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join(''),gb=G.gb;setGuild(mkGuild(c,'new'));G.gb=gb;cur='outpost';D.toast('Outpost '+c+' is standing. Give the code out.');drawAll()}
+function make(){if(ENG()){cur='outpost';return SOCE.act('omake')}if(window.LIVE&&LIVE.ro){return LIVE.deny('Starting an outpost')}const A='ABCDEFGHJKLMNPQRSTUVWXYZ',c=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join(''),gb=G.gb;setGuild(mkGuild(c,'new'));G.gb=gb;cur='outpost';D.toast('Outpost '+c+' is standing. Give the code out.');drawAll()}
 /* prototype: any four-character code opens the sample outpost, as a plain member */
-function join(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Joining an outpost')}const c=$('.op-code',root).value.trim().toUpperCase(),gb=G.gb;if(!/^[A-Z0-9]{4}$/.test(c)){D.toast('Four letters, like the one your friend sent.');return}setGuild(mkGuild(c,'join'));G.gb=gb;cur='outpost';D.toast('You are in.');drawAll()}
-function leave(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Leaving the outpost')}const gb=G.gb;setGuild(blank());G.gb=gb;D.toast('You left.');drawAll()}
+function join(){if(ENG()){const c=$('.op-code',root).value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c)){D.toast('Four letters, like the one your friend sent.');return}cur='outpost';return SOCE.field('ocode',c,'ojoin')}if(window.LIVE&&LIVE.ro){return LIVE.deny('Joining an outpost')}const c=$('.op-code',root).value.trim().toUpperCase(),gb=G.gb;if(!/^[A-Z0-9]{4}$/.test(c)){D.toast('Four letters, like the one your friend sent.');return}setGuild(mkGuild(c,'join'));G.gb=gb;cur='outpost';D.toast('You are in.');drawAll()}
+function leave(){if(ENG())return SOCE.act('oleave');if(window.LIVE&&LIVE.ro){return LIVE.deny('Leaving the outpost')}const gb=G.gb;setGuild(blank());G.gb=gb;D.toast('You left.');drawAll()}
 /* ---- outpost: bank [4098], badges and truck banner [4071-4075], leave [4131] ---- */
 function drawOut(){let bank;
 if(LV){const am=[1000,5000,25000].filter(a=>a<=num(S.scrap));bank=phone('What is in the bank, and how much you can still pay in, is kept on the server.')+`<div class="op-act">${(am.length?am:[1000]).map(a=>`<button class="soc-btn" data-g="pay" data-v="${a}">Pay in ${D.fmt(a)}</button>`).join('')}</div>`}
@@ -7619,18 +7952,18 @@ pages.outpost.innerHTML=`<div class="op-two"><section class="dk-panel"><h3>${px(
 <div class="op-hats">${GHATAT.map(h=>`<span class="${n>=h[0]?'got':''}">${h[2]}<b>${n>=h[0]?'yours':h[0]}</b></span>`).join('')}</div>
 ${isLead()||LV?`<h4 class="gr-h">Truck banner</h4><p class="op-p">${LV?'Whoever leads picks what flies on the truck.':'You lead, so you pick what flies on the truck.'} Badges unlock more colours.</p><div class="op-act">${GBAN.map(b=>{const ok=n>=b[3];return`<button class="soc-btn op-ban ${!LV&&G.banner===b[0]?'on':''}" data-g="ban" data-v="${b[0]}" ${ok?'':'disabled'}><i style="background:${b[2]}"></i>${b[1]}${ok?'':' · '+b[3]}</button>`}).join('')}${G.banner?'<button class="soc-btn" data-g="ban" data-v="">No banner</button>':''}</div>`:banCol(G.banner)?`<p class="op-p">The truck flies ${GBAN.find(b=>b[0]===G.banner)[1].toLowerCase()}.</p>`:''}</div></section></div>
 <section class="dk-panel op-leave"><div class="op-row flat"><div><b>Leave the outpost</b><span>Leaving does not give anything back.</span></div><button class="soc-btn" data-g="leave">Leave the outpost</button></div></section>`}
-function pay(v,b){if(window.LIVE&&LIVE.ro){return LIVE.deny('Paying into the bank')}const n=Math.min(Math.floor(num(v)),num(S.scrap));if(n<1)return;
+function pay(v,b){if(ENG()){const n=Math.min(Math.floor(num(v)),num(S.scrap));if(n<1)return;return SOCE.act('opay',n)}if(window.LIVE&&LIVE.ro){return LIVE.deny('Paying into the bank')}const n=Math.min(Math.floor(num(v)),num(S.scrap));if(n<1)return;
 if(n>G.wal.left){D.toast('You can only pay in what you have actually earned. '+D.fmt(G.wal.left)+' left.');return}if(n>G.wal.today){D.toast('That is your lot for today. '+D.fmt(G.wal.today)+' left.');return}
 S.scrap-=n;G.bal+=n;G.wal.left-=n;G.wal.today-=n;let r=G.board.find(x=>x.id==='me');if(!r)G.board.push(r={id:'me',wk:0,all:0});r.wk+=n;r.all+=n;G.board.sort((a,c)=>c.wk-a.wk);pop(b,'+'+D.fmt(n));D.toast('+'+D.fmt(n)+' into the bank.');D.emit('state')}
-function ban(k){if(window.LIVE&&LIVE.ro){return LIVE.deny('Changing the truck banner')}if(!isLead())return;const b=GBAN.find(x=>x[0]===k);if(k&&(!b||gBadges()<b[3])){D.toast('You need more guild badges for that one.');return}G.banner=k||'';D.toast(k?'The truck flies '+b[1].toLowerCase()+' now.':'The banner is down.');drawAll()}
-function takeLead(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Taking the lead')}if(G.mem.some(m=>m.id===G.leader))return;G.leader='me';G.officers=G.officers.filter(i=>i!=='me');D.toast('You lead now.');drawAll()}
+function ban(k){if(ENG()){if(!isLead())return;return SOCE.act('oban',k||'')}if(window.LIVE&&LIVE.ro){return LIVE.deny('Changing the truck banner')}if(!isLead())return;const b=GBAN.find(x=>x[0]===k);if(k&&(!b||gBadges()<b[3])){D.toast('You need more guild badges for that one.');return}G.banner=k||'';D.toast(k?'The truck flies '+b[1].toLowerCase()+' now.':'The banner is down.');drawAll()}
+function takeLead(){if(ENG())return SOCE.act('otake');if(window.LIVE&&LIVE.ro){return LIVE.deny('Taking the lead')}if(G.mem.some(m=>m.id===G.leader))return;G.leader='me';G.officers=G.officers.filter(i=>i!=='me');D.toast('You lead now.');drawAll()}
 /* ---- chest: shared by the whole outpost [4041-4070, 4427-4470] ---- */
 const ch=pages.chest,CH=()=>G.store,KINDS={gear:'Gear',rod:'Rods',fish:'Fish'};
 const tAgo=t=>{const m=Date.now()-t;return m<6e4?'just now':m<864e5?dur(Math.floor(m/6e4)*6e4)+' ago':Math.floor(m/864e5)+'d ago'};
 const artOf=(x,box)=>{if(x.kind==='gear')return spr(x.item.id,box);const u=x.kind==='rod'?rodArt(x.item.b):fishArt(x.item.k),s=x.kind==='rod'?box+8:box+14;return u?`<img class="gc-art" draggable="false" alt="" src="${u}" style="width:${s}px;max-height:${s}px">`:px('fish',rcol(x.item),box-8)};
 const cs={f:'all',q:'',s:'new',sel:null,bag:null,drag:null,all:false};
 /* sizes are the phone's; its server sends the price, so this price only stands in for it in the prototype */
-const nextUp=()=>{const n=CSTEPS.find(s=>s>CH().slots);return n?{slots:n,cost:n*200}:null};
+const nextUp=()=>{if(ENG()){const x=CH().next;return x&&x.slots?{slots:num(x.slots),cost:num(x.cost)}:null}const n=CSTEPS.find(s=>s>CH().slots);return n?{slots:n,cost:n*200}:null};
 const stashCap=()=>Math.max(44,20+num((S.shelter||{}).stash)*6); /* [1530]; the sample survivor starts with 34 items */
 ch.innerHTML=`<div class="gc"><section class="dk-panel"><h3>${px('th_chest','#f0b43c',14)} Guild chest <span class="gc-cap gc-n"></span></h3><div class="gc-bd">
 ${LV?phone('What is in the chest, its size and its log are kept on the server.')+'<p class="gc-sub">Anyone in the outpost can put gear, spare rods or kept fish in, and take them out. It starts with 8 slots, and the leader and officers can grow it from the bank: 12, 16, 24, 32 and finally 48.</p><div class="op-act"><button class="soc-btn" data-g="take">Take item</button><button class="soc-btn" data-g="grow">Grow the chest</button></div>'
@@ -7654,13 +7987,13 @@ $('.gc-det',ch).innerHTML=s?`<div class="gc-d" style="--rc:${rcol(s.item)}"><div
 const nx=nextUp();$('.gc-up',ch).innerHTML=nx?(isOff()?`<button class="soc-btn" data-g="grow" ${G.bal<nx.cost?'disabled':''}>${nx.slots} slots · ${D.fmt(nx.cost)}</button><span class="dk-dim">from the bank, which holds ${D.fmt(Math.floor(G.bal))}</span>`:`<span class="dk-dim">Officers can make it ${nx.slots} slots for ${D.fmt(nx.cost)} from the bank.</span>`):'';
 $('.gc-ll',ch).innerHTML=(st.log.slice(0,cs.all?200:12).map(l=>`<div class="gc-le"><b>${esc(l.who||'Someone')}</b> ${l.act==='put'?'put in':l.act==='take'?'took':'made the chest'} ${esc(l.label||'')} <span class="t">· ${esc(tAgo(l.at))}</span></div>`).join('')||'<div class="gc-le">Nothing yet.</div>')+(st.log.length>12?`<button class="soc-btn sm" data-g="chlog">${cs.all?'Show less':'Show all '+st.log.length}</button>`:'')}
 const logAdd=(act,label)=>CH().log.unshift({who:meRow().n,act,label,at:Date.now()});
-function putIn(k,b){if(window.LIVE&&LIVE.ro){return LIVE.deny('Putting things in the guild chest')}const st=CH(),e=bl.find(x=>x.k===k);if(!e)return;if(st.items.length>=st.slots){D.toast('The chest is full.');return}const i=e.src.indexOf(e.ref);if(i<0)return;
+function putIn(k,b){if(ENG()){const e=bl.find(x=>x.k===k);if(!e)return;if(CH().items.length>=CH().slots){D.toast('The chest is full.');return}const id=e.kind==='gear'?e.ref.uid:e.ref.id;if(!id)return;cs.bag=null;return SOCE.act('chput2',e.kind,id)}if(window.LIVE&&LIVE.ro){return LIVE.deny('Putting things in the guild chest')}const st=CH(),e=bl.find(x=>x.k===k);if(!e)return;if(st.items.length>=st.slots){D.toast('The chest is full.');return}const i=e.src.indexOf(e.ref);if(i<0)return;
 e.src.splice(i,1);cs.bag=null;const x={u:st.next_u++,kind:e.kind,item:e.item,by:meRow().n,at:Date.now()};st.items.push(x);logAdd('put',chLabel(x));pop(b);D.toast(esc(chLabel(x))+' is in the chest.');D.emit('state')}
-function takeOut(u,b){if(window.LIVE&&LIVE.ro){return LIVE.deny('Taking things from the guild chest')}const st=CH(),k=st.items.findIndex(x=>x.u===u);if(k<0){D.toast('Somebody got to it first.');return}const x=st.items[k];
+function takeOut(u,b){if(ENG()){if(!CH().items.some(x=>x.u===u)){D.toast('Somebody got to it first.');return}cs.sel=null;return SOCE.act('chtake',u)}if(window.LIVE&&LIVE.ro){return LIVE.deny('Taking things from the guild chest')}const st=CH(),k=st.items.findIndex(x=>x.u===u);if(k<0){D.toast('Somebody got to it first.');return}const x=st.items[k];
 if(x.kind==='gear'&&INV().length>=stashCap()){D.toast('Your stash is full.');return}if(x.kind==='rod'&&(S.rods||[]).length>=RODMAX){D.toast('Your rod rack is full.');return}if(x.kind==='fish'&&(S.fishBox||[]).length>=FBOX){D.toast('Your catch box is full.');return}
 st.items.splice(k,1);cs.sel=null;if(x.kind==='gear')INV().push(Object.assign({},x.item));else if(x.kind==='rod')(S.rods=S.rods||[]).push(Object.assign({base:RODN[x.item.b],name:chLabel(x),traits:[],on:false},x.item));else(S.fishBox=S.fishBox||[]).unshift(Object.assign({},x.item));
 logAdd('take',chLabel(x));pop(b);D.toast(esc(chLabel(x))+' is yours.');D.emit('state')}
-function grow(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Growing the guild chest')}const nx=nextUp();if(!nx){D.toast('It is as big as it gets.');return}if(!isOff()){D.toast('Only the leader and officers spend the bank.');return}if(G.bal<nx.cost){D.toast('The bank is '+D.fmt(Math.ceil(nx.cost-G.bal))+' short.');return}G.bal-=nx.cost;CH().slots=nx.slots;logAdd('grow',nx.slots+' slots');D.toast('The chest holds '+nx.slots+' now.');drawAll()}
+function grow(){if(ENG())return SOCE.act('chgrow');if(window.LIVE&&LIVE.ro){return LIVE.deny('Growing the guild chest')}const nx=nextUp();if(!nx){D.toast('It is as big as it gets.');return}if(!isOff()){D.toast('Only the leader and officers spend the bank.');return}if(G.bal<nx.cost){D.toast('The bank is '+D.fmt(Math.ceil(nx.cost-G.bal))+' short.');return}G.bal-=nx.cost;CH().slots=nx.slots;logAdd('grow',nx.slots+' slots');D.toast('The chest holds '+nx.slots+' now.');drawAll()}
 ch.addEventListener('click',e=>{const f=e.target.closest('[data-gf]');if(f){cs.f=f.dataset.gf;drawChest();return}const c=e.target.closest('[data-u]');if(c){cs.sel=cs.sel===+c.dataset.u?null:+c.dataset.u;drawChest();return}
 const b=e.target.closest('[data-b]');if(b){cs.bag=cs.bag===b.dataset.b?null:b.dataset.b;D.$$('[data-b]',gBag).forEach(n=>n.classList.toggle('sel',n.dataset.b===cs.bag));gPut.disabled=cs.bag==null||(!LV&&CH().items.length>=CH().slots)}});
 ch.addEventListener('dblclick',e=>{const b=e.target.closest('[data-b]');if(b)putIn(b.dataset.b,b)});
@@ -7696,10 +8029,10 @@ if(G.run.truck){const tx=Math.round((W-TRUCK.W*K)/2),ty=gl+3-TRUCK.H*K+fr*.6,P=(
 else who.forEach((x,i)=>{const im=heroIm[(x.look||0)%4];if(im.naturalWidth)g.drawImage(im,W/2-who.length*15+i*30,gl-33+((fr+i)%2),28,34)})}
 function pick(id){const i=rPick.indexOf(id);if(i>=0)rPick.splice(i,1);else{if(rPick.length>=runCap()){D.toast('That is all the room there is.');return}rPick.push(id)}drawRuns()}
 function again(){rPick=(G.run?G.run.who:[]).filter(id=>G.mem.some(m=>m.id===id)).slice(0,runCap());drawRuns();if(!rPick.length)D.toast('Nobody from last time is still here.')}
-function launch(i){if(window.LIVE&&LIVE.ro){return LIVE.deny('Sending the guild on a run')}i=+i;if(!GRUN[i])return;if(!isOff()){D.toast('Only the leader and officers send the guild out.');return}if(runOn()){D.toast('They are already out.');return}if(!rPick.length){D.toast('Pick somebody first.');return}
+function launch(i){if(ENG()){i=+i;if(!GRUN[i])return;if(!isOff()){D.toast('Only the leader and officers send the guild out.');return}if(runOn()){D.toast('They are already out.');return}if(!rPick.length){D.toast('Pick somebody first.');return}SOCE.picks(rPick.slice(0,runCap()).map(eid));return SOCE.act('olaunch',i)}if(window.LIVE&&LIVE.ro){return LIVE.deny('Sending the guild on a run')}i=+i;if(!GRUN[i])return;if(!isOff()){D.toast('Only the leader and officers send the guild out.');return}if(runOn()){D.toast('They are already out.');return}if(!rPick.length){D.toast('Pick somebody first.');return}
 const hrs=runHours(i),need=Math.ceil(hrs),tr=OPL('truck')>0&&G.fuel>=need,now=Date.now(),who=rPick.slice(0,runCap());if(tr)G.fuel-=need;G.run={tier:i,who,started:now,ends:now+hrs*(campFast(who)?.85:1)*HR,truck:tr,claimed:[],paid:false};rPick=[];D.toast(tr?who.length+' away in the truck.':'They set off on foot. '+who.length+' went.');drawAll()}
 /* the share [1451, 4404-4420]: real sums for the city zones the sample survivor can reach. Finds are rolled simply here; the phone seeds them from the server */
-function claim(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Opening your share of a guild run')}if(!runDue())return;const Z=[[1,1,8,4,2,0],[5,1,40,22,2,0],[10,3,80,44,3,0],[15,6,120,66,3,.004],[30,10,240,132,4,.008],[60,15,480,264,4,.012],[30,21,391,172,4,.016],[60,24,983,364,4,.018],[360,28,5304,2184,5,.02]];
+function claim(){if(ENG())return SOCE.act('oclaim');if(window.LIVE&&LIVE.ro){return LIVE.deny('Opening your share of a guild run')}if(!runDue())return;const Z=[[1,1,8,4,2,0],[5,1,40,22,2,0],[10,3,80,44,3,0],[15,6,120,66,3,.004],[30,10,240,132,4,.008],[60,15,480,264,4,.012],[30,21,391,172,4,.016],[60,24,983,364,4,.018],[360,28,5304,2184,5,.02]];
 const g=GRUN[G.run.tier],z=Z.filter(x=>num(S.lv)>=x[1]).pop()||Z[0],mult=g[3]*.45,xp=Math.round(z[2]/z[0]*60*g[1]*mult),sc=Math.round(Math.round(z[3]/z[0]*60*g[1]*mult)*(1+OPL('scav')*.01)),nf=Math.max(1,Math.round(g[1]/3)),got=[];G.run.claimed.push('me');
 if(!Array.isArray(S.xp))S.xp=[0,1];S.xp[0]=num(S.xp[0])+xp;while(S.xp[1]>0&&S.xp[0]>=S.xp[1]){S.xp[0]-=S.xp[1];S.lv=num(S.lv)+1;S.xp[1]=Math.round(45*Math.pow(S.lv,1.72))}S.scrap=num(S.scrap)+sc;
 for(let k=0;k<nf;k++){const v=Math.random()-z[5]-.012-OPL('sig')*.004,q=Math.min(z[4],4,Math.max(1,v<.03?4:v<.09?3:v<.24?2:1));got.push({id:ALL[Math.floor(Math.random()*ALL.length)],rar:RAR()[q],lv:Math.max(1,num(S.lv)+Math.floor(Math.random()*3)-1)})}
@@ -7722,16 +8055,17 @@ function drawMem(){if(LV)return;const l=G.board.slice(0,20).map((b,i)=>({i:i+1,i
 $('.soc-rt',pM).innerHTML='<div class="op-m h"><span>#</span><span>Name</span><span>Rank</span><span>This week</span><span>All time</span></div>'+(l.length?l.map(b=>`<div class="op-m ${b.id==='me'?'me':''} ${mSel===b.id?'sel':''}" data-n="${esc(b.id)}"><span>${b.i}</span><div class="nm">${port(G.mem.find(m=>m.id===b.id))}<b>${esc(b.n)}</b>${b.id==='me'?'<small>you</small>':''}</div><div><span class="soc-rank ${b.rank}">${b.rank}</span></div><div class="soc-cbar"><b>${D.fmt(b.wk)}</b><div class="dk-bar"><i style="width:${b.wk/mx*100}%"></i></div></div><b>${D.fmt(b.all)}</b></div>`).join(''):`<div class="soc-empty">${q?'Nobody by that name.':'Nobody has paid in yet.'}</div>`);
 const c=$('.soc-mcard',pM),m=G.mem.find(x=>x.id===mSel);c.hidden=!m;if(!m)return;const r=rankOf(m.id),b=G.board.find(x=>x.id===m.id)||{wk:0,all:0};
 c.innerHTML=`<div class="hd">${port(m)}<b>${esc(m.n)}</b><span class="soc-rank ${r}">${r}</span><span class="dk-dim">${D.fmt(b.wk)} this week · ${D.fmt(b.all)} all time</span><button class="soc-btn" data-g="closecard" style="margin-left:auto">Close</button></div><p class="op-p">${OFFTXT}</p>`+(isLead()&&!m.me?(mAsk?`<div class="act"><span>Hand over leadership to ${esc(m.n)}? Only they can give it back.</span><button class="soc-btn gold" data-g="handover">Yes, hand over</button><button class="soc-btn" data-g="cancel">Cancel</button></div>`:`<div class="act"><button class="soc-btn ${r==='Officer'?'':'gold'}" data-g="officer">${r==='Officer'?'Remove officer':'Make officer'}</button><button class="soc-btn" data-g="askhand">Hand over leadership</button></div>`):'')}
-function officer(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Changing guild officers')}if(!isLead()||!mSel||mSel==='me')return;const i=G.officers.indexOf(mSel);if(i>=0)G.officers.splice(i,1);else G.officers.push(mSel);D.toast(esc(nameOf(mSel))+(i>=0?' is no longer an officer.':' is an officer now.'));drawAll()}
-function handover(){if(window.LIVE&&LIVE.ro){return LIVE.deny('Handing over the lead')}if(!isLead()||!mSel||mSel==='me')return;G.leader=mSel;mAsk=false;D.toast('They lead now.');drawAll()}
+function officer(){if(ENG()){if(!isLead()||!mSel||mSel==='me')return;return SOCE.act('ooff',eid(mSel))}if(window.LIVE&&LIVE.ro){return LIVE.deny('Changing guild officers')}if(!isLead()||!mSel||mSel==='me')return;const i=G.officers.indexOf(mSel);if(i>=0)G.officers.splice(i,1);else G.officers.push(mSel);D.toast(esc(nameOf(mSel))+(i>=0?' is no longer an officer.':' is an officer now.'));drawAll()}
+function handover(){if(ENG()){if(!isLead()||!mSel||mSel==='me')return;mAsk=false;return SOCE.act('olead',eid(mSel))}if(window.LIVE&&LIVE.ro){return LIVE.deny('Handing over the lead')}if(!isLead()||!mSel||mSel==='me')return;G.leader=mSel;mAsk=false;D.toast('They lead now.');drawAll()}
 if(!LV)$('.op-q',pM).addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();drawMem()});
 /* ---- one click handler ---- */
 const ACT={make,join,leave,takelead:takeLead,pay,ban,pick,again,launch,claim,closedlg(){const d=$('.op-dlg',root);d&&d.remove()},build:Do.build,raise:Do.raise,found:Do.found,officer,handover,askhand(){mAsk=true;drawMem()},cancel(){mAsk=false;drawMem()},closecard(){mSel=null;drawMem()},grow,take:(v,b)=>takeOut(+v,b),put:(v,b)=>{if(cs.bag!=null)putIn(cs.bag,b)},chlog(){cs.all=!cs.all;drawChest()}};
 root.addEventListener('click',e=>{const t=e.target.closest('.soc-tab');if(t){setTab(t.dataset.t);return}if(e.target.closest('[data-gb]')){D.guildBase&&D.guildBase.open();return}
 const b=e.target.closest('[data-g]');if(b){if(!b.disabled&&ACT[b.dataset.g])ACT[b.dataset.g](b.dataset.v,b);return}const row=e.target.closest('.op-m[data-n]');if(row){mSel=mSel===row.dataset.n?null:row.dataset.n;mAsk=false;drawMem()}});
-function drawAll(){opTick();head();show();drawOut();drawChest();drawRuns();drawBuild();drawMem()}
-drawAll();raf=requestAnimationFrame(loop);T.push(setInterval(()=>{opTick();if(cur==='runs')drawRuns()},30000));
-return{tab:setTab,redraw:drawAll,pop,destroy(){T.forEach(clearInterval);cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('keydown',kd);D.tip.hide()}}}
+let dirty=0;const typing=()=>{const a=document.activeElement;return!!(a&&root.contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))};
+function drawAll(){if(ENG()&&typing()){dirty=1;return}dirty=0;opTick();head();show();drawOut();drawChest();drawRuns();drawBuild();drawMem()}
+drawAll();raf=requestAnimationFrame(loop);T.push(setInterval(()=>{opTick();if(cur==='runs')drawRuns();if(ENG()&&inOp())SOCE.refresh('guild')},30000));T.push(setInterval(()=>{if(dirty&&!typing())drawAll()},1200));if(ENG()&&inOp())SOCE.refresh('guild');
+return{lv:LV,host,cur:()=>cur,sync(){if(LV!==RO()){const h=host,t=cur;this.destroy();ctx=buildGuild(h);ctx.tab(t);return}drawAll()},tab:setTab,redraw:drawAll,pop,destroy(){T.forEach(clearInterval);cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('keydown',kd);D.tip.hide()}}}
 })();
 /* GUILD BASE scene: the outpost's real buildings (index.html OPB 739, OPW 752) as a living cutaway. */
 (function(){
@@ -7759,7 +8093,7 @@ const RB={};ROOMS.forEach(r=>{RB[r.id]=r;const a=GU.OPB[r.id]||GU.OPW[r.id];r.na
 const stageOf=l=>l<=3?0:l<=7?1:2;   /* looks only: the more the outpost has built, the sturdier it is drawn */
 /* ---------- state ---------- */
 const ST=D.state;
-const RO=()=>!!(window.LIVE&&window.LIVE.ro);
+const RO=()=>!!(window.LIVE&&window.LIVE.ro)&&!(window.SOCE&&SOCE.on());
 const num=v=>{v=Number(v);return isFinite(v)?v:0};
 const lvOf=id=>id==='chest'?0:GU.OPL(id);
 const built=r=>r.id==='chest'||RO()||lvOf(r.id)>0;
@@ -8124,7 +8458,7 @@ const ash=Array.from({length:70},()=>({x:rnd(0,W),y:rnd(0,GY+20),s:rnd(.4,1),p:r
 /* ----- the phone's own actions; levels only change through them ----- */
 const lvls={};ROOMS.forEach(r=>lvls[r.id]=lvOf(r.id));
 function noticeLevels(){ROOMS.forEach(r=>{const l=lvOf(r.id);if(l>lvls[r.id]){burst(r.x+r.w/2,r.y+r.h/2,36,[GOLD,'#ffd37a','#fff2b0','#dad8c9'],70);flash=1;floatT(r.x+r.w/2,r.y+14,r.name+' '+l,GOLD,22)}lvls[r.id]=l})}
-function act(kind,r){if(window.LIVE&&LIVE.ro){return LIVE.deny(kind==='found'?'Founding a building':kind==='raise'?'Raising the works':'Building')}GU.act[kind](r.id)}
+function act(kind,r){if(window.LIVE&&LIVE.ro&&!(window.SOCE&&SOCE.on())){return LIVE.deny(kind==='found'?'Founding a building':kind==='raise'?'Raising the works':'Building')}GU.act[kind](r.id)}
 /* ----- panel ----- */
 function renderPanel(){
 if(!sel){side.innerHTML='';return}
@@ -8404,6 +8738,8 @@ const newNote=()=>{const b=PHONE.NOTES[0][0];return lsGet('ashwake.notes')!==b&&
 const DUNG={sewer:'The sewer works',cold:'The cold store',core:'The reactor core',vault:'The vault under the relay'}; /* :704 */
 /* what is ready: :3663-3676. Boss rewards, party hauls, invites, post and guild runs live on the server, which this build may not read. */
 function readyList(){const r=raw(),L=[],m=mission(),t=now(),dg=obj(r.dg);
+try{if(window.SOCE&&SOCE.on())SOCE.ready().forEach(x=>L.push(x))}catch(e){}
+
 if(own(DUNG,dg.k)&&num(dg.end)&&t>=num(dg.end)&&!dg.cleared)L.push({g:'world',to:'world',txt:DUNG[dg.k]+': stage '+Math.floor(num(dg.st,1))+' is done'});
 if(m&&t>=m.end)L.push({g:'world',to:'world',txt:'Your survivor is back from '+m.name});
 const f=garden();if(f&&(f.pick||f.water))L.push({g:'outpost',to:'outpost',txt:'Garden: '+[f.pick?f.pick+' ready to pick':'',f.water?f.water+' thirsty':''].filter(Boolean).join(', ')});
@@ -8425,7 +8761,7 @@ if(sh('dock'))L.push(['Fishing','casts '+Math.floor(fishPool())+' of '+fishCap()
 /* ---------- build frame ---------- */
 const root=document.getElementById('dk-root');root.innerHTML='';
 const top=el('div','dk-shell-top'),nav=el('nav','dk-shell-nav'),stage=el('div');stage.id='dk-stage';
-const dock=el('aside','dk-shell-dock'),foot=el('div','dk-shell-foot','<div class="dk-shell-footl"></div><div class="dk-shell-sync" id="sh-save" style="display:none" title="When your phone last saved. This page reads it once, at sign-in."><i></i><span></span></div><div class="dk-shell-sp"></div>');
+const dock=el('aside','dk-shell-dock'),foot=el('div','dk-shell-foot','<div class="dk-shell-footl"></div><div class="dk-shell-sync" id="sh-save" style="display:none" title="When your survivor was last saved."><i></i><span></span></div><div class="dk-shell-sp"></div>');
 root.append(top,nav,stage,dock);if(BETA){root.classList.add('dk-live');root.appendChild(foot)}
 /* the view-only badge, Sign out and the build stamp get their own strip */
 function dockFoot(){if(!BETA)return;const b=document.getElementById('live-badge'),f=document.getElementById('bt-foot');if(b&&b.parentNode!==foot.firstChild)foot.firstChild.appendChild(b);if(f&&f.parentNode!==foot)foot.appendChild(f)}
@@ -8436,7 +8772,7 @@ dockFoot();D.on('live-ready',()=>setTimeout(dockFoot,0));
 top.insertAdjacentHTML('beforeend',`<div class="dk-shell-logo">${[...'ASHWAKE'].map((c,i)=>`<i style="--i:${i}">${c}</i>`).join('')}</div><span class="dk-shell-demo" id="sh-topdemo" style="display:none">DEMO DATA</span>
 <div class="dk-shell-who"><div class="dk-shell-face" id="sh-face"></div><div class="dk-shell-nm"><span id="sh-nm"></span><span class="dk-shell-lv" id="sh-lv"></span><small id="sh-cls"></small></div></div>
 <div class="dk-shell-bars"><div class="dk-shell-bar"><em>XP</em><div class="dk-bar"><i id="sh-xp" style="--c:var(--purple)"></i></div><b id="sh-xpt"></b></div></div>
-<div class="dk-shell-fact" title="Your power, the same number the phone shows"><small>Power</small><b id="sh-pow"></b></div>
+<div class="dk-shell-fact" title="Your power"><small>Power</small><b id="sh-pow"></b></div>
 <button class="dk-shell-fact" id="sh-mis"><small></small><b></b></button><div class="dk-shell-fact hurt" id="sh-hurt" title="Hurt, 15% weaker until this runs out"><small>Hurt</small><b></b></div>
 <div class="dk-shell-sp"></div>
 <div class="dk-shell-cur" id="sh-scrap" title="Scrap">${px('rig','#c9b27c')}<span class="v">0</span></div>
@@ -8450,7 +8786,7 @@ const lookOf=()=>{const l=Math.floor(+S.look);return isFinite(l)&&l>=0?l%4:0};
 let faceSrc='';function drawFace(){let h='';try{h=D.hero(lookOf(),2,'me')}catch(e){h=D.hero(lookOf(),2)}if(h!==faceSrc){faceSrc=h;$t('sh-face').innerHTML=h}}
 function setFact(e,a,b){e.style.display=b?'':'none';if(a!=null)e.firstElementChild.textContent=a;e.lastElementChild.textContent=b||''}
 function tickTop(){const m=mission(),h=hurtLeft();setFact($t('sh-mis'),m?m.name:'',m?(now()>=m.end?'Back now':dur(m.end-now())):'');setFact($t('sh-hurt'),null,h?dur(h):'');
-const t=savedAt(),v=foot.querySelector('#sh-save');v.style.display=t?'':'none';v.lastChild.textContent=t?'Phone save · '+agoT(t):''}
+const t=savedAt(),v=foot.querySelector('#sh-save');v.style.display=t?'':'none';v.lastChild.textContent=t?'Saved · '+agoT(t):''}
 function syncTop(){S=D.state||S;
 $t('sh-nm').textContent=String(S.name==null||S.name===''?'Survivor':S.name).slice(0,24);$t('sh-lv').textContent='Lv '+Math.min(9999,lv());$t('sh-cls').textContent=String(S.cls==null?'':S.cls).slice(0,20);
 const a=arr(S.xp),mx=num(a[1])>0?num(a[1]):1,c=num(a[0]);$t('sh-xp').style.width=Math.max(0,Math.min(100,c/mx*100))+'%';$t('sh-xpt').textContent=fmt(Math.round(c))+' / '+fmt(mx);
@@ -8475,7 +8811,7 @@ function badges(){const L=readyList();['world','outpost','gear'].forEach(v=>dot(
 const n=L.length+(dueToday()?1:0),b=top.querySelector('.dk-shell-dkb .dk-shell-badge');b.hidden=!n;b.textContent=n||'';return L}
 /* ---------- stage / views ---------- */
 let cur=null,curDef=null,curEl=null;
-function placeholder(name){const n=navOf(name);return `<div class="dk-shell-ph">${px(n?n[2]:'ho_gate')}<h2>${n?n[1]:esc(name)}</h2><div>Open the phone game for this.</div></div>`}
+function placeholder(name){const n=navOf(name);return `<div class="dk-shell-ph">${px(n?n[2]:'ho_gate')}<h2>${n?n[1]:esc(name)}</h2><div>This page is not here yet.</div></div>`}
 D.on('go',name=>{if(name===cur)return;
 const def=D.views[name],old=curEl,oldDef=curDef;
 if(old){if(oldDef&&oldDef.unmount)try{oldDef.unmount()}catch(e){console.error(e)}old.classList.add('out');setTimeout(()=>old.remove(),120)}
@@ -8491,15 +8827,15 @@ const ACT={
 heal(){if(ENG('heal'))return;if(RO_('Patching up'))return;const c=healCost();if(!hurtLeft())return;if(S.scrap<c)return D.toast('Not enough scrap for that.');S.scrap-=c;MOCK.hurt=0;D.emit('state');D.toast('Patched up. Full power.')},
 claim(){if(ENG('claim'))return;if(RO_('Claiming a mission'))return;D.go('world')},
 recall(){if(ENG('recall'))return;if(RO_('Calling them back'))return;ask('Call them back?','They drop everything and come home with nothing.','Call back',()=>{MOCK.m=null;D.emit('state')})},
-daily(){if(RO_('The daily job'))return;D.go('world')},
+daily(){if(window.LIVE&&LIVE.engine)return D.go('world');if(RO_('The daily job'))return;D.go('world')},
 sup(){if(ENG('sup'))return;if(RO_('The supply drop'))return;if(MOCK.d.sup)return;MOCK.d.sup=1;gift(0,'Supply drop')},
 crate(){if(ENG('crate'))return;if(RO_('The chore crate'))return;if(MOCK.d.crate||!jobsDone())return;MOCK.d.crate=1;gift(3,'Chore crate')},
-code(){if(RO_('Redeeming a code'))return;D.toast('Codes need you signed in to your account.')},
-pwd(){if(RO_('Changing your password'))return;D.toast('You are playing without an account.')},
+code(){if(window.CAMPX&&window.CAMPX.code&&window.CAMPX.code())return;if(ENG('code'))return;if(RO_('Redeeming a code'))return;D.toast('Codes need you signed in to your account.')},
+pwd(){if(ENG('pwd'))return;if(RO_('Changing your password'))return;D.toast('You are playing without an account.')},
 signout(){if(window.LIVE&&LIVE.signOut)LIVE.signOut();else D.toast('You are playing without an account.')},
-restore(){if(RO_('Restoring a backup'))return;D.toast('The prototype has no save to restore into.')},
-reset(){if(RO_('Starting over'))return;ask('Leave '+S.name+' behind?','Their level, gear and shelter are gone for good.','Start over',()=>D.go('onboarding'))},
-mute(){if(RO_('The sound setting'))return;MOCK.mute=!MOCK.mute;D.emit('state')},
+restore(){if(window.LIVE&&LIVE.engine&&LIVE.open)return LIVE.open('hubset');if(RO_('Restoring a backup'))return;D.toast('The prototype has no save to restore into.')},
+reset(){if(ENG('reset'))return;if(RO_('Starting over'))return;ask('Leave '+S.name+' behind?','Their level, gear and shelter are gone for good.','Start over',()=>D.go('onboarding'))},
+mute(){if(ENG('mute'))return;if(RO_('The sound setting'))return;MOCK.mute=!MOCK.mute;D.emit('state')},
 motion(){const c=document.documentElement.classList.toggle('calm');lsSet('ashwake.beta.calm',c?'1':'0');D.toast(c?'Holding still.':'Animations on.');D.emit('state')}};
 if(lsGet('ashwake.beta.calm')==='1')document.documentElement.classList.add('calm');
 function ask(t,p,yes,fn){const w=el('div','dk-shell-pal open',`<div class="dk-shell-palbox dk-shell-ask"><h2>${esc(t)}</h2><p>${esc(p)}</p><div><button class="dk-btn gold">${esc(yes)}</button><button class="dk-btn">Close</button></div></div>`),[a,b]=w.querySelectorAll('button');a.onclick=()=>{w.remove();fn()};b.onclick=()=>w.remove();w.onclick=e=>{if(e.target===w)w.remove()};document.body.appendChild(w);a.focus()}
@@ -8509,33 +8845,53 @@ const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
 dock.insertAdjacentHTML('beforeend',`<div class="dk-shell-tabs"><button class="dk-shell-tab act" data-t="ready">Ready</button><button class="dk-shell-tab" data-t="today">Today</button><button class="dk-shell-tab" data-t="chat">Chat</button></div>
 <div class="dk-shell-pane act dk-scroll" data-p="ready"></div><div class="dk-shell-pane dk-scroll" data-p="today"></div><div class="dk-shell-pane" data-p="chat"></div>`);
 const tabs=[...dock.querySelectorAll('.dk-shell-tab')],panes=[...dock.querySelectorAll('.dk-shell-pane')];let curTab='ready';
-/* chat: party talk is the phone game's own (read from the engine, sent with its psay action). Guild and global rooms do not exist in the game yet. */
-let chatRoom='party',chatSeen=0,chatKey='';
-const chatSt=()=>{try{return window.LIVE&&LIVE.engineState?LIVE.engineState():null}catch(e){return null}};
-const chatMsgs=()=>{const st=chatSt(),blk=arr(raw().blk);return st&&st.party&&st.party.P?arr(st.party.PC).filter(m=>m&&!(m.by&&blk.includes(m.by))):[]};
-function buildChat(){const pn=panes[2];pn.innerHTML=`<div class="dk-shell-rooms"><button data-room="party">Party</button><button data-room="guild">Guild</button><button data-room="global">Global</button></div><div class="dk-shell-msgs dk-scroll"></div><div class="dk-shell-say"><input maxlength="120" placeholder="Say something" aria-label="Message the party" autocomplete="off"><button class="dk-btn gold" type="button">Send</button></div>`;
-pn.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{chatRoom=b.dataset.room;chatKey='';drawChat()});
+/* chat: three rooms, all the phone game's own. Party is its party chat (psay); Guild and Global are its chat rooms (gsay, wsay).
+The phone decides who may post (level 3 for global, mutes, the slow-down timer) and says why not in a toast, shown under the box. */
+let chatRoom='party',chatKey='',chatErr='',chatSent='',chatSentAt=0;
+const chatSeenT=(()=>{const d={party:-1,guild:-1};try{const o=JSON.parse(lsGet('ashwake.beta.cseen')||'{}');['party','guild'].forEach(k=>{if(typeof o[k]==='number')d[k]=o[k]})}catch(e){}return d})();
+const chatSt=()=>{try{const s=window.LIVE&&LIVE.engineState?LIVE.engineState():null;return s&&s.save?s:null}catch(e){return null}};
+const chatT=v=>typeof v==='number'?v:(Date.parse(v)||+v||0);
+const chatList=r=>{const st=chatSt();if(!st)return[];const blk=arr(st.save.blk),L=r==='party'?(st.save.party?arr(st.party&&st.party.PC):[]):r==='guild'?(st.save.op?arr(st.chat&&st.chat.guild):[]):arr(st.chat&&st.chat.global);return L.filter(m=>m&&!(m.by&&blk.includes(m.by)))};
+const chatMine=(m,st)=>{const u=window.SOCE?SOCE.uid():'';return u?String(m.by)===u:String(m.name||'')===String(st.save.name||'')};
+const chatLast=r=>{const st=chatSt();if(!st)return 0;const L=chatList(r);for(let i=L.length-1;i>=0;i--)if(!chatMine(L[i],st))return chatT(L[i].t)||i+1;return 0};
+const chatNew=r=>chatSeenT[r]>=0&&chatLast(r)>chatSeenT[r];
+function chatMark(r){if(r==='global'||!chatSt())return;const v=chatLast(r);if(v>chatSeenT[r]){chatSeenT[r]=v;lsSet('ashwake.beta.cseen',JSON.stringify(chatSeenT))}}
+function buildChat(){const pn=panes[2];pn.innerHTML=`<div class="dk-shell-rooms"><button data-room="party">Party</button><button data-room="guild">Guild</button><button data-room="global">Global</button></div><div class="dk-shell-msgs dk-scroll"></div><div class="dk-shell-say"><input maxlength="120" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="dk-btn gold" type="button">Send</button></div><p class="dk-shell-cnote"></p>`;
+pn.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{chatRoom=b.dataset.room;chatKey='';chatErr='';drawChat();if(window.SOCE)SOCE.refresh('chat')});
 const f=pn.querySelector('.dk-shell-say'),inp=f.querySelector('input');
-const send=()=>{const t=inp.value.replace(/\s+/g,' ').trim().slice(0,120);if(!t)return;const st=chatSt();if(!st||!st.party||!st.party.P||!LIVE.has('psay'))return;inp.value='';LIVE.act('psay',t);setTimeout(drawChat,400)};
+const send=()=>{const t=inp.value.replace(/\s+/g,' ').trim().slice(0,120),k={party:'psay',guild:'gsay',global:'wsay'}[chatRoom];if(!t||inp.disabled)return;if(!chatSt()||!LIVE.has(k))return;inp.value='';chatErr='';chatSent=t;chatSentAt=Date.now();LIVE.act(k,t);if(window.SOCE)SOCE.kick();setTimeout(drawChat,400)};
 f.querySelector('button').onclick=send;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
-inp.addEventListener('keydown',e=>e.stopPropagation())}
-function drawChat(){const pn=panes[2];if(!pn.firstChild)buildChat();const st=chatSt(),box=pn.querySelector('.dk-shell-msgs'),f=pn.querySelector('.dk-shell-say');
-pn.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('act',b.dataset.room===chatRoom));
-let h='',can=false;
-if(chatRoom==='guild')h='<p class="dk-shell-quiet">Guild chat is not in the game yet.</p>';
-else if(chatRoom==='global')h='<p class="dk-shell-quiet">Global chat is not open yet. It needs report, mute and a word filter first.</p>';
-else if(!st)h='<p class="dk-shell-quiet">Chat works once you are signed in on the live game.</p>';
-else if(!st.signedIn)h='<p class="dk-shell-quiet">Sign in to talk to your party.</p>';
-else if(!st.party||!st.party.P)h='<p class="dk-shell-quiet">You are not in a party.</p><button class="dk-btn" data-act="go:party">Find a party</button>';
-else{const L=chatMsgs(),me=String(S.name||'');can=true;h=L.length?L.map(m=>`<div class="dk-shell-msg${String(m.name||'')===me?' me':''}"><b>${esc(m.name||'Someone')}</b>${esc(String(m.text||'').slice(0,120))}</div>`).join(''):'<p class="dk-shell-quiet">No messages yet.</p>';if(curTab==='chat')chatSeen=L.length}
-f.style.display=can?'':'none';const k=chatRoom+h;if(k!==chatKey){chatKey=k;box.innerHTML=h;box.scrollTop=box.scrollHeight}}
-function chatBadge(){const n=chatMsgs().length;if(curTab==='chat')chatSeen=n;tabs[2].classList.toggle('unr',n>chatSeen)}
+inp.addEventListener('keydown',e=>e.stopPropagation());
+/* report or block, per message: the phone's own report (prepgo) and block (pblock) */
+pn.querySelector('.dk-shell-msgs').addEventListener('click',e=>{const b=e.target.closest('button[data-rep]');if(!b||!window.SOCE)return;const m=chatList(chatRoom).find(x=>String(x.id)===b.dataset.rep);if(!m)return;
+const R=SOCE.REASONS||[['other','Something else']],nm=esc(String(m.name||'this player'));
+D.menu(e.clientX,e.clientY,R.map(r=>({label:'Report: '+esc(r[1]),fn:()=>SOCE.report(String(m.id),r[0])})).concat([{label:'Block '+nm,danger:1,fn:()=>SOCE.act('pblock',String(m.by))}]))});
+if(window.SOCE)SOCE.onToast(t=>{if(Date.now()-chatSentAt>6000||!/slow down|level 3|muted|not in a guild|could not send|nothing to send|signed in|not open yet/i.test(t))return;chatErr=t;if(!inp.value&&chatSent)inp.value=chatSent;chatSent='';chatKey='';drawChat();setTimeout(()=>{if(chatErr===t){chatErr='';drawChat()}},6000)})}
+function drawChat(){const pn=panes[2];if(!pn.firstChild)buildChat();const st=chatSt(),box=pn.querySelector('.dk-shell-msgs'),f=pn.querySelector('.dk-shell-say'),note=pn.querySelector('.dk-shell-cnote'),inp=f.querySelector('input');
+if(curTab==='chat')chatMark(chatRoom);
+pn.querySelectorAll('[data-room]').forEach(b=>{const r=b.dataset.room;b.classList.toggle('act',r===chatRoom);b.classList.toggle('unr',r!==chatRoom&&r!=='global'&&chatNew(r))});
+let h='',can=false,nt='',off=false;
+if(!st)h='<p class="dk-shell-quiet">Chat works once you are signed in on the live game.</p>';
+else if(!st.signedIn)h='<p class="dk-shell-quiet">Chat needs you signed in to an account.</p>';
+else if(chatRoom==='party'&&!(st.save.party&&st.party&&st.party.P))h='<p class="dk-shell-quiet">You are not in a party.</p><button class="dk-btn" data-act="go:party">Find a party</button>';
+else if(chatRoom==='guild'&&!st.save.op)h='<p class="dk-shell-quiet">You are not in a guild.</p><button class="dk-btn" data-act="go:guild">Find a guild</button>';
+else{const L=chatList(chatRoom),lv=num(st.save.lv),mu=!!st.muted;can=true;
+h=L.length?L.map(m=>{const mine=chatMine(m,st);return`<div class="dk-shell-msg${mine?' me':''}"><b>${esc(m.name||'Someone')}${!mine&&m.by&&m.id!=null?`<button type="button" data-rep="${esc(m.id)}" title="Report or block" aria-label="Report or block ${esc(m.name||'this player')}">⋯</button>`:''}</b>${esc(String(m.text||'').slice(0,120))}</div>`}).join(''):'<p class="dk-shell-quiet">No messages yet.</p>';
+off=chatRoom!=='party'&&(mu||(chatRoom==='global'&&lv<3));
+nt=chatRoom==='party'?'Only your party sees this.':mu?'You are muted in chat.':chatRoom==='guild'?'Only your guild sees this.':lv<3?'Reach level 3 to post here.':'Everyone sees this. One message every 5 seconds.'}
+f.style.display=can?'':'none';note.style.display=can?'':'none';if(inp.disabled!==off)inp.disabled=off;f.querySelector('button').disabled=off;
+const er=can&&!off&&chatErr?chatErr:'',nx=er||nt;if(note.textContent!==nx)note.textContent=nx;note.classList.toggle('err',!!er);
+const k=chatRoom+h;if(k!==chatKey){const near=!chatKey||box.scrollHeight-box.scrollTop-box.clientHeight<60;chatKey=k;box.innerHTML=h;if(near)box.scrollTop=box.scrollHeight}}
+function chatBadge(){if(chatSt())['party','guild'].forEach(r=>{if(chatSeenT[r]<0)chatSeenT[r]=chatLast(r)});if(curTab==='chat')chatMark(chatRoom);tabs[2].classList.toggle('unr',chatNew('party')||chatNew('guild'))}
+if(window.SOCE){SOCE.watch(()=>{chatBadge();if(curTab==='chat')drawChat()});
+setInterval(()=>{if(document.hidden||!chatSt())return;if(curTab==='chat'&&chatRoom!=='party')SOCE.refresh('chat')},6000);
+setInterval(()=>{if(!document.hidden&&chatSt()&&chatSt().save.op&&curTab!=='chat')SOCE.refresh('chat')},30000)}
 function setTab(t){curTab=t;tabs.forEach(b=>b.classList.toggle('act',b.dataset.t===t));panes.forEach(p=>p.classList.toggle('act',p.dataset.p===t));drawDock()}
 tabs.forEach(b=>b.onclick=()=>setTab(b.dataset.t));panes.forEach(p=>on(p));
 function drawDock(L){L=L||readyList();tabs[0].textContent='Ready'+(L.length?' '+L.length:'');tabs[1].classList.toggle('unr',dueToday());
 chatBadge();if(curTab==='chat'){drawChat();return}
 if(curTab==='ready')put(panes[0],`<h4>${L.length?'Ready for you':'Nothing needs you right now'}</h4>${L.map(i=>`<div class="dk-shell-rdy"><b>${esc(i.txt)}</b><button class="dk-btn gold" data-act="go:${i.to}">Go see</button></div>`).join('')}
-<h4>Next up</h4><ul class="dk-shell-next">${nextUp().map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>${BETA?'<p class="dk-shell-note">Party hauls, invites, gifts, guild runs and world boss rewards show on the phone game.</p>':''}`);
+<h4>Next up</h4><ul class="dk-shell-next">${nextUp().map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>${BETA?'<p class="dk-shell-note">World boss rewards show on the World Boss screen.</p>':''}`);
 else{const d=dayD(),n=DAILY(),lim=dLim(),op=num(d.op),mid=new Date();mid.setHours(24,0,0,0);const jd=jobsDone();
 put(panes[1],`<h4>Today’s job<span>New day in ${dur(Math.ceil((mid-now())/6e4)*6e4)}</span></h4><div class="dk-shell-rdy"><div><b>${esc(n.name)}</b><small>${lim>1?`Two tries a day, thanks to the radio tower. ${Math.max(0,lim-op)} left.`:'One try a day. Brings back Solid gear or better if it goes well.'}</small><small>${fmt(n.xp)} XP</small></div><button class="dk-btn ${mission()||op>=lim?'':'gold'}" data-act="daily" ${mission()||op>=lim?'disabled':''}>${op>=lim?'Taken today':'Take the job'}</button></div>
 <div class="dk-shell-rdy"><div><b>Supply drop</b><small>A parachute in the rain. Free scrap and one item.</small></div><button class="dk-btn ${d.sup?'':'gold'}" data-act="sup" ${d.sup?'disabled':''}>${d.sup?'Opened':'Open it'}</button></div>
@@ -8774,7 +9130,7 @@ const draw=()=>{const calm=document.documentElement.classList.contains('calm'),c
 v.innerHTML=`<div class="dk-shell-page dk-scroll"><div class="hd"><h1>Menu</h1><span>Build ${esc(PHONE.BUILD)}</span></div>
 <section class="dk-panel">${row('Redeem a code','Codes come from the people who run Ashwake. Most work once per survivor; a few come back every day.',bt('code','Code'))}${row('Today’s jobs','The daily job and a few small goals.',bt('today','Today'))}${row('Patch notes','What changed in the game.',bt('go:news','News'))}</section>
 <section class="dk-panel"><h3>Settings</h3>
-${row('Backup code','Everything: level, gear, stash, shelter, pets, hats, crew. Keep a copy somewhere safe, and take it with you to a new browser, phone or address.'+(code?'<textarea readonly rows="2" aria-label="Backup code"></textarea>':''),code?bt('copy','Copy it',1):'<span class="dk-dim">No save loaded</span>')}
+${row('Backup code','Everything: level, gear, stash, shelter, pets, hats, crew. Keep a copy somewhere safe, and take it with you to a new browser or device.'+(code?'<textarea readonly rows="2" aria-label="Backup code"></textarea>':''),code?bt('copy','Copy it',1):'<span class="dk-dim">No save loaded</span>')}
 ${row('Motion',calm?'The scene is holding still.':'Scenes and panels are moving.',bt('motion',calm?'Turn animations on':'Hold the scene still'))}
 ${row('Sound',raw().mute?'Sound is off in your save.':'Sound is on in your save.',bt('mute',raw().mute?'Sound on':'Sound off'))}
 ${row('Account',BETA?'Signed in. Your survivor is saved to your account and follows you between devices.':'You are playing without an account.',bt('pwd','Change password')+bt('signout','Sign out'))}
@@ -8807,4 +9163,261 @@ addEventListener('keydown',e=>{if(hideUI())return;if(/INPUT|TEXTAREA/.test(e.tar
 const hideUI=()=>!!(window.LIVE&&LIVE.ro);   /* never exists in the live beta */
 function boot(){document.body.append(flash,ban);label();if(hideUI())return;document.body.append(pill,ui);pill.onclick=()=>{ui.hidden=!ui.hidden};addEventListener('pointerdown',e=>{if(!ui.hidden&&!ui.contains(e.target)&&e.target!==pill)ui.hidden=true})}
 if(document.body)boot();else addEventListener('DOMContentLoaded',boot);
+})();
+/* ======================= SHELL BRIDGE (no phone view) =======================
+The phone game runs in a hidden frame and is never shown. Everything the player sees is drawn here.
+API for modules (all on window.LIVE):
+  LIVE.act(name,...args)          run a phone action (same as a tap on data-a="name:a:b"); true if it ran
+  LIVE.has(name)                  is that action there
+  LIVE.engineState()              ASH.state(): save, tab, signedIn, cloud, others, boss, chat{guild,global}, party{}, guild{}
+  LIVE.engineWin() / engineDoc()  the hidden game's window / document (same origin), or null
+  LIVE.input(id,value)            put a value in one of the game's own inputs (#cmsg, #ocode, #pcode ...) and fire its input event
+  LIVE.click(selector)            click one of the game's own elements; true if found and not disabled
+  LIVE.page(name,...args)         switch the hidden game's page silently, e.g. LIVE.page('hub','news') or LIVE.page('tab','crypto')
+  LIVE.html(selector)             that element's inner HTML from the game, sanitized, as a string ('' if missing)
+  LIVE.mirrorCanvas(sel,canvas)   keep `canvas` showing the pixels of the game's canvas `sel` (selector or element); returns stop()
+  LIVE.mirror(sel,hostEl,opts)    a live, clickable, typeable copy of one of the game's elements inside hostEl; returns {stop(),refresh()}
+                                  opts.cls adds classes to the host ('eb-main' for a page, 'eb-dlg' for a sheet); opts.onRender(host)
+  LIVE.open(name,...args)         run a phone action, then show the game's current page in the desktop stage (view 'eng')
+  LIVE.closeDialog()              close the game's open sheet (and its desktop window)
+  LIVE.deny(label)                a plain "not on the desktop yet" toast. Nothing else happens.
+Events on DESK: 'eng-show' (the game opened a sheet), 'eng-hide'. The sheet itself is shown by this file as a desktop window. */
+(function(){
+'use strict';
+const D=window.DESK,LIVE=window.LIVE;if(!D||!LIVE||LIVE.shell)return;LIVE.shell=true;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const win=()=>{try{const f=LIVE._frame&&LIVE._frame();return f&&f.contentWindow||null}catch(e){return null}};
+const doc=()=>{try{const w=win();return w&&w.document||null}catch(e){return null}};
+const ash=()=>{try{return LIVE._ash?LIVE._ash():null}catch(e){return null}};
+const q=(s)=>{const d=doc();if(!d)return null;try{return typeof s==='string'?d.querySelector(s):s}catch(e){return null}};
+LIVE.engineWin=win;LIVE.engineDoc=doc;
+LIVE.input=function(id,value){const d=doc(),e=d&&d.getElementById(String(id));if(!e)return false;
+ try{if(e.type==='checkbox'||e.type==='radio')e.checked=!!value;else e.value=value==null?'':String(value);
+  const W=win();e.dispatchEvent(new W.Event('input',{bubbles:true}));e.dispatchEvent(new W.Event('change',{bubbles:true}))}catch(x){return false}return true};
+LIVE.click=function(sel){const e=q(sel);if(!e||e.disabled)return false;try{e.click()}catch(x){return false}later();return true};
+LIVE.page=function(name){const a=ash();if(!a||!LIVE.has(name))return false;try{a.act.apply(a,arguments)}catch(e){try{console.error('[engine] page failed',name,e)}catch(x){}return false}later();return true};
+LIVE.html=function(sel){const e=q(sel);if(!e)return'';try{return D.safeHTML(swapTags(e.innerHTML))}catch(x){return''}};
+LIVE.closeDialog=function(){const d=doc(),g=d&&d.getElementById('dlg');try{if(g&&g.open)g.close()}catch(e){}closeModal()};
+function later(){try{LIVE._pull&&LIVE._pull()}catch(e){}}
+
+/* ---------- the game's own styles, scoped under .eb so a copied piece looks right on the desktop ---------- */
+let cssFor=null;
+const TOK=[[/(^|[\s>+~(,])dialog(?![\w-])/g,'$1.eb-dlg'],[/#dlg(?![\w-])/g,'.eb-dlg'],[/#main(?![\w-])/g,'.eb-main'],[/(^|[\s>+~(,])main(?![\w-])/g,'$1.eb-main'],
+ [/(^|[\s>+~(,])fieldset(?![\w-])/g,'$1[data-tag="fieldset"]'],[/(^|[\s>+~(,])legend(?![\w-])/g,'$1[data-tag="legend"]'],[/(^|[\s>+~(,])details(?![\w-])/g,'$1[data-tag="details"]'],[/(^|[\s>+~(,])summary(?![\w-])/g,'$1[data-tag="summary"]']];
+function splitSel(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('||ch==='[')d++;else if(ch===')'||ch===']')d--;if(ch===','&&d===0){out.push(cur);cur=''}else cur+=ch}if(cur.trim())out.push(cur);return out}
+function scopeSel(s){s=s.trim();if(!s)return'';
+ if(/^(html|body|:root)(\.[\w-]+)*$/.test(s))return'.eb';
+ s=s.replace(/^(html|body|:root)(\.[\w-]+)*\s+/,'');
+ for(const[re,to]of TOK)s=s.replace(re,to);
+ if(/^\.eb-(dlg|main)(?![\w-])/.test(s))return'.eb'+s;
+ return'.eb '+s}
+function scopeRules(rules,W){let out='';for(const r of Array.from(rules||[])){
+  try{if(r instanceof W.CSSStyleRule){const sel=splitSel(r.selectorText).map(scopeSel).filter(Boolean).join(',');if(sel)out+=sel+'{'+r.style.cssText+'}\n'}
+   else if(r instanceof W.CSSMediaRule)out+='@media '+r.conditionText+'{'+scopeRules(r.cssRules,W)+'}\n';
+   else if(W.CSSSupportsRule&&r instanceof W.CSSSupportsRule)out+='@supports '+r.conditionText+'{'+scopeRules(r.cssRules,W)+'}\n';
+   else if(r instanceof W.CSSKeyframesRule)out+=r.cssText+'\n'}catch(e){}}return out}
+function scopeCss(){const d=doc(),W=win();if(!d||!W||cssFor===d)return;let css='';
+ for(const sh of Array.from(d.styleSheets)){try{css+=scopeRules(sh.cssRules,W)}catch(e){}}
+ if(!css)return;cssFor=d;let st=document.getElementById('eb-phone-css');if(!st){st=el('style');st.id='eb-phone-css';document.head.insertBefore(st,document.getElementById('eb-css'))}
+ st.textContent=css}
+LIVE.scopeCss=scopeCss;
+const swapTags=h=>String(h).replace(/<(\/?)(fieldset|legend|details|summary)(?=[\s>])/gi,(m,c,t)=>c?'</div':'<div data-tag="'+t.toLowerCase()+'"');
+
+/* ---------- mirror: a live copy of one game element that forwards clicks, typing and pointer moves ---------- */
+const WATCH=['class','hidden','disabled','style','aria-pressed','aria-current','aria-expanded','aria-selected','open','value','checked','width','height','viewBox','points','d','x','y','cx','cy','x1','x2','y1','y2','fill','stroke'];
+const ACTIVE='button,[data-a],select,input,textarea';
+/* change only what differs, so focus, caret, scroll and a half-finished click survive a refresh */
+function morph(to,from){let a=to.firstChild,b=from.firstChild;
+ while(b){const nb=b.nextSibling;
+  if(!a){to.appendChild(b)}
+  else if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){const na=a.nextSibling;to.replaceChild(b,a);a=na;b=nb;continue}
+  else if(a.nodeType===1){
+   for(const at of Array.from(a.attributes)){if(!b.hasAttribute(at.name))a.removeAttribute(at.name)}
+   for(const at of Array.from(b.attributes)){if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value)}
+   if(a.nodeName!=='CANVAS'||a.firstChild||b.firstChild)morph(a,b)}
+  else if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;
+  if(a)a=a.nextSibling;b=nb}
+ while(a){const na=a.nextSibling;to.removeChild(a);a=na}}
+function mirror(sel,host,opts){opts=opts||{};let src=null,map=[],last=null,mo=null,tq=0,stopped=false,cv=0,down=false;
+ host.classList.add('eb');if(opts.cls)String(opts.cls).split(' ').forEach(c=>c&&host.classList.add(c));
+ const find=()=>{const e=q(sel);return e&&e.isConnected?e:null};
+ const twin=n=>{const i=n&&n.getAttribute&&n.getAttribute('data-mi');return i==null?null:map[+i]||null};
+ function watch(){if(mo){try{mo.disconnect()}catch(e){}mo=null}if(!src)return;const W=win();if(!W)return;
+  mo=new W.MutationObserver(()=>{if(!tq)tq=setTimeout(()=>{tq=0;render()},30)});
+  mo.observe(src,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:WATCH})}
+ function paint(){host.querySelectorAll('canvas[data-mi]').forEach(c=>{const s=twin(c);if(!s||!s.width||!s.height)return;
+   try{if(c.width!==s.width)c.width=s.width;if(c.height!==s.height)c.height=s.height;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,c.width,c.height);x.drawImage(s,0,0)}catch(e){}})}
+ function render(){if(stopped)return;const now=find();if(now!==src){src=now;watch();last=null}
+  if(!src){if(last!==''){host.textContent='';last=''}return}
+  scopeCss();
+  map=[];let i=0;src.querySelectorAll('*').forEach(e=>{if(e.getAttribute('data-mi')!==String(i))e.setAttribute('data-mi',i);map[i++]=e});
+  const html=swapTags(src.innerHTML);
+  if(html!==last){last=html;
+   const tpl=document.createElement('div');tpl.innerHTML=html;   /* the hardened innerHTML setter sanitizes this */
+   tpl.querySelectorAll('[id]').forEach(e=>{e.setAttribute('data-eid',e.id);e.removeAttribute('id')});
+   tpl.querySelectorAll('[for]').forEach(e=>e.removeAttribute('for'));
+   morph(host,tpl)}
+  /* state the markup does not carry */
+  host.querySelectorAll('input[data-mi],select[data-mi],textarea[data-mi]').forEach(t=>{const s=twin(t);if(!s)return;
+   if((s.type==='password'||/^(npw|fpw|gpass)$/.test(s.id))&&t.type!=='password')t.type='password';   /* passwords are never shown in the clear on the desktop */
+   if(t!==document.activeElement&&'value'in s&&t.value!==s.value)t.value=s.value;if('checked'in s&&t.checked!==s.checked)t.checked=s.checked;t.disabled=!!s.disabled});
+  host.querySelectorAll('button[data-mi]').forEach(t=>{const s=twin(t);if(s)t.disabled=!!s.disabled});
+  host.querySelectorAll('[data-mi]').forEach(t=>{const s=twin(t);if(s&&s.scrollTop>0&&s.scrollHeight>s.clientHeight){const r=s.scrollTop/(s.scrollHeight-s.clientHeight);t.scrollTop=r*(t.scrollHeight-t.clientHeight)}});
+  paint();if(opts.onRender)try{opts.onRender(host)}catch(e){}}
+ /* typing and choices go into the game's own fields */
+ function push(t){const s=twin(t);if(!s)return;try{const W=win();
+   if(t.type==='checkbox'||t.type==='radio'){if(s.checked!==t.checked)s.click()}
+   else if(s.value!==t.value){s.value=t.value;s.dispatchEvent(new W.Event('input',{bubbles:true}));if(t.tagName==='SELECT')s.dispatchEvent(new W.Event('change',{bubbles:true}))}}catch(e){}}
+ const pushAll=()=>host.querySelectorAll('input[data-mi],select[data-mi],textarea[data-mi]').forEach(t=>{if(t.type!=='checkbox'&&t.type!=='radio')push(t)});
+ const drawn=t=>{const c=t.closest('canvas[data-mi],svg[data-eid]');return c&&!c.closest('button,[data-a]')?c:null};
+ function fwd(type,e,c){const t=e.target.closest('[data-mi]')||c,s=twin(t)||twin(c),sc=twin(c);if(!s||!sc)return;const W=win();
+  try{const hr=c.getBoundingClientRect(),er=sc.getBoundingClientRect();if(!hr.width||!hr.height)return;
+   const x=er.left+(e.clientX-hr.left)*er.width/hr.width,y=er.top+(e.clientY-hr.top)*er.height/hr.height;
+   const init={bubbles:true,cancelable:true,clientX:x,clientY:y,screenX:x,screenY:y,button:e.button||0,buttons:e.buttons||0,pointerId:1,pointerType:'mouse',isPrimary:true};
+   const Ev=/^pointer/.test(type)?W.PointerEvent:W.MouseEvent;(sc.contains(s)?s:sc).dispatchEvent(new Ev(type,init))}catch(x){}}
+ const on=(t,f,o)=>host.addEventListener(t,f,o);
+ on('input',e=>{if(e.target.matches&&e.target.matches('input,textarea'))push(e.target)});
+ on('change',e=>{if(e.target.matches&&e.target.matches('select,input'))push(e.target)});
+ on('keydown',e=>{if(e.key!=='Enter'||!e.target.matches||!e.target.matches('input'))return;const s=twin(e.target);if(!s)return;push(e.target);e.preventDefault();
+  try{const W=win();s.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}))}catch(x){}later();setTimeout(render,60)});
+ on('click',e=>{const c=drawn(e.target);if(c){fwd('click',e,c);later();setTimeout(render,60);return}
+  let t=e.target.closest('[data-mi]');while(t&&host.contains(t)){const s=twin(t);if(s&&s.matches&&s.matches(ACTIVE))break;t=t.parentElement&&t.parentElement.closest('[data-mi]')}
+  if(!t||!host.contains(t))return;const s=twin(t);if(!s||/^(INPUT|SELECT|TEXTAREA)$/.test(s.tagName))return;
+  e.preventDefault();if(s.disabled)return;pushAll();try{s.click()}catch(x){try{console.error('[engine] click failed',x)}catch(y){}}later();setTimeout(render,60)});
+ on('pointerdown',e=>{const c=drawn(e.target);if(c){down=true;fwd('pointerdown',e,c);fwd('mousedown',e,c)}});
+ on('pointermove',e=>{const c=drawn(e.target);if(c&&(down||e.pointerType==='mouse')){fwd('pointermove',e,c);fwd('mousemove',e,c)}});
+ const up=e=>{if(!down)return;down=false;const c=drawn(e.target)||host.querySelector('canvas[data-mi],svg[data-eid]');if(c){fwd('pointerup',e,c);fwd('mouseup',e,c)}setTimeout(render,60)};
+ on('pointerup',up);on('pointerleave',up);
+ cv=setInterval(()=>{if(!host.isConnected){api.stop();return}if(find()!==src)render();else paint()},160);
+ const api={stop(){if(stopped)return;stopped=true;clearInterval(cv);clearTimeout(tq);if(mo)try{mo.disconnect()}catch(e){}},refresh:render,src:()=>src};
+ render();return api}
+LIVE.mirror=mirror;
+LIVE.mirrorCanvas=function(sel,canvas){const t=setInterval(()=>{if(!canvas.isConnected){clearInterval(t);return}const s=q(sel);if(!s||!s.width)return;
+  try{if(canvas.width!==s.width)canvas.width=s.width;if(canvas.height!==s.height)canvas.height=s.height;const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,canvas.width,canvas.height);x.drawImage(s,0,0)}catch(e){}},160);
+ return()=>clearInterval(t)};
+
+/* ---------- the game's sheets (confirms, results, choices) as desktop windows ---------- */
+let modal=null,modalMir=null;
+function closeModal(){if(modalMir){modalMir.stop();modalMir=null}if(modal){modal.remove();modal=null}}
+function openModal(){const d=doc(),g=d&&d.getElementById('dlg');if(!g||!g.open){closeModal();return}
+ if(modal)return modalMir&&modalMir.refresh();
+ modal=el('div','eb-modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+ const box=el('div','eb-box'),x=el('button','eb-x','Close');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>LIVE.closeDialog();
+ const host=el('div','eb-host');box.append(x,host);modal.append(box);document.body.appendChild(modal);
+ modal.addEventListener('mousedown',e=>{if(e.target===modal)LIVE.closeDialog()});
+ modalMir=mirror('#dlg',host,{cls:'eb-dlg'});
+ setTimeout(()=>{const f=host.querySelector('input:not([disabled]),button.go:not([disabled]),button:not([disabled])');if(f)try{f.focus({preventScroll:true})}catch(e){}},50)}
+D.on('eng-show',()=>setTimeout(openModal,0));
+D.on('eng-hide',()=>{closeModal();later()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){e.stopPropagation();LIVE.closeDialog()}},true);
+setInterval(()=>{const d=doc(),g=d&&d.getElementById('dlg');if(modal&&(!g||!g.open))closeModal();else if(!modal&&g&&g.open)openModal()},400);
+
+/* ---------- any page of the game, in the desktop stage (view 'eng'). Used for whatever has no screen of its own yet ---------- */
+let pageMir=null;
+D.view('eng',{title:'Ashwake',icon:'home',
+ mount(v){const wrap=el('div','eb-page dk-scroll'),host=el('div','eb-pagehost');wrap.append(host);v.append(wrap);
+  pageMir=mirror('#main',host,{cls:'eb-main',onRender(){const st=LIVE.engineState();if(st&&st.tab==='home'&&LIVE._cur==='eng')D.go('home')}})},
+ unmount(){if(pageMir){pageMir.stop();pageMir=null}}});
+LIVE.open=function(name){const ok=LIVE.page.apply(LIVE,arguments);if(!ok)return false;const st=LIVE.engineState();
+ if(st&&st.tab==='home'){D.go('home');return true}
+ if(LIVE._cur==='eng'){pageMir&&pageMir.refresh()}else D.go('eng');return true};
+
+/* ---------- sign in, new survivor, play without an account: desktop screens that fill the game's own form ---------- */
+let gate=null,gView='',gMir=null,gUI=null;
+function gateRoot(){if(gate)return gate;gate=el('div','eb-gate');gate.id='eb-gate';const card=el('div','eb-card');card.id='eb-card';
+ gate.append(el('div','eb-logo','ASHWAKE'),el('div','eb-sub','Desktop beta'),card);document.body.appendChild(gate);return gate}
+function setView(v){if(gView===v)return false;gView=v;if(gMir){gMir.stop();gMir=null}gUI=null;const c=gateRoot().querySelector('#eb-card');c.textContent='';c.className='eb-card eb-v-'+v;return true}
+function vLoading(text,failed){if(setView('load'+(failed?'x':''))){const c=gate.querySelector('#eb-card');c.append(el('p','eb-msg',text));
+  if(failed){const b=el('button','dk-btn gold','Try again');b.type='button';b.onclick=()=>location.reload();c.append(b)}}
+ else{const p=gate.querySelector('.eb-msg');if(p&&p.textContent!==text)p.textContent=text}}
+function vSign(d){const g=id=>d.getElementById(id);
+ if(setView('sign')){const c=gate.querySelector('#eb-card');
+  const f=el('form','eb-form');f.setAttribute('autocomplete','on');f.noValidate=true;
+  const h=el('h2',null,'Sign in'),p=el('p','eb-dim','Your callsign and password. Same survivor, same save, on any device.');
+  const name=el('input');name.type='text';name.maxLength=16;name.placeholder='Callsign';name.autocomplete='username';name.setAttribute('aria-label','Callsign');name.spellcheck=false;
+  const row=el('div','eb-row'),pass=el('input');pass.type='password';pass.placeholder='Password';pass.autocomplete='current-password';pass.setAttribute('aria-label','Password');pass.maxLength=72;
+  const eye=el('button','dk-btn','Show');eye.type='button';eye.onclick=()=>{pass.type=pass.type==='password'?'text':'password';eye.textContent=pass.type==='password'?'Show':'Hide'};
+  row.append(pass,eye);
+  const age=el('div','eb-age');age.hidden=true;const ap=el('p','eb-dim','When were you born? This only checks you are 13 or older. It is not saved.'),ar=el('div','eb-row'),mon=el('select'),yr=el('select');
+  mon.setAttribute('aria-label','Birth month');yr.setAttribute('aria-label','Birth year');ar.append(mon,yr);age.append(ap,ar);
+  const acts=el('div','eb-acts'),bin=el('button','dk-btn gold','Sign in');bin.type='submit';const bup=el('button','dk-btn','New survivor');bup.type='button';acts.append(bin,bup);
+  const sug=el('button','eb-link','Make up a password for me');sug.type='button';
+  const warn=el('p','eb-warn','Use a silly password, not one you use anywhere else. There is no email, so there is no way to reset it. Write it down.');
+  const msg=el('p','eb-msg');msg.setAttribute('role','status');
+  const off=el('button','eb-link','Play without an account');off.type='button';
+  const legal=el('p','eb-legal');const a1=el('a',null,'Terms'),a2=el('a',null,'Privacy Policy');a1.href='../terms.html';a2.href='../privacy.html';a1.target=a2.target='_blank';a1.rel=a2.rel='noopener';
+  legal.append('By making a survivor you agree to the ',a1,' and the ',a2,'.');
+  f.append(h,p,name,row,sug,warn,age,acts,msg,legal,off);c.append(f);
+  const fill=()=>{const d2=doc();if(!d2)return false;const n=d2.getElementById('gname'),pw=d2.getElementById('gpass');if(!n||!pw)return false;n.value=name.value;pw.value=pass.value;
+   const m=d2.getElementById('gmon'),y=d2.getElementById('gyr');if(m&&!age.hidden)m.value=mon.value;if(y&&!age.hidden)y.value=yr.value;return true};
+  const press=id=>{if(!fill())return;const d2=doc(),b=d2.getElementById(id);if(b&&!b.disabled)b.click()};
+  f.addEventListener('submit',e=>{e.preventDefault();press('gin')});
+  bup.onclick=()=>press('gup');
+  off.onclick=()=>{const d2=doc(),b=d2&&d2.getElementById('goff');if(b)b.click()};
+  sug.onclick=()=>{const d2=doc(),b=d2&&d2.getElementById('gsug'),pw=d2&&d2.getElementById('gpass');if(!b||!pw)return;b.click();pass.value=pw.value;pass.type='text';eye.textContent='Hide'};
+  gUI={name,pass,age,mon,yr,msg,off,bin,bup,opts:''};setTimeout(()=>{try{name.focus()}catch(e){}},30)}
+ const U=gUI;if(!U)return;
+ const ga=g('gage'),gm=g('gmsg'),go=g('goff'),gi=g('gin'),gu=g('gup'),em=g('gmon'),ey=g('gyr');
+ if(ga&&U.age.hidden!==ga.hidden)U.age.hidden=ga.hidden;
+ if(em&&ey){const sig=em.options.length+'|'+ey.options.length;if(sig!==U.opts){U.opts=sig;for(const[a,b]of[[em,U.mon],[ey,U.yr]]){b.textContent='';for(const o of Array.from(a.options)){const n=el('option',null,o.textContent);n.value=o.value;b.append(n)}}}}
+ if(gm){if(U.msg.textContent!==gm.textContent)U.msg.textContent=gm.textContent;const cls='eb-msg'+(/err/.test(gm.className)?' err':/ok/.test(gm.className)?' ok':'');if(U.msg.className!==cls)U.msg.className=cls}
+ if(go&&U.off.textContent!==go.textContent&&go.textContent.trim())U.off.textContent=go.textContent.trim()==='Play'?'Play':go.textContent.trim();
+ if(gi){U.bin.disabled=!!gi.disabled}if(gu){U.bup.disabled=!!gu.disabled}}
+function vMake(){if(!setView('make'))return;const c=gate.querySelector('#eb-card');c.append(el('h2',null,'New survivor'),el('p','eb-dim','Pick a name, a class and a look. You can change the look later.'));
+ const host=el('div','eb-makehost');c.append(host);gMir=mirror('#make',host,{cls:'eb-main'})}
+function gateTick(){const d=doc(),a=ash();let st=null;try{st=a?a.state():null}catch(e){}
+ const live=!!(st&&st.save&&typeof st.save==='object');
+ if(live){if(gate){if(gUI)gUI.pass.value='';if(gMir){gMir.stop();gMir=null}gate.remove();gate=null;gView='';gUI=null}return}
+ gateRoot();
+ if(LIVE.loadFailed)return vLoading('The game did not load. Check your connection and try again.',true);
+ if(!d||!a)return vLoading('Loading the game…');
+ if(d.getElementById('gate')&&d.getElementById('gin'))return vSign(d);
+ if(d.getElementById('make'))return vMake();
+ vLoading('Looking for your save…')}
+setInterval(gateTick,250);if(document.body)gateTick();
+
+const css=el('style');css.id='eb-css';css.textContent=`
+#eng-wrap{visibility:hidden!important;left:-10000px!important;right:auto!important;top:0!important;bottom:auto!important;width:420px!important;height:860px!important;pointer-events:none!important;opacity:0!important}
+html.eng-drawer #dk-root{right:0}
+.eb-gate{position:fixed;inset:0;z-index:9100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#1b211c,#0c0d0c 70%);color:var(--ink,#dad8c9);font:500 16px/1.45 var(--ui,sans-serif)}
+.eb-logo{font:700 44px var(--logo,monospace);color:var(--gold,#f0b43c);letter-spacing:.06em;text-shadow:3px 3px 0 #000}
+.eb-sub{font:700 13px var(--ui,sans-serif);letter-spacing:.3em;text-transform:uppercase;color:var(--dim,#b3baa9);margin-bottom:14px}
+.eb-card{width:min(460px,94vw);background:var(--lift,#1d221e);border:2px solid var(--line,#343b34);box-shadow:0 10px 0 #0007;padding:22px 24px}
+.eb-card.eb-v-make{width:min(860px,96vw);max-height:calc(100vh - 170px);overflow:auto}
+.eb-card h2{margin:0 0 4px;font:700 26px var(--px,sans-serif)}
+.eb-dim{color:var(--dim,#b3baa9);font-size:14px;margin:0 0 10px}
+.eb-form input,.eb-form select{width:100%;background:#0c0f0d;border:2px solid var(--line,#343b34);color:var(--ink,#dad8c9);padding:10px 12px;font:500 16px var(--ui,sans-serif);outline:0;margin-top:10px}
+.eb-form input:focus,.eb-form select:focus{border-color:var(--gold,#f0b43c)}
+.eb-row{display:flex;gap:8px;align-items:stretch}.eb-row>*{flex:1}.eb-row>button{flex:none;margin-top:10px}
+.eb-acts{display:flex;gap:10px;margin-top:16px}.eb-acts button{flex:1;padding:10px 14px;font-size:16px}
+.eb-link{background:none;border:0;padding:8px 0 0;color:var(--gold,#f0b43c);font:600 14px var(--ui,sans-serif);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.eb-warn{font-size:13px;color:var(--dim,#b3baa9);border-left:3px solid var(--red,#d9492f);padding:6px 10px;margin:10px 0 0;background:#2a1a1655}
+.eb-msg{min-height:22px;margin:12px 0 0;font-size:15px;color:var(--dim,#b3baa9)}.eb-msg.err{color:#f08a72}.eb-msg.ok{color:var(--green,#8fcf72)}
+.eb-legal{font-size:12px;color:var(--dim,#b3baa9);margin:10px 0 0}.eb-legal a{color:inherit}
+.eb-modal{position:fixed;inset:0;z-index:9050;background:#000b;display:flex;align-items:center;justify-content:center;padding:24px;animation:ebin .14s ease-out}
+@keyframes ebin{from{opacity:0}}
+.eb-box{position:relative;width:min(560px,94vw);max-height:calc(100vh - 60px);display:flex;flex-direction:column;background:var(--lift,#1d221e);border:2px solid var(--gold,#f0b43c);box-shadow:0 12px 0 #0008}
+.eb-x{position:absolute;right:8px;top:8px;z-index:2;background:#0c0f0d;border:2px solid var(--line,#343b34);color:var(--dim,#b3baa9);font:700 12px var(--ui,sans-serif);padding:3px 10px}
+.eb-x:hover{border-color:var(--gold,#f0b43c);color:var(--ink,#dad8c9)}
+.eb-host{overflow:auto;padding:22px 24px 20px;scrollbar-width:thin;scrollbar-color:var(--line,#343b34) transparent}
+.eb-page{position:absolute;inset:0;overflow:auto;padding:18px 22px 40px}
+.eb-pagehost{max-width:980px;margin:0 auto}
+/* a copied piece keeps the game's own rules (scoped above); these bring it into the desktop's look */
+.eb{background:none!important;color:var(--ink,#dad8c9);font:500 15px/1.45 var(--ui,sans-serif);min-height:0!important;padding:0;margin:0;overflow:visible;position:static;width:auto;max-width:none;border:0;box-shadow:none}
+.eb.eb-dlg{border:0;max-width:none;width:auto;background:none}.eb.eb-dlg.eb-host{padding:22px 24px 20px;overflow:auto}
+.eb.eb-dlg h2{margin-top:0;padding-right:70px}
+.eb.eb-main{padding:0;margin:0;max-width:none}
+.eb h2{font-family:var(--px,sans-serif)}.eb h3{font-family:var(--ui,sans-serif)}
+.eb button{cursor:pointer}.eb button:disabled{cursor:default}
+.eb [hidden]{display:none!important}
+.eb [data-tag="fieldset"]{border:2px solid var(--line,#343b34);padding:10px 12px;margin:0 0 12px}
+.eb [data-tag="legend"]{font:700 12px var(--ui,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:var(--dim,#b3baa9);margin-bottom:6px}
+.eb [data-tag="summary"]{font-weight:600;margin:10px 0 4px}
+.eb canvas{image-rendering:pixelated}
+.eb .back{display:none}
+.eb-makehost{margin-top:8px}
+.eb-makehost [data-eid="make"]{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+.eb-makehost canvas{width:180px!important;height:auto!important;display:block;margin:0 auto}
+@media (prefers-reduced-motion:reduce){.eb-modal{animation:none}}
+`;document.head.appendChild(css);
 })();

@@ -215,7 +215,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b73 · 22 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b74 · 23 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1504,7 +1504,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b73 · 22 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b74 · 23 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -4461,7 +4461,7 @@ const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_c
   catch(e){console.warn('chest',e);/* did it land? look for our token before giving it back */
    try{const st=await db.rpc('chest_state',{p_code:c});if(st&&st.ok&&(st.items||[]).some(y=>y.item&&y.item.ci===tok))toast(lab+' is in the chest.');else{back();toast('Could not reach the chest. You still have it.')}}
    catch(e2){back();toast('Could not reach the chest. You still have it.')}}
-  chBusy=0;await chLoad();orender();draw();if(reopen)chShow()},
+  chBusy=0;await chLoad();orender();draw();if(reopen&&!(window.ASH&&window.ASH.quiet))chShow()},
  async chtake(id){if(!CHEST_ON||!db||!S.op||!CH||chBusy)return;const c=S.op,row=(CH.items||[]).find(x=>x.id===+id);if(!row)return;
   if(!chRoom(row.kind))return toast(row.kind==='gear'?'Your stash is full.':row.kind==='rod'?'Your rod rack is full.':'Your catch box is full.');
   if(!chIn(row.kind,row.item))return toast('That one is not something you can carry.');
@@ -4838,12 +4838,13 @@ A.thopen=i=>TH.open(i);
 Object.assign(A,HO.acts);{const h0=A.home,h1=A.hub;A.home=()=>{HO.clear();h0()};A.hub=k=>{HO.clear();h1(k)}}
 A.auto=k=>AUTO.buy(k);
 document.addEventListener('click',e=>{ears();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split(':');A[a]?.(...r)});
+Object.assign(A,{cpoll(){chatPoll(1)},orefresh(){return oload().then(()=>ASHemit('change')).catch(()=>{})}});
 window.ASH={v:1,build:BUILD,
  /* run a phone action exactly as a tap on data-a="name:arg1:arg2" would */
  act(name,...args){const f=A[name];if(typeof f!=='function')return false;f(...args.map(String));return true},
  has:n=>typeof A[n]==='function',actions:()=>Object.keys(A),
  /* live objects, read-only by agreement: the desktop never writes to these */
- state:()=>({save:S,tab,signedIn:!!me,cloud,others,boss:BS,chat:{guild:GC,global:WC},party:{P,PM,PC,PT,INV},guild:{O,OM,OB,OBal,OBoard,OWal,OAsh,OFuel,ORun}}),
+ state:()=>({save:S,tab,signedIn:!!me,cloud,others,boss:BS,chat:{guild:GC,global:WC},party:{P,PM,PC,PT,INV},guild:{O,OM,OB,OBal,OBoard,OWal,OAsh,OFuel,ORun},uid:me,chest:CH,opicks:oPick,muted:!!cMuted}),
  /* subscribe to events; returns an unsubscribe function */
  on(fn){(ASHemit.s||(ASHemit.s=new Set())).add(fn);return()=>ASHemit.s.delete(fn)}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin();if(e.key==='Enter'&&e.target.id==='fpw'){e.preventDefault();A.fpw()}if(e.key==='Enter'&&e.target.id==='npw'&&A.pwd2){e.preventDefault();A.pwd2()}});
