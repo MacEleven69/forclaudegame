@@ -8483,16 +8483,17 @@ const v=el('div','dk-shell-view');stage.appendChild(v);
 if(def){try{def.mount(v)}catch(e){console.error(e);v.innerHTML=placeholder(name)}}else v.innerHTML=placeholder(name);
 cur=name;curDef=def;curEl=v;Object.entries(navBtn).forEach(([k,b])=>b.classList.toggle('act',k===name));D.emit('went',name)});
 /* ---------- actions (phone names). Beta: shown, but refused ---------- */
+const ENG=k=>!!(window.LIVE&&LIVE.engine&&LIVE.has(k))&&(LIVE.act(k),true);
 const RO_=(what)=>isRO()&&(deny(what),true);
 function gift(min,title){const l=lv(),sc=25+l*10;S.scrap+=sc;const v=Math.random()-.04,q=Math.min(4,Math.max(min,v<.03?4:v<.09?3:v<.24?2:v<.56?1:0)),ids=D.itemIds(),id=ids[Math.floor(Math.random()*ids.length)];  /* :4024, :1554 */
 if(Array.isArray(S.inv))S.inv.push({id,rar:['common','uncommon','rare','epic','exotic'][q],lv:Math.max(1,l+Math.floor(Math.random()*3)-1)});D.toast(title+': +'+fmt(sc)+' scrap and '+esc(D.itemName(id)));D.emit('state')}
 const ACT={
-heal(){if(RO_('Patching up'))return;const c=healCost();if(!hurtLeft())return;if(S.scrap<c)return D.toast('Not enough scrap for that.');S.scrap-=c;MOCK.hurt=0;D.emit('state');D.toast('Patched up. Full power.')},
-claim(){if(RO_('Claiming a mission'))return;D.go('world')},
-recall(){if(RO_('Calling them back'))return;ask('Call them back?','They drop everything and come home with nothing.','Call back',()=>{MOCK.m=null;D.emit('state')})},
+heal(){if(ENG('heal'))return;if(RO_('Patching up'))return;const c=healCost();if(!hurtLeft())return;if(S.scrap<c)return D.toast('Not enough scrap for that.');S.scrap-=c;MOCK.hurt=0;D.emit('state');D.toast('Patched up. Full power.')},
+claim(){if(ENG('claim'))return;if(RO_('Claiming a mission'))return;D.go('world')},
+recall(){if(ENG('recall'))return;if(RO_('Calling them back'))return;ask('Call them back?','They drop everything and come home with nothing.','Call back',()=>{MOCK.m=null;D.emit('state')})},
 daily(){if(RO_('The daily job'))return;D.go('world')},
-sup(){if(RO_('The supply drop'))return;if(MOCK.d.sup)return;MOCK.d.sup=1;gift(0,'Supply drop')},
-crate(){if(RO_('The chore crate'))return;if(MOCK.d.crate||!jobsDone())return;MOCK.d.crate=1;gift(3,'Chore crate')},
+sup(){if(ENG('sup'))return;if(RO_('The supply drop'))return;if(MOCK.d.sup)return;MOCK.d.sup=1;gift(0,'Supply drop')},
+crate(){if(ENG('crate'))return;if(RO_('The chore crate'))return;if(MOCK.d.crate||!jobsDone())return;MOCK.d.crate=1;gift(3,'Chore crate')},
 code(){if(RO_('Redeeming a code'))return;D.toast('Codes need you signed in to your account.')},
 pwd(){if(RO_('Changing your password'))return;D.toast('You are playing without an account.')},
 signout(){if(window.LIVE&&LIVE.signOut)LIVE.signOut();else D.toast('You are playing without an account.')},
@@ -8505,12 +8506,34 @@ function ask(t,p,yes,fn){const w=el('div','dk-shell-pal open',`<div class="dk-sh
 const on=(host,extra)=>host.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled||!host.contains(b))return;const[k,v]=b.dataset.act.split(':');if(k==='go')go(v);else if(extra&&extra[k])extra[k](v);else if(own(ACT,k))ACT[k]()});
 const put=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
 /* ---------- side panel: the phone's "Ready" and "Today" windows ---------- */
-dock.insertAdjacentHTML('beforeend',`<div class="dk-shell-tabs"><button class="dk-shell-tab act" data-t="ready">Ready</button><button class="dk-shell-tab" data-t="today">Today</button></div>
-<div class="dk-shell-pane act dk-scroll" data-p="ready"></div><div class="dk-shell-pane dk-scroll" data-p="today"></div>`);
+dock.insertAdjacentHTML('beforeend',`<div class="dk-shell-tabs"><button class="dk-shell-tab act" data-t="ready">Ready</button><button class="dk-shell-tab" data-t="today">Today</button><button class="dk-shell-tab" data-t="chat">Chat</button></div>
+<div class="dk-shell-pane act dk-scroll" data-p="ready"></div><div class="dk-shell-pane dk-scroll" data-p="today"></div><div class="dk-shell-pane" data-p="chat"></div>`);
 const tabs=[...dock.querySelectorAll('.dk-shell-tab')],panes=[...dock.querySelectorAll('.dk-shell-pane')];let curTab='ready';
+/* chat: party talk is the phone game's own (read from the engine, sent with its psay action). Guild and global rooms do not exist in the game yet. */
+let chatRoom='party',chatSeen=0,chatKey='';
+const chatSt=()=>{try{return window.LIVE&&LIVE.engineState?LIVE.engineState():null}catch(e){return null}};
+const chatMsgs=()=>{const st=chatSt(),blk=arr(raw().blk);return st&&st.party&&st.party.P?arr(st.party.PC).filter(m=>m&&!(m.by&&blk.includes(m.by))):[]};
+function buildChat(){const pn=panes[2];pn.innerHTML=`<div class="dk-shell-rooms"><button data-room="party">Party</button><button data-room="guild">Guild</button><button data-room="global">Global</button></div><div class="dk-shell-msgs dk-scroll"></div><div class="dk-shell-say"><input maxlength="120" placeholder="Say something" aria-label="Message the party" autocomplete="off"><button class="dk-btn gold" type="button">Send</button></div>`;
+pn.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{chatRoom=b.dataset.room;chatKey='';drawChat()});
+const f=pn.querySelector('.dk-shell-say'),inp=f.querySelector('input');
+const send=()=>{const t=inp.value.replace(/\s+/g,' ').trim().slice(0,120);if(!t)return;const st=chatSt();if(!st||!st.party||!st.party.P||!LIVE.has('psay'))return;inp.value='';LIVE.act('psay',t);setTimeout(drawChat,400)};
+f.querySelector('button').onclick=send;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send()}});
+inp.addEventListener('keydown',e=>e.stopPropagation())}
+function drawChat(){const pn=panes[2];if(!pn.firstChild)buildChat();const st=chatSt(),box=pn.querySelector('.dk-shell-msgs'),f=pn.querySelector('.dk-shell-say');
+pn.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('act',b.dataset.room===chatRoom));
+let h='',can=false;
+if(chatRoom==='guild')h='<p class="dk-shell-quiet">Guild chat is not in the game yet.</p>';
+else if(chatRoom==='global')h='<p class="dk-shell-quiet">Global chat is not open yet. It needs report, mute and a word filter first.</p>';
+else if(!st)h='<p class="dk-shell-quiet">Chat works once you are signed in on the live game.</p>';
+else if(!st.signedIn)h='<p class="dk-shell-quiet">Sign in to talk to your party.</p>';
+else if(!st.party||!st.party.P)h='<p class="dk-shell-quiet">You are not in a party.</p><button class="dk-btn" data-act="go:party">Find a party</button>';
+else{const L=chatMsgs(),me=String(S.name||'');can=true;h=L.length?L.map(m=>`<div class="dk-shell-msg${String(m.name||'')===me?' me':''}"><b>${esc(m.name||'Someone')}</b>${esc(String(m.text||'').slice(0,120))}</div>`).join(''):'<p class="dk-shell-quiet">No messages yet.</p>';if(curTab==='chat')chatSeen=L.length}
+f.style.display=can?'':'none';const k=chatRoom+h;if(k!==chatKey){chatKey=k;box.innerHTML=h;box.scrollTop=box.scrollHeight}}
+function chatBadge(){const n=chatMsgs().length;if(curTab==='chat')chatSeen=n;tabs[2].classList.toggle('unr',n>chatSeen)}
 function setTab(t){curTab=t;tabs.forEach(b=>b.classList.toggle('act',b.dataset.t===t));panes.forEach(p=>p.classList.toggle('act',p.dataset.p===t));drawDock()}
 tabs.forEach(b=>b.onclick=()=>setTab(b.dataset.t));panes.forEach(p=>on(p));
 function drawDock(L){L=L||readyList();tabs[0].textContent='Ready'+(L.length?' '+L.length:'');tabs[1].classList.toggle('unr',dueToday());
+chatBadge();if(curTab==='chat'){drawChat();return}
 if(curTab==='ready')put(panes[0],`<h4>${L.length?'Ready for you':'Nothing needs you right now'}</h4>${L.map(i=>`<div class="dk-shell-rdy"><b>${esc(i.txt)}</b><button class="dk-btn gold" data-act="go:${i.to}">Go see</button></div>`).join('')}
 <h4>Next up</h4><ul class="dk-shell-next">${nextUp().map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>${BETA?'<p class="dk-shell-note">Party hauls, invites, gifts, guild runs and world boss rewards show on the phone game.</p>':''}`);
 else{const d=dayD(),n=DAILY(),lim=dLim(),op=num(d.op),mid=new Date();mid.setHours(24,0,0,0);const jd=jobsDone();
@@ -8710,25 +8733,36 @@ outpost:()=>n?n+(n>1?' rooms need you':' room needs you'):pool()?'Collect '+fmt(
 guild:()=>raw().guild?'Hideout & runs':'Join one',party:()=>raw().party?'In a party':'Party & ranks',news:()=>'Patch notes'}[v]()}
 const TILES=[['world','Missions','missions','#e2573a'],['gear','Survivor','me','#9fb486'],['pets','Pets','pets','#e99a4a'],['outpost','Hideout','hideout','#b3a68a'],['market','Market','market','#6fe0c4'],['crypto','Crypto','crypto','#f2c14e'],['guild','Guild','guild','#b98aea'],['party','People','people','#ec78bc'],['news','News','news','#ddd6b4']];
 let homeKill=null;
+/* HOME = the camp. The hideout scene fills the screen (every room is a door), your survivor stands top left, and what is running sits underneath. */
 D.view('home',{title:'Home',icon:'home',mount(v){
-v.innerHTML=`<div class="dk-shell-home"><div class="ttl"><div class="dk-shell-sky"></div><h1>Home</h1><span class="dk-shell-demo" data-hm="demo">DEMO DATA</span><em class="dk-shell-eratag"></em></div>
-<div class="dk-shell-col"><div class="dk-panel" style="flex:none"><h3>Your survivor</h3><div class="body" data-hm="st"></div></div><div class="dk-shell-tiles" data-hm="ti"></div></div>
-<div class="dk-shell-col"><div class="dk-panel" style="flex:none"><h3>At a glance</h3><div class="body" data-hm="bars"></div></div><div class="dk-panel dk-shell-xmas" style="flex:none" data-hm="xm"></div><button class="dk-panel dk-shell-tick" style="flex:none" data-act="go:news" data-hm="news"></button></div></div>`;
-const q=k=>v.querySelector('[data-hm="'+k+'"]'),NT=PHONE.NOTES[0];on(v);q('demo').style.display=BETA&&!realSave()?'':'none';
-q('news').style.display=S.lv<3?'none':''; /* phone homeView: no ticker below level 3 */
-put(q('news'),`<h3>Build ${esc(NT[0])}: ${esc(NT[1])}</h3><p>${esc(NT[2][0])}</p>`);
+const OP=D.views.outpost;
+v.innerHTML=`<div class="dk-hm"><div class="dk-hm-side dk-scroll">
+<div class="dk-hm-me dk-panel"><button class="dk-hm-doll" data-act="go:gear" title="Open your survivor" data-hm="doll"></button>
+<div class="dk-hm-id"><b data-hm="nm"></b><small data-hm="cl"></small><div class="dk-hm-lv"><span data-hm="lv"></span><em>Power <b data-hm="pw"></b></em></div><div class="dk-bar"><i data-hm="xp" style="--c:var(--purple)"></i></div><small data-hm="xpt"></small></div>
+<div class="dk-hm-st" data-hm="st"></div></div>
+<div class="dk-panel dk-hm-run"><h3>Running now</h3><div class="body" data-hm="bars"></div></div>
+<div class="dk-panel dk-shell-xmas dk-hm-x" data-hm="xm"></div>
+<span class="dk-shell-demo dk-hm-demo" data-hm="demo">DEMO DATA</span></div>
+<div class="dk-hm-scene"></div>
+<div class="dk-hm-tiles" data-hm="ti"></div></div>`;
+const q=k=>v.querySelector('[data-hm="'+k+'"]');on(v);q('demo').style.display=BETA&&!realSave()?'':'none';
+let opOn=false;if(OP&&OP.mount){try{OP.mount(v.querySelector('.dk-hm-scene'));opOn=true}catch(e){console.error(e)}}
+let doll='';
 function tick(){const m=mission(),t=now(),h=hurtLeft(),out=m&&t<m.end;
-put(q('st'),`<div class="dk-shell-row${m&&!out?' ready':''}"><div class="ic">${px('missions',out?'#6aa7d8':m?'#8fcf72':'#b3baa9')}</div><div class="tx"><b>${esc(m?(out?m.name:'Back from '+m.name):h?'Resting by the fire':'Waiting by the fire')}</b>${out?'<div class="dk-bar"><i style="--c:var(--blue)"></i></div>':`<small>${m?'Dripping wet, holding a full pack.':h?'':'Pick a mission to send them out.'}</small>`}</div>${out?'<div class="tm"></div><button class="dk-btn" data-act="recall">Call back</button>':m?'<button class="dk-btn gold" data-act="claim">See what they found</button>':'<button class="dk-btn gold" data-act="go:world">Send them out</button>'}</div>${h?`<div class="dk-shell-row"><div class="ic">${px('ho_med','#e2573a')}</div><div class="tx"><b>Hurt, 15% weaker</b><small>Back to full power in ${dur(h)}</small></div>${m?'':`<button class="dk-btn" data-act="heal" ${S.scrap<healCost()?'disabled':''}>Patch up, ${fmt(healCost())} scrap</button>`}</div>`:''}`.replace(/Back to full power in [^<]*/,'<span data-hm="hl"></span>'));
-if(out){v.querySelector('[data-hm="st"] .dk-bar i').style.width=Math.max(0,Math.min(100,(t-m.s)/Math.max(1,m.end-m.s)*100))+'%';v.querySelector('[data-hm="st"] .tm').textContent=dur(m.end-t)}
-if(h){const e=q('hl');if(e)e.textContent='Back to full power in '+dur(h)}
-const L=readyList();put(q('ti'),TILES.filter(x=>open(x[0])).map(x=>`<button class="dk-shell-tile" style="--c:${x[3]}" data-act="go:${x[0]}">${px(x[2],x[3])}<b>${x[1]}</b><small>${esc(tileSub(x[0]))}</small>${(x[0]==='news'?newNote():L.some(i=>i.g===x[0]))?'<i class="dk-shell-badge dot"></i>':''}</button>`).join(''));
+let d='';try{d=D.hero(lookOf(),5,'me')}catch(e){try{d=D.hero(lookOf(),5)}catch(e2){}}if(d!==doll){doll=d;q('doll').innerHTML=d}
+q('nm').textContent=S.name||'Survivor';q('cl').textContent=S.cls||'';q('lv').textContent='Lv '+lv();q('pw').textContent=fmt(power());
+const a=arr(S.xp),mx=num(a[1])>0?num(a[1]):1,c=num(a[0]);q('xp').style.width=Math.max(0,Math.min(100,c/mx*100))+'%';q('xpt').textContent=fmt(Math.round(c))+' / '+fmt(mx)+' XP';
+put(q('st'),`<b>${esc(m?(out?'Out at '+m.name:'Back from '+m.name):h?'Resting by the fire':'Waiting by the fire')}</b>${out?'<div class="dk-bar"><i data-hm="mb" style="--c:var(--blue)"></i></div><small data-hm="ml"></small>':`<small>${m?'Dripping wet, holding a full pack.':h?'Hurt, 15% weaker for a while.':'Pick a mission to send them out.'}</small>`}
+<div class="dk-hm-btns">${out?'<button class="dk-btn" data-act="recall">Call back</button><button class="dk-btn" data-act="go:world">See the map</button>':m?'<button class="dk-btn gold" data-act="claim">See what they found</button>':'<button class="dk-btn gold" data-act="go:world">Send them out</button>'}${h&&!m?`<button class="dk-btn" data-act="heal" ${S.scrap<healCost()?'disabled':''}>Patch up, ${fmt(healCost())}</button>`:''}</div>`);
+if(out){const b=q('mb'),l=q('ml');if(b)b.style.width=Math.max(0,Math.min(100,(t-m.s)/Math.max(1,m.end-m.s)*100))+'%';if(l)l.textContent='Back in '+dur(m.end-t)}
+const L=readyList();put(q('ti'),TILES.filter(x=>open(x[0])&&x[0]!=='outpost').map(x=>`<button class="dk-shell-tile" style="--c:${x[3]}" data-act="go:${x[0]}">${px(x[2],x[3])}<b>${x[1]}</b><small>${esc(tileSub(x[0]))}</small>${(x[0]==='news'?newNote():L.some(i=>i.g===x[0]))?'<i class="dk-shell-badge dot"></i>':''}</button>`).join(''));
 const P=leadPet(),f=garden(),B=[],lp=P?PHONE.petLv({xp:num(P.xp)}):0,need=l=>l<=1?0:Math.round(150*Math.pow(l-1,1.95));                               /* status bars, :3716-3718 */
-if(m)B.push(['Road','#e2573a',Math.max(0,Math.min(1,(t-m.s)/Math.max(1,m.end-m.s)))]);if(P)B.push(['Pet','#e99a4a',lp>=20?1:Math.max(0,Math.min(1,(num(P.xp)-need(lp))/(need(lp+1)-need(lp))))]);
-if(sh('mine'))B.push(['Rig','#f0b43c',Math.min(1,ashPool()/ashFull())]);if(f)B.push(['Garden','#8fcf72',Math.min(1,f.pick/Math.max(1,6*Math.min(4,1+sh('farm'))))]);
-put(q('bars'),B.length?B.map(b=>`<div class="dk-shell-hb"><span>${b[0]}</span><div class="dk-bar"><i style="--c:${b[1]};width:${Math.round(b[2]*100)}%"></i></div><b>${Math.round(b[2]*100)}%</b></div>`).join(''):'<div class="dk-shell-empty">Nothing running at camp yet.</div>');
-const x=q('xm');x.style.display=xmasOn()?'':'none';put(x,`<h3>Christmas drops are on</h3><p>Until 2 January, any run or dungeon can turn up festive hats and gear. You have ${FHAT.filter(k=>arr(raw().hats).includes(k)).length} of ${FHAT.length} festive hats.</p>`)}
-tick();const iv=setInterval(()=>{if(!document.hidden)tick()},1000),kill=SKY(q('demo').parentNode.querySelector('.dk-shell-sky'),v.querySelector('.dk-shell-eratag')),f=D.on('state',tick);
-homeKill=()=>{clearInterval(iv);kill();D._ev.state=D._ev.state.filter(x=>x!==f)}},
+if(m)B.push(['Road','#e2573a',Math.max(0,Math.min(1,(t-m.s)/Math.max(1,m.end-m.s))),out?dur(m.end-t):'back']);if(P)B.push(['Pet','#e99a4a',lp>=20?1:Math.max(0,Math.min(1,(num(P.xp)-need(lp))/(need(lp+1)-need(lp)))),'level '+lp]);
+if(sh('mine'))B.push(['Ash rig','#f0b43c',Math.min(1,ashPool()/ashFull()),ashPool()>=ashFull()?'full':'']);if(f)B.push(['Garden','#8fcf72',Math.min(1,f.pick/Math.max(1,6*Math.min(4,1+sh('farm')))),f.pick?'ready':'growing']);
+put(q('bars'),B.length?B.map(b=>`<div class="dk-shell-hb"><span>${b[0]}</span><div class="dk-bar"><i style="--c:${b[1]};width:${Math.round(b[2]*100)}%"></i></div><b>${esc(b[3]||Math.round(b[2]*100)+'%')}</b></div>`).join(''):'<div class="dk-shell-empty">Nothing running at camp yet.</div>');
+const x=q('xm');x.style.display=xmasOn()?'':'none';put(x,`<h3>Christmas drops are on</h3><p>Festive hats and gear until 2 January. You have ${FHAT.filter(k=>arr(raw().hats).includes(k)).length} of ${FHAT.length} hats.</p>`)}
+tick();const iv=setInterval(()=>{if(!document.hidden)tick()},1000),f=D.on('state',tick);
+homeKill=()=>{clearInterval(iv);D._ev.state=D._ev.state.filter(x=>x!==f);if(opOn&&OP.unmount)try{OP.unmount()}catch(e){}}},
 unmount(){homeKill&&homeKill();homeKill=null}});
 /* ---------- NEWS: patch notes, word for word ---------- */
 D.view('news',{title:'News',icon:'news',mount(v){lsSet('ashwake.beta.notes',PHONE.NOTES[0][0]);badges();
