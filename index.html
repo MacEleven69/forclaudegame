@@ -215,7 +215,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b71 · 20 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b72 · 22 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -721,7 +721,7 @@ function dgResolve(){const D=S.dg;if(!D||now()<D.end)return;const d=dgDef(D.k),g
  D.bank.scrap+=g.scrap;D.bank.items.push(it);if(xmasOn()&&Math.random()<.05){const fr=festRoll(g.cap,Math.max(S.lv,d.lv));if(fr.item)D.bank.items.push(fr.item);else if(fr.hat&&!S.hats.includes(fr.hat)){S.hats.push(fr.hat);toast('Festive find: '+HAT[fr.hat][0])}}if(D.st===DSTAGES){const q2=Math.min(5,g.cap+(Math.random()<.25?1:0));D.bank.items.push(loot(Math.random,Math.max(S.lv,d.lv),.05,q2,q2,q2>=5?1:0))}
  if(RAIDS_ON&&Math.random()<.015*D.st){kcAdd('black',1);toast('Found a Black keycard down there.')}D.cleared=D.st;commit();dgShow()}
 function dgBankHTML(D){return`<div class="facts"><span><b>${fmt(D.bank.scrap)}</b> scrap</span>${D.bank.items.map(it=>`<span style="color:${RAR[it.r][1]}">${RAR[it.r][0]} ${esc(nm(it))}</span>`).join('')}</div>`}
-function dgPay(D){S.scrap+=D.bank.scrap;S.d.scr=(S.d.scr|0)+D.bank.scrap;for(const it of D.bank.items){if(!S.best||pow(it)>pow(S.best))S.best={...it};if(S.bag.length<slots())S.bag.push(it);else S.scrap+=scrapVal(it)}}
+function dgPay(D){S.scrap+=D.bank.scrap;for(const it of D.bank.items){if(!S.best||pow(it)>pow(S.best))S.best={...it};if(S.bag.length<slots())S.bag.push(it);else S.scrap+=scrapVal(it)}}
 function dgShow(){const D=S.dg;if(!D||!D.cleared)return;const d=dgDef(D.k);
  if(D.st>=DSTAGES){dgPay(D);const h=`<h2>${d.n}: all the way down</h2><p>Stage ${DSTAGES} cleared. You climb out with everything.</p>${dgBankHTML(D)}<div class="act"><button class="go" data-a="close">Lovely</button><button data-a="gear">Go to the stash</button></div>`;S.dg=null;commit();show(h);return}
  const nx=dgChance(d,D.st+1);
@@ -1504,7 +1504,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b71 · 20 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b72 · 22 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1608,7 +1608,7 @@ async function net(){
   if(!cloud){cloud=true;if(S){push();pwatch();owatch()}else if(!draft)start()}
  },()=>{netMsg='Couldn’t reach your online save. Your progress is saved in this browser.';if(!S&&!draft)start()});
  db.collection('parties/_invites/inbox').where('to','==',me).onSnapshot(s=>{const was=INV.length;INV=s.docs.map(d=>({id:d.id,...d.data()})).filter(v=>typeof v.code==='string'&&v.code.length===4&&!blocked(v.from));if(INV.length>was&&tab!=='party')toast(esc(INV[INV.length-1].fromName||'Someone')+' invited you to a party.');prender()},()=>{});
- db.collection('survivors').orderBy('lv','desc').limit(100).onSnapshot(s=>{others=s.docs.map(x=>clean(x.id,x.data())).filter(x=>x&&x.id!==me);others.forEach(o=>seen[o.id]=o);netMsg='';missing();if(tab==='people')list()},()=>{netMsg='Couldn’t load the other survivors. Reopen the page to try again.';if(tab==='people')list()});
+ db.collection('survivors').orderBy('lv','desc').limit(100).onSnapshot(s=>{others=s.docs.map(x=>clean(x.id,x.data())).filter(x=>x&&x.id!==me);others.forEach(o=>seen[o.id]=o);netMsg='';ASHemit('change');missing();if(tab==='people')list()},()=>{netMsg='Couldn’t load the other survivors. Reopen the page to try again.';if(tab==='people')list()});
 }
 function punwatch(){psub.forEach(f=>{try{f&&f()}catch{}});psub=[];pErr='';P=null;PM=[];PC=[];PT=[];pIn=false;pmLast=''}
 let pIn=false,pmLast='',pmAt=0,pGone=0;
@@ -1716,7 +1716,7 @@ const bossLive=()=>BOSS_ON&&(BS?BS.status==='live'&&now()<BS.ends&&BS.hp>0:bossW
 const bossExp=lv=>10*Math.pow(Math.max(1,lv),1.35),BTIERS=[['gold',28],['silver',15],['bronze',6]];
 const bossTier=(dmg,hits,lv)=>{if(hits<3)return'';for(const[t,k]of BTIERS)if(dmg>=k*bossExp(lv))return t;return'crate'};
 function bossRefresh(force){if(!BOSS_ON||!db||!db.rpc)return;if(!force&&Date.now()-BSt<45e3)return;BSt=Date.now();
- db.rpc('boss_state',{}).then(data=>{if(!data)return;BS=data;BS.at=Date.now();if(tab==='boss'||tab==='home')draw()}).catch(()=>{})}
+ db.rpc('boss_state',{}).then(data=>{if(!data)return;BS=data;BS.at=Date.now();ASHemit('change');if(tab==='boss'||tab==='home')draw()}).catch(()=>{})}
 const bossClaimable=()=>BS&&BS.status!=='live'&&BS.status!=='soon'&&!BS.claimed&&BS.mine&&BS.mine.hits>0;
 function bossHitClaim(){const m=S.m;S.m=null;const K=bossKind(),pg=protGap(K.need,protAll(S.eq)),r=rng(m.seed+3),f=Math.max(.7,1-pg.pen*1.6),dmg=Math.max(1,Math.round(myPow()*(.8+r()*.4)*f));
  const e=info(BZ);S.xp+=e.xp;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++}save();
@@ -1724,7 +1724,7 @@ function bossHitClaim(){const m=S.m;S.m=null;const K=bossKind(),pg=protGap(K.nee
  if(!db||!db.rpc){const el=$('bhres');if(el)el.textContent='World bosses need you online.';return}
  db.rpc('boss_hit',{p_dmg:dmg,p_name:S.name||'Survivor'}).then(data=>{const el=$('bhres');
   if(!data||!data.ok){if(el)el.textContent=data&&data.why==='over'?'Too late: the boss is already gone.':data&&data.why==='fast'?'Too soon since your last hit.':'The hit did not land.';return}
-  BS=data.state;BS.at=Date.now();if(el)el.innerHTML=`You hit for <b>${fmt(data.dealt)}</b>${data.bonus?' (+10%, a guildmate hit in the last hour)':''}.${pg.short?` Short on protection: ${Math.round((1-f)*100)}% softer.`:''} +${e.xp} XP.${BS.status==='killed'?' <b>It went down!</b>':''}`;if(tab==='boss')draw()}).catch(()=>{const el=$('bhres');if(el)el.textContent='No connection. Try again later.'})}
+  BS=data.state;BS.at=Date.now();ASHemit('change');if(el)el.innerHTML=`You hit for <b>${fmt(data.dealt)}</b>${data.bonus?' (+10%, a guildmate hit in the last hour)':''}.${pg.short?` Short on protection: ${Math.round((1-f)*100)}% softer.`:''} +${e.xp} XP.${BS.status==='killed'?' <b>It went down!</b>':''}`;if(tab==='boss')draw()}).catch(()=>{const el=$('bhres');if(el)el.textContent='No connection. Try again later.'})}
 function bossReward(d){const K=BOSSES.find(b=>b.k===d.kind)||BOSSES[0],T={crate:[1,0,1],bronze:[2,0,2],silver:[3,4,3],gold:[4,4,5]}[d.tier]||[0,0,0],lv=Math.max(1,S.lv),got=[];
  const n=T[0]+(d.killed&&T[0]?1:0);for(let i=0;i<n;i++){let it=(d.tier==='gold'&&i===0&&Math.random()<.25)?loot(Math.random,lv,.3,5,5,1):loot(Math.random,lv,.3,3,5,.03);if(i===0&&T[1]&&it.r<T[1])it=mk(it.b,T[1],it.l);got.push(it)}
  const sc=Math.round(expReward(180,1).scrap*T[2]*(d.killed?1.25:1));S.scrap+=sc;let lost=0;for(const it of got){if(S.bag.length<slots())S.bag.push(it);else{lost+=scrapVal(it);S.scrap+=scrapVal(it)}}
@@ -2289,7 +2289,7 @@ const AUTO=(()=>{const H=36e5;
   return{f,w:kg,pay:Math.max(1,Math.round(fishPay(f,kg,.8)*R.pay))}}
  /* the box is full: the cheapest goes for scrap, the same as when you keep one */
  function box(c,L){S.fbox=S.fbox||[];S.fbox.unshift({i:uid(),k:c.f[0],r:c.f[1],w:c.w,pay:c.pay,g:0,at:now(),a:1});
-  while(S.fbox.length>fboxCap()){const lo=S.fbox.reduce((a,b)=>b.pay<a.pay?b:a);S.fbox=S.fbox.filter(x=>x!==lo);S.scrap+=lo.pay;S.d.scr=(S.d.scr|0)+lo.pay;L.sold=(L.sold|0)+lo.pay}}
+  while(S.fbox.length>fboxCap()){const lo=S.fbox.reduce((a,b)=>b.pay<a.pay?b:a);S.fbox=S.fbox.filter(x=>x!==lo);S.scrap+=lo.pay;L.sold=(L.sold|0)+lo.pay}}
  const bank=()=>12+6*du('fleet');
  function dock(){if(!S||!(S.sh.dock|0)||!du('fisher'))return 0;const a=D(),t=now();if(a.ft==null||a.ft>t){a.ft=t;return 0}
   let n=Math.floor((t-a.ft)/H);if(n<1)return 0;const cap=bank();if(n>cap){a.ft=t-(t-a.ft)%H;n=cap}else a.ft+=n*H;
@@ -2414,7 +2414,7 @@ const FARM=(()=>{
   if(r.meal&&MEAL[k]){if(S.meal&&S.meal!==k&&!r.xp)return toast('You already ate. That meal is waiting for your next mission.');if(!S.meal||r.xp)S.meal=k;if(!r.xp)toast(`Ate the ${r.n}. ${r.gives}.`)}
   f.pantry[k]--;commit();if(S.evoP&&petOf(S.evoP.i))setTimeout(()=>{if(!$('dlg').open)A.evo()},400)}
  function sell(one,g){const f=D();let t=0;if(one){const P=g?f.glowing:f.bag;t=(P[one]|0)*CROP[one].val*(g?6:1);if(!t)return toast('Nothing to sell.');P[one]=0}else{for(const[c,n]of Object.entries(f.bag))t+=n*CROP[c].val;for(const[c,n]of Object.entries(f.glowing))t+=n*CROP[c].val*6;
-  if(!t)return toast('Nothing to sell.');f.bag={};f.glowing={}}S.scrap+=t;S.d.scr=(S.d.scr|0)+t;toast(`Sold your produce for ${fmt(t)} scrap.`);commit()}
+  if(!t)return toast('Nothing to sell.');f.bag={};f.glowing={}}S.scrap+=t;toast(`Sold your produce for ${fmt(t)} scrap.`);commit()}
  function buy(c,n){const f=D(),cost=CROP[c].seed*n;if(S.scrap<cost)return toast('Not enough scrap.');S.scrap-=cost;f.seeds[c]=(f.seeds[c]|0)+n;commit()}
  function heap(){const f=D();if(f.junk<1)return toast('No junk. Rubbish you fish up lands here.');f.junk--;f.comp+=20;toast('Tipped some junk on the heap: +20 compost.');save();render()}
  function shovel(){const f=D();if(S.scrap<30)return toast('Not enough scrap.');S.scrap-=30;f.comp+=20;toast('Shovelled 30 scrap of bits on the heap: +20 compost.');commit()}
@@ -2615,6 +2615,9 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+['b72','Two fixes',[
+  'Dungeons: a cleared stage can no longer be rolled again for extra loot.',
+  'The “Scrap 3 items” job now only counts items you scrap. Selling fish, produce or dungeon loot no longer finishes it.']],
 ['b71','Open the guild chest',[
   'The guild chest is a chest now: tap it on the guild page and it opens to show every slot, empty ones too.',
   'Tap an item to see what it is and who put it in, with a note if it beats what you are wearing. Take item puts it in your stash.',
@@ -3070,7 +3073,7 @@ const DK=(()=>{let G=null,res=null,pops=[],flash=0,T=0,lastKick=-9;
    out={kind,f,w,q,pay,best,glow,two,storm:G.dbl,grade:G.clean?'Clean':'Landed'};
    if(R.petxp&&S.pet){const P=petOf(S.pet);if(P){const s0=petStage(P);P.xp=(P.xp|0)+R.petxp;if(petStage(P)>s0){S.evoQ=S.evoQ||[];S.evoQ.push({i:P.i,from:s0,to:petStage(P)});if(!S.evoP)S.evoP=S.evoQ.shift()}notes.push(`${petName(P)} +${R.petxp} XP`)}}
    if(Math.random()<R.ash+R.signal){const a=1+Math.floor(Math.random()*(R.signal?4:5));S.ash=(S.ash|0)+a;notes.push(`+${a} $ASH${R.signal?' from a transmission':''}`)}}
-  else if(kind==='junk'){const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)*(R.recycler?2:1)));S.scrap+=pay;S.d.scr=(S.d.scr|0)+pay;
+  else if(kind==='junk'){const pay=Math.max(1,Math.round((2+Math.random()*4)*(1+(S.sh.dock|0)*.1)*(R.recycler?2:1)));S.scrap+=pay;
    const heap=FARM.rubbish();if(R.recycler)FARM.rubbish();out={kind,pay,txt:pick(Math.random,FJUNK),heap}}
   else if(kind==='snag'||kind==='cut'){S.flost=(S.flost|0)+1}
   if(G.loot&&keepLoot)out.loot=giveSunk(G.loot,d);else if(G.loot)out.lostLoot=1;
@@ -3598,10 +3601,14 @@ function runCases(root){const list=[...root.querySelectorAll('[data-roll]')];rol
    const i=Math.round((x+el.clientWidth/2)/TW);if(i!==li){if(li>=0&&p>0)tickSfx();li=i}
    if(p>=1){clearTimeout(bail);land()}else requestAnimationFrame(step)};
   requestAnimationFrame(step)})}
-function show(h){const d=$('dlg');d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
+/* ---- engine hook for the desktop front end (/beta/). Additive: changes no rules. ---- */
+function ASHemit(type,data){const s=ASHemit.s||(ASHemit.s=new Set());
+ if(type!=='change'){s.forEach(f=>{try{f({type,data})}catch(e){}});return}
+ if(ASHemit.q)return;ASHemit.q=1;queueMicrotask(()=>{ASHemit.q=0;s.forEach(f=>{try{f({type:'change'})}catch(e){}})})}
+function show(h){const d=$('dlg');if(!d.dataset.ash){d.dataset.ash=1;d.addEventListener('close',()=>ASHemit('hide'))}ASHemit('show',{html:h});d.innerHTML=h;art(d);if(!d.open)d.showModal();d.scrollTop=0;runCases(d)}
 const TAKING=new Set();
 const blocked=id=>!!(S&&id&&Array.isArray(S.blk)&&S.blk.includes(id));
-const REASONS=[['harassment','Bullying or harassment'],['hate','Hate or slurs'],['sexual','Sexual content'],['threat','Threats or self-harm'],['spam','Spam or scams'],['other','Something else']];let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
+const REASONS=[['harassment','Bullying or harassment'],['hate','Hate or slurs'],['sexual','Sexual content'],['threat','Threats or self-harm'],['spam','Spam or scams'],['other','Something else']];let tt=0,undo=null,pendingRestore=null,board='score';function toast(s,u){ASHemit('toast',{text:String(s)});undo=u||null;const t=$('toast');t.innerHTML=`<span>${esc(s)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?7000:3500)}
 
 /* six groups on the bar; each page still has its own tab id underneath */
 const GROUPS=[['missions','Missions',['missions']],['me','Survivor',['gear']],['camp','Camp',['shelter','fish']],['market','Market',['market']],['guild','Guild',['guild']],['people','People',['party','people','ranks']],['news','News',['news']]];
@@ -3745,7 +3752,7 @@ function clock(){if(!S)return;if(!welcomed&&S.lv){welcomed='due';setTimeout(()=>
   const n=$('fnx');if(n)n.textContent=p<cap?'One more in '+dur(fishNext())+'. The dock holds '+cap+'.':'The dock is full. Go and use them.';
   const b=$('fcb');if(b)b.disabled=p<1||DK.busy||!hasRod()}
  if(S.d.day!==day()){fresh();save();draw()}}
-function prender(){if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
+function prender(){ASHemit('change');if(S){status();pstatus()}if(tab!=='party')return;const el=$('pbody');if(!el)return;const v=$('chat')&&$('chat').value,f=document.activeElement&&document.activeElement.id;el.innerHTML=pbody();art(el);if($('chat')&&v!==undefined){$('chat').value=v;if(f==='chat')$('chat').focus()}const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}
 /* ---------- the hideout: the whole camp as one cutaway you can look around. Rooms open a sheet with the real numbers ---------- */
 const HO=(()=>{
 const W=480,H=300,wc=document.createElement('canvas'),w=wc.getContext('2d');wc.width=W;wc.height=H;
@@ -3993,7 +4000,7 @@ const backTo=()=>from&&byId(from)&&((tab==='shelter'||tab==='fish')||byId(from).
 const ROOMOF={'shelter.farm':'farm','shelter.rig':'ash','shelter.pen':'pen','fish':'dock','shelter.build':'rig'};
 return{sync,acts,listView,board:boardView,needs,backTo,ROOMOF,clear:()=>{from=null},get mode(){return mode},open:openRoom,RM,_cam:()=>cam,_look:(x,y,z)=>{tgt=null;vel={x:0,y:0};cam.x=x;cam.y=y;cam.z=z;clampC();kick()},_toS:(x,y)=>toS(x,y)}})();
 V.hideout=()=>HO.mode==='board'?HO.board():HO.listView();HUBT.hideout='Hideout';
-function draw(){if(!S)return;draft=null;fresh();RL=readyList();alertBar();HO.sync();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);document.body.classList.toggle('fishing',tab==='fish'&&(S.sh.dock|0)>0);{const big=tab==='home'||tab==='fish'||tab==='party'||tab==='shelter'&&['farm','casino','rig','pen'].includes(shSub);document.body.classList.toggle('shorts',tab==='party'||tab==='shelter'&&(shSub==='rig'||shSub==='pen'));document.body.classList.toggle('slim',!big)}tipHide();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').classList.add('hubbar');$('nav').firstElementChild.innerHTML=hubBar();
+function draw(){if(!S)return;ASHemit('change');draft=null;fresh();RL=readyList();alertBar();HO.sync();document.body.classList.toggle('farming',tab==='shelter'&&shSub==='farm'&&(S.sh.farm|0)>0);document.body.classList.toggle('fishing',tab==='fish'&&(S.sh.dock|0)>0);{const big=tab==='home'||tab==='fish'||tab==='party'||tab==='shelter'&&['farm','casino','rig','pen'].includes(shSub);document.body.classList.toggle('shorts',tab==='party'||tab==='shelter'&&(shSub==='rig'||shSub==='pen'));document.body.classList.toggle('slim',!big)}tipHide();crewSync();stats();status();pstatus();$('nav').hidden=false;$('nav').classList.add('hubbar');$('nav').firstElementChild.innerHTML=hubBar();
  const M=$('main');if(tab==='home'){M.innerHTML=homeView();art(M);return}M.innerHTML=backBar()+(tab==='fish'?campStrip():tab==='market'?mktStrip():tab==='party'||tab==='people'||tab==='ranks'?peopleStrip():'')+V[tab]();art(M);if(tab==='people')list();if(tab==='party'){const l=$('chatlog');if(l)l.scrollTop=l.scrollHeight}}
 
 /* ---------- character creator ---------- */
@@ -4286,7 +4293,7 @@ function opScene(x,W,H){const u=Math.max(2,Math.round(W/160)),LW=W/u,LH=H/u;
   if(y<g.y-2){x.globalAlpha=.55;x.fillStyle='#aab2a2';x.fillRect(g.hx,y+5*g.fp+2,Math.max(1,Math.round(g.fp*.6)),Math.max(0,g.hy-y-5*g.fp-3));x.globalAlpha=1}
   put.push({x:g.x,h:g.h,y});AL(g.a,()=>tiny(x,g.t,g.x,y,g.fp,g.c))});
  if(OM.length>12){const fp=Math.max(1,Math.round(u*.45));tiny(x,'AND '+(OM.length-12)+' MORE',W-fp*26,H-fp*7,fp,'#79806f')}}
-function orender(){const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);frame();if($('ocode')&&v)$('ocode').value=v}
+function orender(){ASHemit('change');const el=$('obody');if(!el)return;const v=$('ocode')&&$('ocode').value;el.innerHTML=obody();art(el);frame();if($('ocode')&&v)$('ocode').value=v}
 
 const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_claim',{p_id:BS.id}).then(data=>{if(!data||!data.ok)return toast(data&&data.why==='claimed'?'Already claimed.':'Nothing to claim yet.');BS.claimed=true;bossReward(data);draw()}).catch(()=>toast('No connection.'))},kg(){S.kg=S.kg===false;save();draw()},
  grp(k){const g=GROUPS.find(x=>x[0]===k);if(!g)return;let t=lastIn[k];if(!t||!g[2].includes(t))t=g[2][0];A.tab(t);scrollTo({top:0})},
@@ -4309,11 +4316,11 @@ const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_c
   S.mineT=Math.min(now(),Math.max(S.mineT||now(),now()-ashCapH(l)*36e5)+got/ashRate(l)*36e5);
   commit();toast('+'+got+' $ASH out of the rig.')},
  fcast(){DK.cast()},
- fsell(quiet){const r=DK.res;if(!r||!r.f||r.done)return;if($('dlg').open)$('dlg').close();S.scrap+=r.pay;S.d.scr=(S.d.scr|0)+r.pay;flog('sold',r.f,r.w,r.q,r.pay,'sell');r.done='sold';commit();drawFishPanel();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
+ fsell(quiet){const r=DK.res;if(!r||!r.f||r.done)return;if($('dlg').open)$('dlg').close();S.scrap+=r.pay;flog('sold',r.f,r.w,r.q,r.pay,'sell');r.done='sold';commit();drawFishPanel();if(quiet!==1)toast('+'+fmt(r.pay)+' scrap for the '+r.f[0].toLowerCase()+'.')},
  fkeep(quiet){const r=DK.res;if(!r||!r.f||r.done)return;S.fbox=S.fbox||[];S.fbox.unshift({i:uid(),k:r.f[0],r:r.f[1],w:r.w,pay:r.pay,g:r.glow?1:0,at:now()});
   if(S.fbox.length>fboxCap()){const lo=S.fbox.slice(1).reduce((a,b)=>b.pay<a.pay?b:a);S.fbox=S.fbox.filter(x=>x!==lo);S.scrap+=lo.pay;toast(`Your catch box was full, so the ${lo.k.toLowerCase()} went for ${fmt(lo.pay)} scrap.`)}
   flog('kept',r.f,r.w,r.q,0,'keep');r.done='kept';if($('dlg').open)$('dlg').close();commit();drawFishPanel();if(quiet!==1)toast(r.f[0]+' is in your catch box.')},
- fboxsell(i){const f=(S.fbox||[]).find(x=>x.i===i);if(!f)return;S.fbox=S.fbox.filter(x=>x!==f);S.scrap+=f.pay;S.d.scr=(S.d.scr|0)+f.pay;commit();toast('+'+fmt(f.pay)+' scrap for the '+f.k.toLowerCase()+'.')},
+ fboxsell(i){const f=(S.fbox||[]).find(x=>x.i===i);if(!f)return;S.fbox=S.fbox.filter(x=>x!==f);S.scrap+=f.pay;commit();toast('+'+fmt(f.pay)+' scrap for the '+f.k.toLowerCase()+'.')},
  rodon(i){if(!(S.rods||[]).some(d=>d.i===i)||DK.busy)return;S.rodOn=i;commit();toast('Now fishing with the '+rodName(rodOn())+'.')},
  rodscrap(i){const d=(S.rods||[]).find(x=>x.i===i);if(!d||d.i===S.rodOn)return;const v=rodScrap(d);S.rods=S.rods.filter(x=>x!==d);S.scrap+=v;commit();toast('+'+fmt(v)+' scrap for the '+rodName(d)+'.')},
  shtab(k){shSub=k;draw();frame()},
@@ -4359,7 +4366,7 @@ const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_c
   <div class="act" style="justify-content:center"><button class="go" data-a="pet:${P.i}">Take along</button><button data-a="close">Leave at camp</button></div></div>`)},
  gtab(k){gSub=k;draw()},
  gsel(k){gSel=k;draw()},
- dg(k){dgStart(k);draw()},dgsee(){if(S.dg&&S.dg.cleared&&now()<S.dg.end)return dgShow();dgResolve();draw()},
+ dg(k){dgStart(k);draw()},dgsee(){if(S.dg&&S.dg.cleared)return dgShow();dgResolve();draw()},
  dgdeep(){const D=S.dg;if(!D||!D.cleared||D.st>=DSTAGES)return;const d=dgDef(D.k),c=dgChance(d,D.st+1);if(c.pg.lock)return;D.st++;D.cleared=0;D.s=now();D.end=now()+c.g.ms;D.ch=c.ch;D.pm=c.pg.inj;$('dlg').close();commit();toast(d.n+': stage '+D.st+'. Back in '+dur(c.g.ms)+'.')},
  dgout(){const D=S.dg;if(!D||!D.cleared)return;const d=dgDef(D.k);dgPay(D);S.dg=null;$('dlg').close();commit();toast('Out of '+d.n.toLowerCase()+' with '+fmt(D.bank.scrap)+' scrap and '+D.bank.items.length+' items.')},gbag(k){gBag=k;draw()},
  home(){A.tab('home');scrollTo({top:0})},
@@ -4787,6 +4794,14 @@ A.thopen=i=>TH.open(i);
 Object.assign(A,HO.acts);{const h0=A.home,h1=A.hub;A.home=()=>{HO.clear();h0()};A.hub=k=>{HO.clear();h1(k)}}
 A.auto=k=>AUTO.buy(k);
 document.addEventListener('click',e=>{ears();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split(':');A[a]?.(...r)});
+window.ASH={v:1,build:BUILD,
+ /* run a phone action exactly as a tap on data-a="name:arg1:arg2" would */
+ act(name,...args){const f=A[name];if(typeof f!=='function')return false;f(...args.map(String));return true},
+ has:n=>typeof A[n]==='function',actions:()=>Object.keys(A),
+ /* live objects, read-only by agreement: the desktop never writes to these */
+ state:()=>({save:S,tab,signedIn:!!me,cloud,others,boss:BS,party:{P,PM,PC,PT,INV},guild:{O,OM,OB,OBal,OBoard,OWal,OAsh,OFuel,ORun}}),
+ /* subscribe to events; returns an unsubscribe function */
+ on(fn){(ASHemit.s||(ASHemit.s=new Set())).add(fn);return()=>ASHemit.s.delete(fn)}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin();if(e.key==='Enter'&&e.target.id==='fpw'){e.preventDefault();A.fpw()}if(e.key==='Enter'&&e.target.id==='npw'&&A.pwd2){e.preventDefault();A.pwd2()}});
 document.addEventListener('input',e=>{if(e.target.id==='callsign'&&draft)draft.name=e.target.value;if(e.target.id==='find'){q=e.target.value;list()}});
 document.addEventListener('change',e=>{if(e.target.id==='with'){S.with=e.target.value;commit()}});
