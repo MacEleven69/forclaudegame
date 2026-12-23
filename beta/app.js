@@ -170,280 +170,139 @@ try{document.write=document.writeln=function(){}}catch(e){}
 };
 if(!window.__SAFE_NOHARDEN)D.hardenInnerHTML();
 })();
-/* LIVE BOOT (AUTH agent). VIEW-ONLY beta: sign in, SELECT own save, adapt, show shell.
-Must be the FIRST mod script after core.js (so the network guard is installed before any other code runs).
-The shell may already have drawn behind the opaque gate with demo data; the gate hides it until the real save is adapted. */
+/* LIVE ENGINE. The desktop is a second front end: the phone game (../index.html) runs in a same-origin
+frame and is the engine. Desktop buttons call the phone's own actions through its hook, window.ASH
+(act / has / state / on). One set of rules, one save, one sync. This file never writes to the save and
+never talks to the server; the phone game does both, exactly as it does on a phone.
+Contract for modules:
+LIVE.engine         true in this build
+LIVE.ro             stays true: a module must never change D.state itself
+LIVE.has(name)      is this phone action available
+LIVE.act(name,...a) run it (same as a tap on data-a="name:a:b"); state is re-read before it returns
+LIVE.deny(label)    for a button not wired yet: opens the phone view so the player can still do it
+LIVE.phone(open)    show / hide the phone view
+Sign in, sign up and survivor creation happen in the phone view itself, so no password passes through here. */
 (function(){
 'use strict';
 if(window.LIVE)return;
-const SB_URL='https://fdzykarmjahrpkoqmqdq.supabase.co';
-const SB_KEY='sb_publishable_a0djpdvIDLM-_hOIQtb8GA_6W0OU85-'; /* public publishable key, identical to the phone game */
-const NAMEDOMAIN='@ashwake.invalid';
-const PHONE_URL='/';
 const D=window.DESK;
+const SRC='../index.html';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LIVE=window.LIVE={ro:true,user:null,uid:null,sb:null,save:null,row:null,malformed:false,blocked:[],allowed:[],adapt:undefined,state:'gate',
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let frame=null,wrap=null,ASH=null,booted=false,lastKey='',auto=false,mode='gate',badge=null,pullQ=0,stateQ=0;
+const LIVE=window.LIVE={ro:true,engine:true,user:null,uid:null,sb:null,save:null,row:null,malformed:false,blocked:[],allowed:[],adapt:undefined,state:'gate',exp:0,
+has(n){try{return !!(ASH&&ASH.has(n))}catch(e){return false}},
+act(name){
+const args=Array.prototype.slice.call(arguments,1).filter(x=>x!==undefined&&x!==null);
+if(!ASH||!LIVE.has(name)){LIVE.deny(name);return false}
+let ok=false;
+try{ok=ASH.act.apply(ASH,[name].concat(args))}catch(e){try{console.error('[engine] action failed',name,e)}catch(e2){}D.toast('That did not go through. Try it in the phone view.',3600);return false}
+pull(true);
+return ok;
+},
 deny(msg){
-try{D&&D.toast&&D.toast('View-only beta: your real save is safe. '+esc(msg||'That')+' is available on the phone game.',3200)}catch(e){}
+try{D.toast(esc(msg||'That')+' is not on the desktop yet. Do it here in the phone view.',3600)}catch(e){}
+phone(true);
 return false;
-}};
-/* adapter is provided by live_adapter.js (SAVE agent) which assigns LIVE.adapt; we look it up lazily at login time */
-/* ================= NETWORK GUARD ================= */
-const sbOrigin=new URL(SB_URL).origin;
-const SELECT_OK=/^[A-Za-z0-9_,*.()!:\-\s]*$/;
-function judge(rawUrl,method){
-method=String(method||'GET').toUpperCase();
-let u;try{u=new URL(String(rawUrl),location.href)}catch(e){return{ok:false,why:'unparseable url'}}
-if(u.protocol==='data:'||u.protocol==='blob:')return method==='GET'?{ok:true,rule:'data_blob'}:{ok:false,why:'non-GET on '+u.protocol};
-if(u.origin===sbOrigin){
-if(method==='POST'&&u.pathname==='/auth/v1/token'){
-const keys=[...u.searchParams.keys()];
-if(keys.length===1&&u.searchParams.get('grant_type')==='password')return{ok:true,rule:'auth_password_login'};
-return{ok:false,why:'auth token: only grant_type=password allowed'};
-}
-if(method==='GET'&&u.pathname==='/rest/v1/saves'){
-if(!LIVE.uid)return{ok:false,why:'saves read before sign-in'};
-for(const k of u.searchParams.keys()){if(k!=='id'&&k!=='select'&&k!=='limit')return{ok:false,why:'saves: filter key '+k+' not allowed'}}
-const ids=u.searchParams.getAll('id');
-if(ids.length!==1||ids[0]!=='eq.'+LIVE.uid)return{ok:false,why:'saves: must filter to the signed-in user id'};
-const sel=u.searchParams.get('select');if(sel!=null&&!SELECT_OK.test(sel))return{ok:false,why:'saves: odd select'};
-return{ok:true,rule:'own_save_read'};
-}
-if(method==='GET'&&u.pathname==='/rest/v1/profiles'){
-/* public rankings: the exact list the phone game reads, and nothing else (no filters, no other columns, no paging) */
-if(!LIVE.uid)return{ok:false,why:'profiles read before sign-in'};
-const q=[...u.searchParams.entries()].map(e=>e[0]+'='+e[1]).sort().join('&');
-if(q!=='limit=100&order=lv.desc&select=*')return{ok:false,why:'profiles: only the top-100-by-level list is allowed'};
-return{ok:true,rule:'rankings_read'};
-}
-return{ok:false,why:'supabase '+method+' '+u.pathname+' not on allowlist'};
-}
-if(u.origin===location.origin){
-if(method!=='GET'&&method!=='HEAD')return{ok:false,why:'same-origin '+method};
-if(/^\/(rest|auth|realtime|storage|functions)\//.test(u.pathname))return{ok:false,why:'same-origin api-looking path'};
-return{ok:true,rule:'static_same_origin'};
-}
-return{ok:false,why:'cross-origin '+u.origin};
-}
-function note(kind,method,url,why){
-let shown=String(url);try{const u=new URL(shown,location.href);shown=u.origin+u.pathname+(u.search?'?'+[...u.searchParams.keys()].join('&'):'')}catch(e){}
-const rec={t:Date.now(),kind,method:String(method||'GET').toUpperCase(),url:shown,why};
-LIVE.blocked.push(rec);if(LIVE.blocked.length>200)LIVE.blocked.shift();
-try{console.warn('[LIVE guard] blocked',rec.kind,rec.method,rec.url,'-',why)}catch(e){}
-return rec;
-}
-const realFetch=window.fetch?window.fetch.bind(window):null;
-const guardedFetch=function(input,init){
-let url,method;
-try{
-if(typeof Request!=='undefined'&&input instanceof Request){url=input.url;method=(init&&init.method)||input.method}
-else{url=input&&input.href?input.href:String(input);method=(init&&init.method)||'GET'}
-}catch(e){url='?';method='?'}
-const j=judge(url,method);
-if(!j.ok){note('fetch',method,url,j.why);return Promise.reject(new TypeError('LIVE view-only guard blocked this request'))}
-LIVE.allowed.push({kind:'fetch',method:String(method).toUpperCase(),rule:j.rule});
-if(!realFetch)return Promise.reject(new TypeError('no fetch'));
-return realFetch(input,init);
+},
+phone(open){phone(open===undefined?mode!=='drawer':!!open)},
+engineState(){try{return ASH?ASH.state():null}catch(e){return null}},
+signOut(){try{if(ASH&&LIVE.has('signout'))ASH.act('signout')}catch(e){}setTimeout(()=>location.reload(),600)}
 };
-const defLock=(o,k,v)=>{try{Object.defineProperty(o,k,{value:v,writable:false,configurable:false,enumerable:true})}catch(e){try{o[k]=v}catch(e2){}}};
-defLock(window,'fetch',guardedFetch);
-if(window.XMLHttpRequest){
-const P=XMLHttpRequest.prototype,rOpen=P.open,rSend=P.send;
-P.open=function(m,u){this.__live={m:m,u:u};this.__liveJ=judge(u,m);return rOpen.apply(this,arguments)};
-P.send=function(){
-const L=this.__live,J=this.__liveJ;
-if(!L||!J||!J.ok){
-note('xhr',L&&L.m,L&&L.u,J?J.why:'xhr send without open');
-const x=this;setTimeout(()=>{try{x.dispatchEvent(new ProgressEvent('error'));x.dispatchEvent(new ProgressEvent('loadend'))}catch(e){}},0);
-return;
-}
-LIVE.allowed.push({kind:'xhr',method:String(L.m).toUpperCase(),rule:J.rule});
-return rSend.apply(this,arguments);
+/* other players, as the phone already has them (top 100 by level). No request is made from here. */
+LIVE.profiles=function(){
+const st=LIVE.engineState();
+if(!st)return Promise.resolve({ok:false,code:'server',at:Date.now()});
+if(!st.signedIn)return Promise.resolve({ok:false,code:'signin',at:Date.now()});
+let rows=[];
+try{rows=JSON.parse(JSON.stringify(st.others||[]))}catch(e){rows=[]}
+return Promise.resolve({ok:true,rows:rows,at:Date.now(),clean:true});
 };
+function setMode(m){mode=m;if(wrap)wrap.dataset.mode=m;document.documentElement.classList.toggle('eng-drawer',m==='drawer')}
+function phone(open){if(!booted)return;auto=false;setMode(open?'drawer':'hidden')}
+/* read the phone's save, hand a copy to the adapter, tell the views */
+function pull(now){
+if(!ASH)return;
+let st=null;try{st=ASH.state()}catch(e){return}
+const S=st&&st.save;
+if(!S||typeof S!=='object'){if(booted){booted=false;LIVE.state='gate';setMode('gate');document.documentElement.classList.remove('live-on');document.documentElement.classList.add('live-gated')}return}
+let copy=null,key='';
+try{key=JSON.stringify(S,(k,v)=>k==='t'?undefined:v);copy=JSON.parse(JSON.stringify(S))}catch(e){return}
+const extra=(st.signedIn?1:0)+'|'+((st.others||[]).length)+'|'+(st.boss&&st.boss.at||0)+'|'+(st.party&&st.party.P&&st.party.P.id||'')+'|'+(st.guild&&st.guild.O&&st.guild.O.id||'');
+const changed=key!==lastKey,k2=key.length+'|'+extra;
+if(!changed&&booted&&pull.x===k2)return;
+lastKey=key;pull.x=k2;
+LIVE.save=copy;LIVE.user={id:'me',callsign:String(S.name||'Survivor')};LIVE.uid='me';LIVE.signedIn=!!st.signedIn;LIVE.malformed=false;
+if(changed&&typeof LIVE.adapt==='function'){
+try{if(LIVE.adapt(copy)===false)throw new Error('adapter refused')}
+catch(e){LIVE.malformed=true;try{console.error('[engine] adapt failed',e)}catch(e2){}}
 }
-if(window.WebSocket){
-const Blocked=function(url){note('websocket','GET',url,'WebSocket never allowed in view-only beta');throw new DOMException('LIVE view-only guard blocked WebSocket','SecurityError')};
-Blocked.CONNECTING=0;Blocked.OPEN=1;Blocked.CLOSING=2;Blocked.CLOSED=3;
-defLock(window,'WebSocket',Blocked);
+if(!booted){boot();return}
+if(now){try{D.emit('state')}catch(e){}}
+else if(!stateQ){stateQ=1;setTimeout(()=>{stateQ=0;try{D.emit('state')}catch(e){}},60)}
+paintBadge();
 }
-if(window.EventSource){defLock(window,'EventSource',function(url){note('eventsource','GET',url,'EventSource never allowed');throw new DOMException('LIVE view-only guard blocked EventSource','SecurityError')})}
-if(navigator.sendBeacon){try{navigator.sendBeacon=function(url){note('beacon','POST',url,'sendBeacon never allowed');return false}}catch(e){}}
-LIVE.judge=judge; /* exposed for tests */
-/* ================= GATE UI ================= */
-const slug=n=>String(n||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
-function nice(e){
-const m=(e&&e.message||'').toLowerCase(),nm=(e&&e.name||'');
-if(m.indexOf('invalid login')>=0||m.indexOf('invalid credentials')>=0)return 'No survivor with that callsign and password.';
-if(!navigator.onLine||m.indexOf('failed to fetch')>=0||m.indexOf('load failed')>=0||m.indexOf('networkerror')>=0||m.indexOf('network request')>=0||nm==='AuthRetryableFetchError'||m.indexOf('view-only guard')>=0)
-return 'Could not reach the server. Check your connection and try again.';
-if(m.indexOf('rate')>=0&&m.indexOf('limit')>=0)return 'Too many tries. Wait a minute and try again.';
-return 'That did not work. Try again in a moment.';
-}
-let gate,card,msgEl,nameIn,passIn,goBtn;
-function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-function buildGate(){
-gate=h('div','live-gate');gate.id='live-gate';
-card=h('div','live-card');
-const logo=h('div','live-logo','ASHWAKE');
-const tag=h('div','live-tag','DESKTOP');
-const beta=h('div','live-beta');beta.append(h('b',null,'VIEW-ONLY BETA'),h('span',null,' Sign in with your normal callsign to see your real survivor on the desktop. This preview only reads your save and the public rankings. Nothing you do here changes your save, so your phone game is safe.'));
-card.append(logo,tag,beta);
-const form=h('form','live-form');form.setAttribute('autocomplete','on');form.noValidate=true;
-const l1=h('label',null,'Callsign');nameIn=h('input');nameIn.name='callsign';nameIn.type='text';nameIn.autocomplete='username';nameIn.maxLength=40;nameIn.spellcheck=false;nameIn.autocapitalize='off';l1.append(nameIn);
-const l2=h('label',null,'Password');passIn=h('input');passIn.name='password';passIn.type='password';passIn.autocomplete='current-password';passIn.maxLength=200;l2.append(passIn);
-goBtn=h('button','dk-btn gold live-go','Sign in');goBtn.type='submit';
-msgEl=h('div','live-msg');msgEl.setAttribute('role','status');msgEl.setAttribute('aria-live','polite');
-form.append(l1,l2,goBtn,msgEl);
-const back=h('a','live-back','Back to the phone game');back.href=PHONE_URL;
-const fine=h('div','live-fine','Your password goes straight to the Ashwake account server. It is never saved by this page.');
-card.append(form,back,fine);
-gate.append(card);
-document.body.appendChild(gate);
-try{const c=sessionStorage.getItem('ashwake.beta.callsign');if(c)nameIn.value=c.slice(0,40)}catch(e){}
-form.addEventListener('submit',ev=>{ev.preventDefault();signIn()});
-setTimeout(()=>{(nameIn.value?passIn:nameIn).focus()},30);
-}
-function say(t,cls){msgEl.className='live-msg '+(cls||'');msgEl.textContent=t||''}
-function busy(b){goBtn.disabled=b;nameIn.disabled=b;passIn.disabled=b}
-/* ---- supabase client: in-memory session only, no refresh, no URL sniffing ---- */
-function client(){
-if(LIVE.sb)return LIVE.sb;
-if(!window.supabase||!window.supabase.createClient)throw new Error('missing supabase lib');
-const mem={};
-LIVE.sb=window.supabase.createClient(SB_URL,SB_KEY,{
-auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'ashwake-beta-nostore',
-storage:{getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=v},removeItem:k=>{delete mem[k]}}},
-global:{fetch:guardedFetch},
-realtime:{params:{eventsPerSecond:0}}
-});
-return LIVE.sb;
-}
-async function signIn(){
-const raw=(nameIn.value||'').trim(),id=slug(raw);let pw=passIn.value||'';
-if(!id||!pw)return say('Callsign and password, please.','err');
-if(!navigator.onLine)return say('You look offline. Check your connection and try again.','err');
-busy(true);say('Signing in…');
-let data,error;
-try{
-const sb=client();
-const r=await sb.auth.signInWithPassword({email:id+NAMEDOMAIN,password:pw});data=r.data;error=r.error;
-}catch(e){error=e}
-pw='';passIn.value=''; /* never keep the password anywhere */
-if(error||!data||!data.user){busy(false);return say(nice(error||{message:'x'}),'err')}
-LIVE.user={id:data.user.id,callsign:raw};LIVE.uid=data.user.id;
-LIVE.exp=data.session&&Number(data.session.expires_at)||0;
-try{sessionStorage.setItem('ashwake.beta.callsign',raw.slice(0,40))}catch(e){}
-say('Reading your save…');
-await loadSave();
-}
-async function loadSave(){
-let row=null,err=null;
-try{
-/* SELECT own row (the only other data call is LIVE.profiles below). Same shape as the phone game (select * where id=uid). */
-const r=await LIVE.sb.from('saves').select('*').eq('id',LIVE.uid).maybeSingle();
-if(r.error)err=r.error;else row=r.data;
-}catch(e){err=e}
-busy(false);
-if(err){
-card.querySelector('.live-form').style.display='';
-say('Signed in, but your save could not be read ('+(nice(err).indexOf('reach')>=0?'connection problem':'server said no')+'). Try again.','err');
-showRetry();return;
-}
-if(!row)return showEmpty();
-LIVE.row={id:row.id,t:row.t};
-boot(row.d);
-}
-/* ---- rankings: one GET of the list every phone client reads. Cached 60s, shared while in flight, never throws.
--> {ok:true,rows:[cleaned],at} or {ok:false,code:'signin'|'expired'|'offline'|'server',at} */
-const PROF_TTL=60000,PROF_WAIT=12000;
-let prof=null,profBusy=null;
-LIVE.profiles=function(force){
-if(profBusy)return profBusy;
-if(!force&&prof&&Date.now()-prof.at<PROF_TTL)return Promise.resolve(prof);
-const p=profBusy=readProfiles().catch(()=>({ok:false,code:'server',at:Date.now()})).then(r=>{if(r.ok)prof=r;profBusy=null;return r});
-return p;
-};
-async function readProfiles(){
-const fail=code=>({ok:false,code:code,at:Date.now()});
-if(!LIVE.uid||!LIVE.sb)return fail('signin');
-/* tokens are never refreshed here; near expiry supabase-js would fall back to an anonymous read, so stop first */
-if(LIVE.exp&&Date.now()/1000>LIVE.exp-120)return fail('expired');
-if(typeof D.cleanProfile!=='function')return fail('server');
-const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),PROF_WAIT);
-let r;
-try{
-let q=LIVE.sb.from('profiles').select('*').order('lv',{ascending:false}).limit(100).abortSignal(ac.signal);
-if(typeof q.retry==='function')q=q.retry(false);
-r=await q;
-}catch(e){r={error:e}}
-clearTimeout(tm);
-if(!r||r.error||!Array.isArray(r.data)){
-const st=r&&r.status;if(st===401||st===403)return fail('expired');
-return fail(st>=200?'server':'offline');
-}
-const seen=new Set(),rows=[];
-r.data.slice(0,100).forEach(x=>{let c=null;try{c=x&&typeof x==='object'?D.cleanProfile(x.id,x.d):null}catch(e){}
-if(c&&!seen.has(c.id)){seen.add(c.id);rows.push(c)}});
-return{ok:true,rows:rows,at:Date.now()};
-}
-function showRetry(){
-let b=card.querySelector('.live-retry');if(b)return;
-b=h('button','dk-btn live-retry','Try again');b.type='button';b.onclick=()=>{b.remove();busy(true);say('Reading your save…');loadSave()};
-card.querySelector('.live-form').append(b);
-}
-function showEmpty(){
-card.querySelector('.live-form').style.display='none';
-const box=h('div','live-empty');
-box.append(h('div','live-empty-t','No survivor saved yet'),
-h('p',null,'You are signed in as '+LIVE.user.callsign+', but this account has no saved game yet. Start a run on the phone game, play a little, and come back.'));
-const a=h('a','dk-btn gold live-go','Open the phone game');a.href=PHONE_URL;
-const demo=h('button','dk-btn','Look around with demo data');demo.type='button';demo.onclick=()=>boot(null,true);
-const out=h('button','dk-btn live-out','Sign out');out.type='button';out.onclick=signOut;
-const row=h('div','live-row');row.append(a,demo,out);
-box.append(row);card.insertBefore(box,card.querySelector('.live-back'));
-}
-function isObj(v){return v&&typeof v==='object'&&!Array.isArray(v)}
-function boot(d,demoOnly){
-let note='';
-if(demoOnly){LIVE.malformed=false;note='Demo data only. This account has no save yet.'}
-else if(!isObj(d)){LIVE.malformed=true;note='Your save could not be read, so you are seeing demo data. Nothing was changed.'}
-else{
-let copy=null;
-try{copy=JSON.parse(JSON.stringify(d))}catch(e){copy=null}
-LIVE.save=copy;
-if(!copy){LIVE.malformed=true;note='Your save could not be read, so you are seeing demo data. Nothing was changed.'}
-else if(typeof LIVE.adapt==='function'){
-try{const r=LIVE.adapt(copy);if(r===false)throw new Error('adapter refused')}
-catch(e){LIVE.malformed=true;try{console.error('[LIVE] adapt failed',e)}catch(e2){}note='Part of your save looked unusual, so some panels may show demo data. Nothing was changed.'}
-}else{note='Adapter not loaded: showing demo data.'}
-}
-LIVE.state='live';
-/* refresh the already-booted shell with the adapted state */
-try{
-D.emit('state');D.emit('live-ready',{user:LIVE.user,malformed:LIVE.malformed,demoOnly:!!demoOnly});
-const cur=LIVE._cur||'home';D.go('__live_refresh');setTimeout(()=>D.go(cur),0);
-}catch(e){try{console.error('[LIVE] shell refresh failed',e)}catch(e2){}}
-gate.classList.add('out');document.documentElement.classList.add('live-on');
-setTimeout(()=>{if(gate){gate.remove();gate=null}},350);
-buildBadge();
-if(note){try{D.toast(esc(note),6000)}catch(e){}}
+function boot(){
+booted=true;LIVE.state='live';
+try{D.emit('state');D.emit('live-ready',{user:LIVE.user,malformed:LIVE.malformed,demoOnly:false});
+const cur=LIVE._cur||'home';D.go('__live_refresh');setTimeout(()=>D.go(cur),0)}catch(e){try{console.error('[engine] shell refresh failed',e)}catch(e2){}}
+document.documentElement.classList.remove('live-gated');document.documentElement.classList.add('live-on');
+setMode('hidden');buildBadge();
 }
 if(D&&D.on)D.on('went',n=>{if(n!=='__live_refresh')LIVE._cur=n});
 function buildBadge(){
-const b=h('div','live-badge');b.id='live-badge';
-b.append(h('b',null,'VIEW-ONLY BETA'),h('span',null,LIVE.user?LIVE.user.callsign:''));
-const out=h('button','live-badge-out','Sign out');out.type='button';out.onclick=signOut;
-b.append(out);document.body.appendChild(b);
+if(badge)return paintBadge();
+badge=h('div','live-badge eng-badge');badge.id='live-badge';
+const b=h('b',null,'DESKTOP BETA'),who=h('span','eng-who','');
+const ph=h('button','live-badge-out eng-ph','Phone view');ph.type='button';ph.title='Open the phone game beside the desktop';ph.onclick=()=>phone(mode!=='drawer');
+const out=h('button','live-badge-out','Sign out');out.type='button';out.onclick=()=>LIVE.signOut();
+badge.append(b,who,ph,out);document.body.appendChild(badge);paintBadge();
 }
-function signOut(){
-/* local only: no network call (logout endpoint is not on the allowlist). Session lived in memory only. */
-LIVE.user=null;LIVE.uid=null;LIVE.sb=null;LIVE.save=null;
-try{sessionStorage.removeItem('ashwake.beta.callsign')}catch(e){}
-location.reload();
+function paintBadge(){if(!badge)return;const w=badge.querySelector('.eng-who');const t=(LIVE.user?LIVE.user.callsign:'')+(LIVE.signedIn?'':' (no account)');if(w.textContent!==t)w.textContent=t}
+function onEvent(e){
+if(!e)return;
+if(e.type==='change'){if(!pullQ){pullQ=1;setTimeout(()=>{pullQ=0;pull(false)},0)}return}
+if(e.type==='toast'){if(booted&&mode!=='drawer'&&e.data&&e.data.text){try{D.toast(esc(String(e.data.text).replace(/<[^>]*>/g,'')),3200)}catch(x){}}return}
+/* the phone opened one of its own sheets (a confirm, a result, a choice): show it, as it is, and tuck it away after */
+if(e.type==='show'){if(booted&&mode==='hidden'){setMode('drawer');auto=true}return}
+if(e.type==='hide'){if(booted&&auto&&mode==='drawer'){auto=false;setMode('hidden')}setTimeout(()=>pull(false),0);return}
 }
-LIVE.signOut=signOut;
-function start(){buildGate();document.documentElement.classList.add('live-gated')}
-if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+function hook(){
+let w=null;try{w=frame.contentWindow}catch(e){}
+const a=w&&w.ASH;
+if(!a||typeof a.act!=='function'||typeof a.state!=='function'||typeof a.on!=='function'){return false}
+if(ASH===a)return true;
+ASH=a;LIVE.build=String(a.build||'');
+try{a.on(onEvent)}catch(e){}
+pull(false);
+return true;
+}
+function build(){
+wrap=h('div','eng-wrap');wrap.id='eng-wrap';wrap.dataset.mode='gate';
+const head=h('div','eng-head');
+const t=h('div','eng-title','Phone view');
+const x=h('button','eng-x','Close');x.type='button';x.onclick=()=>phone(false);
+head.append(t,x);
+const gate=h('div','eng-gate');
+gate.append(h('div','eng-logo','ASHWAKE'),h('div','eng-sub','Desktop beta'),
+h('p','eng-p','Sign in here, the same way you do on your phone. It is the same game and the same save.'));
+const msg=h('p','eng-msg','Loading the game…');gate.append(msg);
+frame=document.createElement('iframe');frame.className='eng-frame';frame.title='Ashwake';frame.src=SRC;
+const shell=h('div','eng-shell');shell.append(head,frame);
+wrap.append(gate,shell);document.body.appendChild(wrap);
+document.documentElement.classList.add('live-gated');
+let tries=0;
+const iv=setInterval(()=>{tries++;
+if(hook()){msg.textContent='';clearInterval(iv);watch();return}
+if(tries===40)msg.textContent='Still loading…';
+if(tries>240){clearInterval(iv);msg.textContent='The game did not load. Refresh the page, or open the phone game instead.';const a=h('a','eng-link','Open the phone game');a.href='../';gate.append(a)}
+},250);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='drawer'&&booted){phone(false)}},true);
+}
+/* the frame can reload itself (sign out, an update): hook the new page when it does */
+function watch(){setInterval(()=>{let a=null;try{a=frame.contentWindow&&frame.contentWindow.ASH}catch(e){}
+if(a&&a!==ASH){ASH=null;lastKey='';hook()}else if(a){pull(false)}},1500)}
+if(document.body)build();else document.addEventListener('DOMContentLoaded',build);
 })();
 /* Ashwake desktop BETA: LIVE.adapt(S)
 * Converts the REAL game save object `S` (localStorage 'ashwake.save' / table saves.data) into the shape of the
@@ -1926,12 +1785,18 @@ if(a==='evo'){closeDlg();D.go('pets');return}
 if(a==='close'){closeDlg();return}
 if(!own(DENY,a))return;
 /* looking at a cleared stage only opens the dialog; the last stage pays out, so it stays denied */
+/* engine build: the phone game does it, with its own rules, and the save comes back through LIVE */
+if(window.LIVE&&LIVE.engine){
+if(!LIVE.has(a))return deny(DENY[a]);
+const was=S.m||S.dg;closeDlg();LIVE.act(a,arg);refresh();
+if((a==='go'||a==='again'||a==='dg')&&!was&&(S.m||S.dg)){flash=.25;follow=true;const p=runner();if(sel)select(null);if(p)flyTo(p.x,p.y)}
+return}
 if(isRO()&&!(a==='dgsee'&&S.dg&&S.dg.cleared&&S.dg.st<MS.DSTAGES)){return deny(DENY[a])}
 if(a==='bclaim'||a==='bgo'){D.toast('World bosses are shared by every player, so they need you signed in online.',3600);return}
 const was=S.m||S.dg;MS.act[a](arg);refresh();if((a==='go'||a==='again'||a==='dg')&&!was&&(S.m||S.dg)){flash=.25;follow=true;const p=runner();if(sel)select(null);if(p)flyTo(p.x,p.y);D.toast('Out to '+esc(S.m?S.m.name:MS.dgDef(S.dg.k).n)+'. Back in '+dur((S.m||S.dg).end-MS.now())+'.')}}
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 root.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled||!root.contains(b))return;const s=b.dataset.a,i=s.indexOf(':');run(i<0?s:s.slice(0,i),i<0?undefined:s.slice(i+1));if(b.blur)b.blur()});
-root.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-with]');if(!s)return;const v=s.value;if(isRO()){s.value=S.with||'';s.blur();deny(DENY.with);return}s.blur();MS.act.with(v);refresh()});
+root.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-with]');if(!s)return;const v=s.value;if(window.LIVE&&LIVE.engine){s.blur();const w=LIVE.engineState();try{const d=document.getElementById('eng-wrap').querySelector('iframe').contentDocument;let x=d.getElementById('with');if(!x){x=d.createElement('select');x.id='with';x.hidden=true;d.body.appendChild(x);x.dataset.tmp=1}if(![...x.options].some(o=>o.value===v)){const o=d.createElement('option');o.value=v;x.appendChild(o)}x.value=v;x.dispatchEvent(new Event('change',{bubbles:true}));if(x.dataset.tmp)x.remove()}catch(e){deny(DENY.with)}refresh();return}if(isRO()){s.value=S.with||'';s.blur();deny(DENY.with);return}s.blur();MS.act.with(v);refresh()});
 dlg.addEventListener('pointerdown',e=>{if(e.target===dlg)closeDlg()});
 /* ---- tooltips ---- */
 function tipFor(z){if(z.kind==='z'){const f=z.f;return`<b>${esc(z.name)}</b>${f.lvl?'Level '+f.i.lv:f.pg.lock?'Need protection':`${dur(f.t)} · <span class="${f.c>=70?'dk-green':f.c<45?'dk-red':'dk-gold'}">${f.c}%</span> success<br>${fmt(f.i.xp)} XP · about ${fmt(f.i.scrap)} scrap`}`}
