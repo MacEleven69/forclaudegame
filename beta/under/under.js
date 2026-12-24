@@ -1955,10 +1955,10 @@ const M={gold:['#ffe98a','#f0b43c','#b06f1c'],steel:['#e4ebee','#a5b0b6','#66707
 let ME=null,meKey='';const STOCK={skin:M.skin.slice(),hair:M.hair.slice(),jacket:M.jacket.slice()};
 const SKINS=['#f4c69c','#d89a5c','#a8683a','#74401e','#4a2812'],HAIRC=['#1c1820','#5a3418','#a0622a','#e8c060','#c8442c','#b8bcc8','#3aa89c','#9a50c0'],COATS=['#6c8428','#b04a1c','#5c50d8','#c8a020','#9c4cc4','#40404e','#d43c3c','#8c90a0'],
  WEARS={sweater:'#b8302c',hoodie:'#7c9434',biker:'#2c2c38',vest:'#5c50d8',haz:'#e0b820',tire:'#34343e',pads:'#d43c3c',parka:'#5c88b8',lead:'#5a5e68',campjacket:'#8a6a3a',kevlar:'#2a2e34'},NOARM={vest:1,tire:1,pads:1};
-function who(o){const k=o?JSON.stringify([o.skin,o.hair,o.coat,o.style,o.face,o.sex,o.body]):'';if(k===meKey)return false;meKey=k;const set=(a,b)=>b.forEach((c,i)=>a[i]=c),at=(l,i)=>l[Math.max(0,Math.min(l.length-1,i|0))];
+function who(o){const k=o?JSON.stringify([o.skin,o.hair,o.coat,o.style,o.face,o.sex,o.body,o.key]):'';if(k===meKey)return false;meKey=k;const set=(a,b)=>b.forEach((c,i)=>a[i]=c),at=(l,i)=>l[Math.max(0,Math.min(l.length-1,i|0))];
  if(!o){ME=null;set(M.skin,STOCK.skin);set(M.hair,STOCK.hair);set(M.jacket,STOCK.jacket)}
  else{const s=at(SKINS,o.skin),c=Object.prototype.hasOwnProperty.call(WEARS,o.body)?WEARS[o.body]:at(COATS,o.coat),h=at(HAIRC,o.hair),low=(q,a,b,d)=>'#'+DG.hex(q).map((v,i)=>Math.round(v*[a,b,d][i]).toString(16).padStart(2,'0')).join('');
-  set(M.skin,[mixh(s,.24),s,low(s,.78,.68,.64)]);set(M.hair,[mixh(h,.2),h,mixh(h,-.38)]);set(M.jacket,[mixh(c,.24),c,mixh(c,-.36)]);ME={style:o.style||'messy',face:o.face||'none',f:o.sex==='f'||o.sex==='y',bare:!!NOARM[o.body]}}
+  set(M.skin,[mixh(s,.24),s,low(s,.78,.68,.64)]);set(M.hair,[mixh(h,.2),h,mixh(h,-.38)]);set(M.jacket,[mixh(c,.24),c,mixh(c,-.36)]);ME={style:o.style||'messy',face:o.face||'none',f:o.sex==='f'||o.sex==='y',bare:!!NOARM[o.body],art:typeof o.art==='function'&&o.art()?o.art:null}}
  cache.clear();DG.HANDS&&DG.HANDS.tint&&DG.HANDS.tint(o?{skin:M.skin,slv:ME.bare?M.skin:M.jacket,cuff:ME.bare?M.skin:M.jacket.map(c=>mixh(c,-.22))}:null);DG.BAG&&DG.BAG.fresh&&DG.BAG.fresh();return true}
 /* hair that hangs behind the head */
 function hairBack(x,mode){if(!ME||mode==='none')return;const h=M.hair,s=ME.style;
@@ -2254,16 +2254,22 @@ function paintHead(x,q,lay){const{h,f,t}=q,L=(fn,it,part)=>it&&lay?lay(it,part,6
  if(h&&h.back)L(y=>h.draw(y,'back',t),h,'back');if(f&&f.back)L(y=>f.draw(y,'back',t),f,'back');
  L(y=>{if(!(f&&f.noHair))hairBack(y,h?h.hair:'full');faceD(y,t%3700>3560);if(!ME&&(!f||!f.noPlaster))plaster(y);if(!(f&&f.noHair))hairD(y,h?h.hair:'full')});
  if(f&&!f.over)L(y=>f.draw(y,'front',t),f,'front');if(h)L(y=>h.draw(y,'front',t),h,'front');if(f&&f.over)L(y=>f.draw(y,'front',t),f,'front')}
+/* the game's own drawing: head is 10 wide and starts at 29,22. K = size, X,Y = middle of the top of the skull */
+function real(x,q,K,X,Y,y0,y1){const c=ME.art({bare:!!(q.h||q.f)});if(!c)return;x.save();x.imageSmoothingEnabled=false;x.drawImage(c,0,y0,72,y1-y0,Math.round(X-34*K),Math.round(Y+(y0-22)*K),Math.round(72*K),Math.round((y1-y0)*K));x.restore()}
+function extras(x,q,p){const{h,f,t}=q,L=(it,part,dx)=>O(x,y=>{y.translate(dx||0,0);it.draw(y,part,t)});if(p==='back'){if(h&&h.back)L(h,'back');if(f&&f.back)L(f,'back',4);return}
+ if(f&&!f.over)L(f,'front',4);if(h)L(h,'front');if(f&&f.over)L(f,'front',4)}
 DG.BUST=(look,scale)=>{const q=parts(look),k=keyOf(q);scale=scale||1;
  const c=keep('b'+k,()=>{const o=DG.mk(120,140),x=o.getContext('2d'),
   /* one cached layer per item, part and frame, so animated looks stay cheap */
   lay=(it,part,X,Y)=>{const c=keep('l'+it.id+part+fr(it,q.t),()=>DG.sprite(120,140,y=>{y.translate(X,Y);it.draw(y,part,q.t)}));x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(c,0,0);x.restore()},
   L=fn=>O(x,y=>{y.translate(60,100);fn(y)});
+  if(ME&&ME.art){if(q.b)lay(q.b,'back',60,100);x.save();x.translate(60,50);extras(x,q,'back');x.restore();real(x,q,4,60,50,0,46);if(q.b)lay(q.b,'front',60,104);if(q.g)L(y=>handD(y,tones(q.g,M.glove)));x.save();x.translate(60,50);extras(x,q);x.restore();return o}
   if(q.b)lay(q.b,'back',60,100);L(y=>bodyD(y,tones(q.s,M.jacket)));if(q.b)lay(q.b,'front',60,100);if(q.g)L(y=>handD(y,tones(q.g,M.glove)));
   x.save();x.translate(60,50);paintHead(x,q,lay);x.restore();return o});
  if(scale===1)return c;return keep('b'+scale+k,()=>{const o=DG.mk(Math.round(120*scale),Math.round(140*scale)),x=o.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(c,0,0,o.width,o.height);return o})};
 /* the head shrinks a little to fit tall hats; the chin always sits on the bottom edge */
 DG.HEAD=look=>{const q=parts(look);q.b=q.g=q.s=null;return keep('h'+keyOf(q),()=>{
+ if(ME&&ME.art)return DG.sprite(44,44,x=>{const b=DG.sprite(150,170,y=>{y.translate(75,100);extras(y,q)}),bb=q.h||q.f?box(b):[75,82,75,100],top=Math.max(18,100-bb[1]),s=Math.max(.3,Math.min(.5,43/(top+47))),Y=43-47*s;x.save();x.translate(22,Y);x.scale(s,s);extras(x,q,'back');x.restore();real(x,q,4*s,22,Y,8,33);x.save();x.translate(22,Y);x.scale(s,s);extras(x,q);x.restore()},null);
  const hk='z'+[q.h&&q.h.id,q.f&&q.f.id];const bb=keep(hk,()=>box(DG.sprite(150,150,x=>{x.translate(75,75);paintHead(x,Object.assign({},q,{t:0}))})));
  const top=75-bb[1],wd=Math.max(75-bb[0],bb[2]-75),bot=Math.min(bb[3]-75,56),s=Math.max(.44,Math.min(.8,42/(top+bot),21/wd));
  return DG.sprite(44,44,x=>{x.translate(22,43-bot*s);x.scale(s,s);paintHead(x,q)})})};

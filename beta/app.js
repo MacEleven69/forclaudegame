@@ -927,6 +927,26 @@ if(!cache[k]){ if(n++>40){cache={};n=0}
 var c=window.HERO_REAL.heroR(h,0,0); cache[k]=c.toDataURL('image/png'); }
 return cache[k];
 }
+/* the same drawing for everything else that shows the player. meArt({bare}): no hands full, bare = without headwear; meKey: changes when the look does;
+   meColors: hat or hair, skin, body, legs and boots of that drawing, for the tiny figures; dollOf(o,sc): any other player from {look,cls,eq,hat} */
+function meH(o){var st=D.state,L=st&&st.lookRaw,H=st&&st.heroRaw,eq={},k;if(!L||!H)return null;o=o||{};
+for(k in H.eq)if(k!=='w'&&k!=='o'&&!(o.bare&&k==='h'))eq[k]={b:H.eq[k].b,r:o.flat?Math.min(3,H.eq[k].r):H.eq[k].r};
+return {look:{sex:L.sex,skin:(H.skin==null?L.skin:H.skin),hair:L.hair,coat:L.coat,style:o.bare&&/^(hawk|bun)$/.test(L.style)?'buzz':L.style,face:L.face},cls:H.ck,eq:eq,hat:o.bare?'':H.hat,hv:H.hv}}
+D.meArt=function(o){try{var h=meH(o);return h?window.HERO_REAL.heroR(h,0,0):null}catch(e){return null}};
+D.meKey=function(){try{return JSON.stringify(meH())||''}catch(e){return ''}};
+var mc=null,mk='';
+D.meColors=function(){var k=D.meKey();if(!k)return null;if(k===mk)return mc;mk=k;mc=null;try{
+var c=D.meArt({flat:1}),x=c.getContext('2d'),top=function(X,Y,W,H,no){var d=x.getImageData(X,Y,W,H).data,n={},b='',m=0;for(var i=0;i<d.length;i+=4){if(d[i+3]<200||d[i]+d[i+1]+d[i+2]<90)continue;
+var q='#'+[d[i],d[i+1],d[i+2]].map(function(v){return v.toString(16).padStart(2,'0')}).join('');if(no&&no===q)continue;n[q]=(n[q]||0)+1;if(n[q]>m){m=n[q];b=q}}return b};
+var SK=['#f4c69c','#d89a5c','#a8683a','#74401e','#4a2812'],s=SK[Math.max(0,Math.min(4,meH().look.skin|0))];
+mc={h:top(27,14,15,10)||s,s:s,c:top(26,36,17,14)||s,p:top(26,58,17,12)||'#3a3f4a',b:top(24,77,22,7)||'#2a221c'}}catch(e){mc=null}return mc};
+var OC={},on=0;
+D.dollOf=function(o,sc){if(!o||!o.look||typeof o.look!=='object')return '';try{var eq={},k,e=o.eq||{};for(k in e)if(e[k]&&typeof e[k].b==='string'&&/^[a-z0-9_]{1,24}$/i.test(e[k].b))eq[k]={b:e[k].b,r:Math.max(0,Math.min(5,e[k].r|0))};
+var L=o.look,h={look:{sex:L.sex==='f'?'f':L.sex==='y'?'y':'m',skin:Math.max(0,Math.min(4,L.skin|0)),hair:Math.max(0,Math.min(7,L.hair|0)),coat:Math.max(0,Math.min(7,L.coat|0)),style:String(L.style||'messy').slice(0,12),face:String(L.face||'none').slice(0,12)},cls:String(o.cls||'scav').slice(0,8),eq:eq,hat:String(o.hat||'').slice(0,16)};
+k=JSON.stringify(h);if(!OC[k]){if(on++>200){OC={};on=0}OC[k]=window.HERO_REAL.heroR(h,0,0).toDataURL('image/png')}
+sc=Math.max(1,Math.min(8,+sc||3)|0);return '<img class="dk-ic" draggable="false" alt="" src="'+OC[k]+'" width="'+(72*sc)+'" height="'+(88*sc)+'" style="image-rendering:pixelated">'}catch(e){return ''}};
+/* another player by account id: party members first, then the public list */
+D.other=function(id){try{var s=window.LIVE.engineState();return (s.party.PM||[]).find(function(m){return m.id===id})||(s.others||[]).find(function(m){return m.id===id})||null}catch(e){return null}};
 D.hero=function(i,sc,me){
 if(me){ try{ var u=doll(); if(u){ sc=Math.max(1,Math.min(8,+sc||3)|0);
 return '<img class="dk-ic" draggable="false" src="'+u+'" width="'+(72*sc)+'" height="'+(88*sc)+'" style="image-rendering:pixelated">'; } }catch(e){} }
@@ -1278,6 +1298,7 @@ const ZB=['...kkkk...','..kggggk..','..kgwgwk..','..kggrgk..','...kkkk...','..kc
 const HP={k:'#15130f',h:'#5a6b45',s:'#d1a27c',o:'#d9492f',j:'#6b5d44',J:'#524735',p:'#3a4250',b:'#241c17',w:'#c8c8bd'};
 const HR=['....kkkk....','...khhhhk...','..khhhhhhk..','..khhhssk...','..khhsksk...','..khhsssk...','...kooook...','..kjjjjjjk..','.kjjJjjjjjkw','.kjjJjjjjjkw','..kjjjjjjkw.','..kppppppk..','..kppkkppk..','..kppk.kpk..','..kbbk.kbbk.','..kkkk.kkkk.'];
 const SPRC={};
+let heroK='';function meSprite(){const k=D.meKey?D.meKey():'';if(!k||k===heroK)return;heroK=k;const c=D.meColors();if(!c)return;const dk=q=>'#'+[1,3,5].map(i=>Math.round(parseInt(q.slice(i,i+2),16)*.76).toString(16).padStart(2,'0')).join('');SPRC.hero=grid(HR,{...HP,h:c.h,s:c.s,o:dk(c.c),j:c.c,J:dk(c.c),p:c.p,b:c.b});SPRC.heroF=flipC(SPRC.hero)}
 function buildSprites(){
 const zr=[ZA,ZB].map(r=>grid(r,ZP));SPRC.z=[[zr[0],zr[1]],[flipC(zr[0]),flipC(zr[1])]];SPRC.zw=SPRC.z.map(a=>a.map(c=>whiteC(c)));
 SPRC.hero=grid(HR,HP);SPRC.heroF=flipC(SPRC.hero);
@@ -1915,11 +1936,11 @@ ctx.fillStyle='#0004';ctx.fillRect(sx(zb.x-5),sy(zb.y-1),10*z,2*z);spr(SPRC.z[zb
 else if(e.k==='t'){const f=Math.floor(T*6)&1,right=patrol.dir*1>0;spr((right?SPRC.truck:SPRC.truckR)[f],e.o.x,e.o.y,26,13,13,10)}
 else if(e.k==='c'){const by=go.by,f=Math.floor(T*6)&1,rt=go.right,bob=by==='walk'?(go.still?0:f*.6):Math.sin(T*2.4)*1.5;
 if(by==='boat')spr(rt?SPRC.boat:SPRC.boatR,go.x,go.y+bob,28,16,14,13);else if(by==='plane'){ctx.fillStyle='#0004';ctx.fillRect(sx(go.x-9),sy(go.y+16),18*z,2*z);spr(rt?SPRC.plane:SPRC.planeR,go.x,go.y+bob,30,14,15,9)}else if(by==='rocket')spr(SPRC.rocket,go.x,go.y+bob,12,26,6,14);
-else{ctx.fillStyle='#0004';ctx.fillRect(sx(go.x-5),sy(go.y-1),11*z,2*z);spr(rt?SPRC.heroF:SPRC.hero,go.x,go.y-bob,12,16,6,16)}
+else{ctx.fillStyle='#0004';ctx.fillRect(sx(go.x-5),sy(go.y-1),11*z,2*z);meSprite();spr(rt?SPRC.heroF:SPRC.hero,go.x,go.y-bob,12,16,6,16)}
 if(vis(go.x,go.y,40)){ctx.fillStyle='#f0b43c';ctx.fillRect(sx(go.x)-2*z,sy(go.y)-24*z-Math.round(Math.abs(Math.sin(T*4))*2*z),4*z,4*z)}}
 else if(e.k==='v'){const o=e.o,S=eraVeh(E,o.kind,o.crew),f=Math.floor(T*(o.crew?8:6))&1;spr((o.r?S.R:S.L)[f],o.x,o.y,S.w,S.h,S.ax,S.ay);
 if(o.crew&&o.i===0&&vis(o.x,o.y,40)){ctx.fillStyle='#f0b43c';ctx.fillRect(sx(o.x)-2*z,sy(o.y)-18*z-Math.round(Math.abs(Math.sin(T*4))*2*z),4*z,4*z)}}
-else if(e.k==='h'){const b=Math.floor(T*1.6)&1;ctx.fillStyle='#0004';ctx.fillRect(sx(OUT.x+8),sy(OUT.y+30),12*z,2*z);spr(SPRC.heroF,OUT.x+14,OUT.y+30-b*.5,12,16,6,16)}
+else if(e.k==='h'){const b=Math.floor(T*1.6)&1;ctx.fillStyle='#0004';ctx.fillRect(sx(OUT.x+8),sy(OUT.y+30),12*z,2*z);meSprite();spr(SPRC.heroF,OUT.x+14,OUT.y+30-b*.5,12,16,6,16)}
 else if(e.k==='f'){spr(SPRC.fire[Math.floor(T*9)&3],fire.x,fire.y+4,12,14,6,12)}});
 /* drones (eras 4 + 5) */
 [4,5].forEach(en=>{if(wt[en]<.01)return;const fr=Math.floor(T*14)&1,sp=eraDrone(en)[fr],cnt=en===4?3:4,lead=hwAt(patrol.d);ctx.globalAlpha=wt[en];
@@ -3316,7 +3337,7 @@ const MAPB=['..hhhh..','.hhhhhh.','.hsssss.','.hssskss','..xxxx..','.cccccc.','.
 /* the one person at camp is the player's own survivor, in their real skin, hair and coat colours (:875) */
 const SKINC=['#f4c69c','#d89a5c','#a8683a','#74401e','#4a2812'],HAIRC=['#1c1820','#5a3418','#a0622a','#e8c060','#c8442c','#b8bcc8','#3aa89c','#9a50c0'],COATC=['#6c8428','#b04a1c','#5c50d8','#c8a020','#9c4cc4','#40404e','#d43c3c','#8c90a0'];
 let LOOK=null;
-function setLook(){const L=H.look;LOOK={h:HAIRC[L.hair],s:SKINC[L.skin],c:COATC[L.coat],p:'#3a3f4a',b:'#2a221c',y:mixc(COATC[L.coat],'#ffffff',.3)};for(const k in CSE)delete CSE[k]}
+function setLook(){const L=H.look,R=D.meColors&&D.meColors();LOOK=R?{...R,y:mixc(R.c,'#ffffff',.3)}:{h:HAIRC[L.hair],s:SKINC[L.skin],c:COATC[L.coat],p:'#3a3f4a',b:'#2a221c',y:mixc(COATC[L.coat],'#ffffff',.3)};for(const k in CSE)delete CSE[k]}
 const RAT=[['....#.','.#####','#.#.#.'],['....#.','.#####','#..#.#']].map(m=>spritesFrom(m,{'#':'#8a7c68'}));
 /* ---------- world background (static) ---------- */
 /* ---------- ERAS: smooth displayed era + lazily pre-rendered static layer per era ---------- */
@@ -3728,7 +3749,7 @@ Q('#241c12',30,-2,14,4);Q('#c88f24',30,-2,14,1);Q('#3a1c0c',32,-6,10,4);Q('#a848
 }
 /* crew sprites per era: rags -> leather -> current -> armoured -> relic gear */
 const CSE={};
-function crewSet(e){
+function crewSet(e){e=3; /* the player's own colours, whatever the camp looks like */
 if(CSE[e])return CSE[e];
 return CSE[e]=[LOOK].map(L=>[MAPA,MAPB].map(m=>{
 const pal={h:L.h,s:L.s,k:'#0d0f0e',x:L.x||L.s,c:L.c,y:L.y,p:L.p,b:L.b};
@@ -5115,7 +5136,7 @@ function renderSlots(){slots.innerHTML='';const sc=root.classList.contains('big'
 $('.soc-scenehd h2',root).textContent=RO()||!P.code?'PARTY':String(P.name||'Party').toUpperCase();$('.soc-leave',root).style.display=inParty()?'':'none';
 $('.soc-code',root).innerHTML=inParty()?`Code <b style="color:var(--ink)">${esc(pcode())}</b>${RO()?'':' · '+all.length+' of 6'}`:'Up to six of you';
 for(let i=0;i<6;i++){const m=all[i],s=el('div','soc-slot'+(m?'':' empty')+(m&&!m.me?' act':'')+(isHost(m)?' host':isOff(m)?' off':''));if(m)s.dataset.id=m.id;
-if(m){const o=RO()?0:owed(m);s.innerHTML=`<div class="soc-hero">${D.hero(m.look,sc,m.me?'me':undefined)}</div><div class="soc-card">${rankTag(m)}<div class="soc-nm"><span>${esc(m.n)}</span>${m.me?'<small class="dk-dim">you</small>':''}</div><div class="soc-sub"><span class="lv">Lv ${num(m.lv)}</span><span class="c">${PCLS[m.cls]}</span></div><div class="soc-sub"><span><b>${fmtN(m.pow)}</b> power</span><span class="ls">${o?`<b style="color:var(--gold)">${o} unopened</b>`:lastSeen(m)}</span></div></div>`}
+if(m){const o=RO()?0:owed(m);s.innerHTML=`<div class="soc-hero">${!m.me&&ENG()&&D.dollOf(D.other(m.id),sc)||D.hero(m.look,sc,m.me?'me':undefined)}</div><div class="soc-card">${rankTag(m)}<div class="soc-nm"><span>${esc(m.n)}</span>${m.me?'<small class="dk-dim">you</small>':''}</div><div class="soc-sub"><span class="lv">Lv ${num(m.lv)}</span><span class="c">${PCLS[m.cls]}</span></div><div class="soc-sub"><span><b>${fmtN(m.pow)}</b> power</span><span class="ls">${o?`<b style="color:var(--gold)">${o} unopened</b>`:lastSeen(m)}</span></div></div>`}
 else s.innerHTML=`<div class="soc-hero">${D.hero(i,sc)}</div><div class="soc-card"><div class="soc-nm"><span class="dk-dim">${RO()&&inParty()?'On your phone':'Open spot'}</span></div><div class="soc-sub">${RO()&&inParty()?'The beta cannot read your party':inParty()?`Share code <b style="color:var(--ink)">${esc(pcode())}</b>`:'Start or join a party'}</div></div>`;
 slots.appendChild(s)}}
 const slotMem=e=>{const s=e.target.closest('.soc-slot.act');return s?byId(s.dataset.id):null};
@@ -7928,7 +7949,7 @@ D.tip.bind(root,t=>{const n=t.closest&&t.closest('[data-tip]');return n?n.datase
 function head(){const lead=G.mem.find(m=>m.id===G.leader),on=!!inOp(),n=G.officers.length;$('h1',root).textContent=!on?'Outpost':LV?'Your outpost':G.name;$('.soc-gname .tag',root).textContent=on?'Code '+inOp():'';
 $('.op-sub',root).textContent=!on?'You are not in one yet.':LV?'':(lead?lead.n+' leads'+(n?', with '+n+' officer'+(n>1?'s':''):''):'Nobody has led this in a while')+(isOff()?'. You can spend the bank.':'.'); $('.op-base',root).hidden=!on}
 const pop=(b,txt)=>{const r=b&&b.getBoundingClientRect?b.getBoundingClientRect():null;if(!r||!r.width)return;sparks(fx,r.left+r.width/2,r.top+r.height/2,10,['#f0b43c','#fff']);if(txt)floatAt(fx,r.left,r.top,txt,'#f0b43c')};
-const port=m=>`<span class="op-port">${m&&m.me&&LV?D.hero(m.look||0,1,'me'):D.hero(m&&m.look||0,1)}</span>`;
+const port=m=>`<span class="op-port">${m&&m.me?D.hero(m.look||0,1,'me'):m&&D.dollOf(D.other(m.id),1)||D.hero(m&&m.look||0,1)}</span>`;
 const nameOf=id=>{const m=G.mem.find(x=>x.id===id);return m?m.n:'Someone'};
 /* ---- start or join [4086-4090] ---- */
 pages.join.innerHTML=`<section class="dk-panel op-join"><h3>Outpost</h3><div class="op-bd"><p class="op-p">A party is six of you on one expedition. An outpost is the town you come home to: no member limit, one bank, and six buildings that only the right class can found.</p>
@@ -8021,12 +8042,13 @@ else h+='<p class="op-p">The leader and the officers send the guild out. Your sh
 rp.innerHTML=`<section class="dk-panel"><h3>${px('th_truck','#f0b43c',14)} Out with the guild${!LV&&r?`<span class="gc-cap">${on?'Back in <b>'+back()+'</b>':'Home'}</span>`:''}</h3><div class="op-bd">${h}</div></section>`}
 /* "Out there" [4141]: the phone's truck on the road, or everyone on foot */
 const heroIm=[0,1,2,3].map(i=>{const im=new Image();const u=(SPR.heroes||{})['h'+i];if(u)im.src=u;return im});
+let meIm=null,meImK='';const whoIm=x=>{let u='';try{u=x.me?D.hero(0,1,'me'):D.dollOf(D.other(x.id),1)}catch(e){}const src=(/src="([^"]+)"/.exec(u)||[])[1];if(!src)return heroIm[(x.look||0)%4];const C=whoIm.c||(whoIm.c={});if(!C[src]){if(Object.keys(C).length>60)whoIm.c={};const im=new Image();im.src=src;(whoIm.c)[src]=im}return whoIm.c[src]};
 function road(t){const c=cur==='runs'&&$('.gr-road',rp);if(!c||!G.run)return;const g=c.getContext('2d'),W=c.width,H=c.height,gl=52,sh=t/40,m=(x,n)=>((x%n)+n)%n;g.imageSmoothingEnabled=false;
 R(g,0,0,W,H,'#1d2126');R(g,0,20,W,16,'#2c2a28');R(g,0,34,W,18,'#3a3228');for(let i=0;i<20;i++){const w=10+(i*7)%9,hh=10+(i*13)%22;R(g,Math.round(m(i*22-sh*.35,440)-40),gl-hh,w,hh,'#16191b')}
 R(g,0,gl,W,H-gl,'#25231d');R(g,0,gl,W,1,'#4a4234');for(let i=0;i<14;i++)R(g,Math.round(m(i*28-sh*1.6,392)-20),gl+5,10,1,'#4a4234');
 const who=G.run.who.map(id=>G.mem.find(x=>x.id===id)).filter(Boolean),fr=Math.floor(t/160)%2,K=1.6;
-if(G.run.truck){const tx=Math.round((W-TRUCK.W*K)/2),ty=gl+3-TRUCK.H*K+fr*.6,P=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(tx+a*K,ty+b*K,w*K+.3,h*K+.3)};TRUCK.back(P,'#6c8428');who.slice(0,6).forEach((x,i)=>{const st=TRUCK.SEAT[i],im=heroIm[(x.look||0)%4];if(im.naturalWidth)g.drawImage(im,tx+st[0]*K-3,ty+(st[1]-TRUCK.SH)*K-4,TRUCK.SW*2,TRUCK.SH*1.95)});TRUCK.front(P,'#6c8428',fr);if(banCol(G.banner))TRUCK.flag(P,banCol(G.banner),fr)}
-else who.forEach((x,i)=>{const im=heroIm[(x.look||0)%4];if(im.naturalWidth)g.drawImage(im,W/2-who.length*15+i*30,gl-33+((fr+i)%2),28,34)})}
+if(G.run.truck){const tx=Math.round((W-TRUCK.W*K)/2),ty=gl+3-TRUCK.H*K+fr*.6,P=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(tx+a*K,ty+b*K,w*K+.3,h*K+.3)};TRUCK.back(P,'#6c8428');who.slice(0,6).forEach((x,i)=>{const st=TRUCK.SEAT[i],im=whoIm(x);if(im.naturalWidth)g.drawImage(im,tx+st[0]*K-3,ty+(st[1]-TRUCK.SH)*K-4,TRUCK.SW*2,TRUCK.SH*1.95)});TRUCK.front(P,'#6c8428',fr);if(banCol(G.banner))TRUCK.flag(P,banCol(G.banner),fr)}
+else who.forEach((x,i)=>{const im=whoIm(x);if(im.naturalWidth)g.drawImage(im,W/2-who.length*15+i*30,gl-33+((fr+i)%2),28,34)})}
 function pick(id){const i=rPick.indexOf(id);if(i>=0)rPick.splice(i,1);else{if(rPick.length>=runCap()){D.toast('That is all the room there is.');return}rPick.push(id)}drawRuns()}
 function again(){rPick=(G.run?G.run.who:[]).filter(id=>G.mem.some(m=>m.id===id)).slice(0,runCap());drawRuns();if(!rPick.length)D.toast('Nobody from last time is still here.')}
 function launch(i){if(ENG()){i=+i;if(!GRUN[i])return;if(!isOff()){D.toast('Only the leader and officers send the guild out.');return}if(runOn()){D.toast('They are already out.');return}if(!rPick.length){D.toast('Pick somebody first.');return}SOCE.picks(rPick.slice(0,runCap()).map(eid));return SOCE.act('olaunch',i)}if(window.LIVE&&LIVE.ro){return LIVE.deny('Sending the guild on a run')}i=+i;if(!GRUN[i])return;if(!isOff()){D.toast('Only the leader and officers send the guild out.');return}if(runOn()){D.toast('They are already out.');return}if(!rPick.length){D.toast('Pick somebody first.');return}

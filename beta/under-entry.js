@@ -31,7 +31,7 @@ function facts(){
  return{w,o,owned,power,open,need,collect:!!L().has('underpay'),name:String(S.name||'Survivor').slice(0,24),look:look(S,eq),mute:!!S.mute}}
 
 /* how the survivor looks: skin, hair, hair colour, face, sex, coat colour and the jacket worn over it (drawn by dg_cos_wear.js) */
-function look(S,eq){const k=obj(S.look),n=v=>Math.max(0,num(v)|0),w=v=>typeof v==='string'?v.slice(0,12):'';return S.look?{skin:n(k.skin),hair:n(k.hair),coat:n(k.coat),style:w(k.style),face:w(k.face),sex:w(k.sex),body:w(obj(eq.a).b)}:null}
+function look(S,eq){const k=obj(S.look),n=v=>Math.max(0,num(v)|0),w=v=>typeof v==='string'?v.slice(0,12):'';return S.look?{skin:n(k.skin),hair:n(k.hair),coat:n(k.coat),style:w(k.style),face:w(k.face),sex:w(k.sex),body:w(obj(eq.a).b),key:D.meKey?D.meKey():'',art:o=>D.meArt?D.meArt(o):null}:null}
 
 /* ---------- the server, through the engine's own client ---------- */
 async function call(name,args){
@@ -87,7 +87,7 @@ async function enter(){
   let r=null;if(!unsent()){r=await late(call('under_state',{}),15000);if(!on())return;
   if(!r.ok)return r.why==='signin'?SAY.signin():r.why==='closed'?SAY.closed():SAY.offline()}
   first=r&&{at:Date.now(),r};const pd=obj(obj(r&&r.s).pending);if(num(pd.scrap)>0||(pd.gear||[]).length)pay(); /* left over from last time */
-  const f=fr=el('iframe','un-fr');f.title='The Under';f.src=DIR+'index.html?b13';
+  const f=fr=el('iframe','un-fr');f.title='The Under';f.src=DIR+'index.html?b14';
   const up=new Promise((y,n)=>{f.onload=y;f.onerror=n});ov.append(f);await late(up,30000);if(!on())return;
   const w=f.contentWindow,G=w.DG;if(!G||!G.game||!w.UNDER)throw new Error('The Under did not load');
   if(!G.BACK||typeof G.BACK.live!=='function')return drop(),SAY.closed(); /* never the practice version on a real account */
