@@ -255,7 +255,7 @@ if(D&&D.on)D.on('went',n=>{if(n!=='__live_refresh')LIVE._cur=n});
 function buildBadge(){
 if(badge)return paintBadge();
 badge=h('div','live-badge eng-badge');badge.id='live-badge';
-const b=h('b',null,'DESKTOP BETA'),who=h('span','eng-who','');
+const b=h('b',null,'ASHWAKE'),who=h('span','eng-who','');
 const out=h('button','live-badge-out','Sign out');out.type='button';out.onclick=()=>LIVE.signOut();
 badge.append(b,who,out);document.body.appendChild(badge);paintBadge();
 }
@@ -285,7 +285,7 @@ const t=h('div','eng-title','Phone view');
 const x=h('button','eng-x','Close');x.type='button';x.onclick=()=>phone(false);
 head.append(t,x);
 const gate=h('div','eng-gate');
-gate.append(h('div','eng-logo','ASHWAKE'),h('div','eng-sub','Desktop beta'),
+gate.append(h('div','eng-logo','ASHWAKE'),h('div','eng-sub',''),
 h('p','eng-p','Sign in here, the same way you do on your phone. It is the same game and the same save.'));
 const msg=h('p','eng-msg','Loading the game…');gate.append(msg);
 frame=document.createElement('iframe');frame.className='eng-frame';frame.title='Ashwake';frame.tabIndex=-1;frame.src=SRC;
@@ -8734,7 +8734,9 @@ const JOBS=[['runs','Finish 3 missions',3],['scr','Scrap 3 items',3],['ups','Upg
 const dLim=()=>sh('tower')>=5?2:1,jobsDone=()=>JOBS.every(j=>num(dayD()[j[0]])>=j[2]);                  /* :1562 */
 const dueToday=()=>num(dayD().op)<dLim()||(jobsDone()&&!dayD().crate);                                   /* :3711 */
 const DAILY=()=>{const l=lv(),q=Math.max(1,Math.round(Math.pow(l,1.9)));return{name:PHONE.OPS[Math.abs(PHONE.hash(today()))%PHONE.OPS.length],xp:60+q*9}}; /* :1563 */
-const newNote=()=>{const b=PHONE.NOTES[0][0];return lsGet('ashwake.notes')!==b&&lsGet('ashwake.beta.notes')!==b};
+/* build and patch notes come from the engine, so they can not fall behind */
+const PN=()=>{try{const a=LIVE.engineWin().ASH,n=a.notes&&a.notes();if(n&&n.length)return{BUILD:a.build,NOTES:n}}catch(e){}return PHONE};
+const newNote=()=>{const b=PN().NOTES[0][0];return lsGet('ashwake.notes')!==b&&lsGet('ashwake.beta.notes')!==b};
 const DUNG={sewer:'The sewer works',cold:'The cold store',core:'The reactor core',vault:'The vault under the relay'}; /* :704 */
 /* what is ready: :3663-3676. Boss rewards, party hauls, invites, post and guild runs live on the server, which this build may not read. */
 function readyList(){const r=raw(),L=[],m=mission(),t=now(),dg=obj(r.dg);
@@ -8794,11 +8796,11 @@ let p=0;try{p=power()}catch(e){}$t('sh-pow').textContent=fmt(p);$t('sh-topdemo')
 drawFace();tickTop();if(!cntRaf)tickCounters()}
 $t('sh-mis').onclick=()=>go('world');
 /* ---------- nav: every phone section. gate = the level the phone opens it at (:3648) ---------- */
-const NAV=[['home','Home','home','H'],['world','Missions','missions','W'],['gear','Survivor','me','G',()=>lv()>=2,2],['pets','Pets','pets','T',()=>arr(raw().pets).length>0||lv()>=4,4],['outpost','Hideout','hideout','O',()=>lv()>=2,2],['fishing','Fishing','fish','B',()=>lv()>=5||sh('dock')>0,5],null,
+const NAV=[['home','Home','home','H'],['world','Missions','missions','W'],['under','Under','th_dungeon','I',()=>lv()>=12,12],['gear','Survivor','me','G',()=>lv()>=2,2],['pets','Pets','pets','T',()=>arr(raw().pets).length>0||lv()>=4,4],['outpost','Hideout','hideout','O',()=>lv()>=2,2],['fishing','Fishing','fish','B',()=>lv()>=5||sh('dock')>0,5],null,
 ['market','Market','market','M',()=>lv()>=3,3],['crypto','Crypto','crypto','C',()=>lv()>=3,3],['casino','Ledger','ledger','L',()=>invited()],['guild','Guild','guild','J',()=>lv()>=4||!!raw().guild,4],['party','Party','people','P',()=>lv()>=4||!!raw().party,4],['survivors','Ranks','th_ranks','V',()=>lv()>=4||!!raw().party,4],null,
 ['news','News','news','N',()=>lv()>=3,3],['settings','Menu','menu','K']];
 const navOf=v=>NAV.find(n=>n&&n[0]===v),open=v=>{const n=navOf(v);return !n||!n[4]||!!n[4]()};
-const go=v=>{if(open(v))D.go(v);else{const n=navOf(v);D.toast(n[5]?esc(n[1])+' opens at level '+n[5]+'.':'The Last Ledger opens once you are invited on the phone.')}};
+const go=v=>{if(open(v))D.go(v);else{const n=navOf(v);D.toast(n[5]?esc(n[1])+' opens at level '+n[5]+'.':'The Last Ledger opens once you are invited.')}};
 const navBtn={};
 NAV.forEach(n=>{if(!n){nav.appendChild(el('div','dk-shell-navsep'));return}const b=el('button','dk-shell-nb',`${px(n[2])}<span>${n[1]}</span><kbd class="dk-kbd">${n[3]}</kbd>`);b.onclick=()=>go(n[0]);b.dataset.v=n[0];nav.appendChild(b);navBtn[n[0]]=b;
 if(n[3]!=='C')D.key(n[3],()=>go(n[0]),'Go '+n[1])});
@@ -8891,7 +8893,7 @@ tabs.forEach(b=>b.onclick=()=>setTab(b.dataset.t));panes.forEach(p=>on(p));
 function drawDock(L){L=L||readyList();tabs[0].textContent='Ready'+(L.length?' '+L.length:'');tabs[1].classList.toggle('unr',dueToday());
 chatBadge();if(curTab==='chat'){drawChat();return}
 if(curTab==='ready')put(panes[0],`<h4>${L.length?'Ready for you':'Nothing needs you right now'}</h4>${L.map(i=>`<div class="dk-shell-rdy"><b>${esc(i.txt)}</b><button class="dk-btn gold" data-act="go:${i.to}">Go see</button></div>`).join('')}
-<h4>Next up</h4><ul class="dk-shell-next">${nextUp().map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>${BETA?'<p class="dk-shell-note">World boss rewards show on the World Boss screen.</p>':''}`);
+<h4>Next up</h4><ul class="dk-shell-next">${nextUp().map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>`);
 else{const d=dayD(),n=DAILY(),lim=dLim(),op=num(d.op),mid=new Date();mid.setHours(24,0,0,0);const jd=jobsDone();
 put(panes[1],`<h4>Today’s job<span>New day in ${dur(Math.ceil((mid-now())/6e4)*6e4)}</span></h4><div class="dk-shell-rdy"><div><b>${esc(n.name)}</b><small>${lim>1?`Two tries a day, thanks to the radio tower. ${Math.max(0,lim-op)} left.`:'One try a day. Brings back Solid gear or better if it goes well.'}</small><small>${fmt(n.xp)} XP</small></div><button class="dk-btn ${mission()||op>=lim?'':'gold'}" data-act="daily" ${mission()||op>=lim?'disabled':''}>${op>=lim?'Taken today':'Take the job'}</button></div>
 <div class="dk-shell-rdy"><div><b>Supply drop</b><small>A parachute in the rain. Free scrap and one item.</small></div><button class="dk-btn ${d.sup?'':'gold'}" data-act="sup" ${d.sup?'disabled':''}>${d.sup?'Opened':'Open it'}</button></div>
@@ -9121,13 +9123,13 @@ tick();const iv=setInterval(()=>{if(!document.hidden)tick()},1000),f=D.on('state
 homeKill=()=>{clearInterval(iv);D._ev.state=D._ev.state.filter(x=>x!==f);if(opOn&&OP.unmount)try{OP.unmount()}catch(e){}}},
 unmount(){homeKill&&homeKill();homeKill=null}});
 /* ---------- NEWS: patch notes, word for word ---------- */
-D.view('news',{title:'News',icon:'news',mount(v){lsSet('ashwake.beta.notes',PHONE.NOTES[0][0]);badges();
-v.innerHTML=`<div class="dk-shell-page dk-scroll"><div class="hd"><h1>Patch notes</h1><span>Build ${esc(PHONE.BUILD)}</span></div>${PHONE.NOTES.map((n,i)=>`<article class="dk-panel"><h3>${esc(n[1])}${i?'':' <b>Newest</b>'}<span>${esc(n[0])}</span></h3><ul>${n[2].map(l=>`<li>${esc(l)}</li>`).join('')}</ul></article>`).join('')}</div>`}});
+D.view('news',{title:'News',icon:'news',mount(v){lsSet('ashwake.beta.notes',PN().NOTES[0][0]);lsSet('ashwake.notes',PN().NOTES[0][0]);badges();
+v.innerHTML=`<div class="dk-shell-page dk-scroll"><div class="hd"><h1>Patch notes</h1><span>Build ${esc(PN().BUILD)}</span></div>${PN().NOTES.map((n,i)=>`<article class="dk-panel"><h3>${esc(n[1])}${i?'':' <b>Newest</b>'}<span>${esc(n[0])}</span></h3><ul>${n[2].map(l=>`<li>${esc(l)}</li>`).join('')}</ul></article>`).join('')}</div>`}});
 /* ---------- MENU: redeem a code, today, settings (backup, motion, account, restore, start over), patch notes (:3471, :4368) ---------- */
 const packs=o=>{try{return 'AW1'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return ''}}; /* :1444 */
 D.view('settings',{title:'Menu',icon:'menu',mount(v){const row=(t,p,b)=>`<div class="dk-shell-set"><div><b>${t}</b><p>${p}</p></div><div class="bt">${b}</div></div>`,bt=(a,t,g)=>`<button class="dk-btn${g?' gold':''}" data-act="${a}">${t}</button>`;
 const draw=()=>{const calm=document.documentElement.classList.contains('calm'),code=realSave();
-v.innerHTML=`<div class="dk-shell-page dk-scroll"><div class="hd"><h1>Menu</h1><span>Build ${esc(PHONE.BUILD)}</span></div>
+v.innerHTML=`<div class="dk-shell-page dk-scroll"><div class="hd"><h1>Menu</h1><span>Build ${esc(PN().BUILD)}</span></div>
 <section class="dk-panel">${row('Redeem a code','Codes come from the people who run Ashwake. Most work once per survivor; a few come back every day.',bt('code','Code'))}${row('Today’s jobs','The daily job and a few small goals.',bt('today','Today'))}${row('Patch notes','What changed in the game.',bt('go:news','News'))}</section>
 <section class="dk-panel"><h3>Settings</h3>
 ${row('Backup code','Everything: level, gear, stash, shelter, pets, hats, crew. Keep a copy somewhere safe, and take it with you to a new browser or device.'+(code?'<textarea readonly rows="2" aria-label="Backup code"></textarea>':''),code?bt('copy','Copy it',1):'<span class="dk-dim">No save loaded</span>')}
@@ -9325,7 +9327,7 @@ LIVE.open=function(name){const ok=LIVE.page.apply(LIVE,arguments);if(!ok)return 
 /* ---------- sign in, new survivor, play without an account: desktop screens that fill the game's own form ---------- */
 let gate=null,gView='',gMir=null,gUI=null;
 function gateRoot(){if(gate)return gate;gate=el('div','eb-gate');gate.id='eb-gate';const card=el('div','eb-card');card.id='eb-card';
- gate.append(el('div','eb-logo','ASHWAKE'),el('div','eb-sub','Desktop beta'),card);document.body.appendChild(gate);return gate}
+ gate.append(el('div','eb-logo','ASHWAKE'),el('div','eb-sub',''),card);document.body.appendChild(gate);return gate}
 function setView(v){if(gView===v)return false;gView=v;if(gMir){gMir.stop();gMir=null}gUI=null;const c=gateRoot().querySelector('#eb-card');c.textContent='';c.className='eb-card eb-v-'+v;return true}
 function vLoading(text,failed){if(setView('load'+(failed?'x':''))){const c=gate.querySelector('#eb-card');c.append(el('p','eb-msg',text));
   if(failed){const b=el('button','dk-btn gold','Try again');b.type='button';b.onclick=()=>location.reload();c.append(b)}}
@@ -9345,7 +9347,7 @@ function vSign(d){const g=id=>d.getElementById(id);
   const warn=el('p','eb-warn','Use a silly password, not one you use anywhere else. There is no email, so there is no way to reset it. Write it down.');
   const msg=el('p','eb-msg');msg.setAttribute('role','status');
   const off=el('button','eb-link','Play without an account');off.type='button';
-  const legal=el('p','eb-legal');const a1=el('a',null,'Terms'),a2=el('a',null,'Privacy Policy');a1.href='../terms.html';a2.href='../privacy.html';a1.target=a2.target='_blank';a1.rel=a2.rel='noopener';
+  const legal=el('p','eb-legal');const a1=el('a',null,'Terms'),a2=el('a',null,'Privacy Policy'),a3=el('a','eb-tophone','Play the phone version');a3.href='../?v=phone';a3.style.cssText='display:block;margin-top:12px';setTimeout(()=>legal.append(a3),0);a1.href='../terms.html';a2.href='../privacy.html';a1.target=a2.target='_blank';a1.rel=a2.rel='noopener';
   legal.append('By making a survivor you agree to the ',a1,' and the ',a2,'.');
   f.append(h,p,name,row,sug,warn,age,acts,msg,legal,off);c.append(f);
   const fill=()=>{const d2=doc();if(!d2)return false;const n=d2.getElementById('gname'),pw=d2.getElementById('gpass');if(!n||!pw)return false;n.value=name.value;pw.value=pass.value;

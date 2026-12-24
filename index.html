@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Ashwake</title>
+<script>
+/* A computer (mouse, wide window) gets the desktop version. Never inside a frame: the desktop runs this page as its engine. */
+(function(){try{
+ if(self!==top||!/^\/(index\.html)?$/.test(location.pathname)||!/^https?:$/.test(location.protocol))return;
+ var pc=matchMedia('(hover:hover) and (pointer:fine)').matches,v=(/[?&]v=(\w+)/.exec(location.search)||[])[1],K='ashwake.view',L=null;
+ try{L=localStorage;if(v==='phone')L.setItem(K,'phone');if(v==='desktop')L.removeItem(K)}catch(e){}
+ if(!pc)return;document.documentElement.classList.add('pc');
+ if(v==='phone'||v==='now'||innerWidth<1000)return;var k='';try{k=L&&L.getItem(K)}catch(e){}
+ if(k!=='phone'){document.documentElement.style.visibility='hidden';location.replace('beta/'+location.hash)}
+}catch(e){}})();
+</script>
+<style>#todesk{display:none}.pc #todesk{display:block;position:fixed;right:10px;bottom:10px;z-index:60;background:#131614;border:2px solid #f0b43c;color:#f0b43c;padding:7px 12px;font:600 14px Barlow,system-ui,sans-serif;text-decoration:none}</style>
 <meta name="claude:search" content="Ashwake is a dark pixel-art idle game set after the collapse. You make a survivor, pick a class such as Enforcer or Ghost, and send them on timed scavenging missions that keep running while you are away. They bring back XP, scrap, weapons and armor. It has daily jobs, a trader, shelter upgrades, and a list of other players to look up and befriend. Idle RPG, browser game, post-apocalyptic looter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap">
@@ -215,7 +227,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b74 · 23 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b75 · 24 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -332,7 +344,7 @@ body.hiding{overflow:hidden}body.hiding #toast{z-index:40;bottom:calc(18px + env
  <div id="hhint">Drag to look around · pinch to zoom · tap a room</div>
  <div id="hsh" role="dialog" aria-label="Room"><div class="hd" aria-hidden="true"></div><div id="hsb"></div></div>
 </div>
-<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<a id="todesk" href="/?v=desktop">Desktop version</a><dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
 <script>
 {
 const $=i=>document.getElementById(i),now=()=>Date.now();
@@ -1504,7 +1516,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b74 · 23 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b75 · 24 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1576,7 +1588,29 @@ const trader=()=>{const r=rng(hash(day()+S.cid));return[0,1,2].map(i=>{const it=
 /* ---------- saving ---------- */
 let timer=0,busy=false,again=false,pubLast='';
 function save(){if(!S)return;S.t=Math.max(now(),(S.t||0)+1);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}clearTimeout(timer);timer=setTimeout(push,900)}
-async function push(){if(!cloud||!S)return;if(busy){again=true;return}busy=true;
+/* ---------- The Under (computer only): what was found there waits on the server. The claim keeps one number until it is confirmed,
+   S.upc remembers the last one added, and it is only confirmed once the save holding it is online: never lost, never twice. ---------- */
+let upBusy=0,upWait=0,upAt=0;
+async function underPay(){
+ if(upBusy||!cloud||!db||typeof db.rpc!=='function'||!S||S.lv<12)return;upBusy=1;upAt=now();const own0=S.cid;let sc=0,gn=0;
+ try{for(let k=0;k<4;k++){
+  const c=await db.rpc('under_claim',{p_room:Math.max(0,slots()-S.bag.length)});if(!S||S.cid!==own0)break;
+  if(!c||!c.ok)break;upWait=Math.max(0,c.waiting|0);if(c.id==null)break;
+  if(S.upc!==c.id){
+   const pay=Math.max(0,Math.floor(Number(c.scrap)||0));S.scrap+=pay;sc+=pay;
+   for(const q of Array.isArray(c.gear)?c.gear:[]){if(!q||!own(IT,q.b))continue;
+    const R=num(q.r,5),t=loot(Math.random,S.lv,0,Math.min(R,4),Math.min(R,4),0),it=mk(q.b,R,t.l,t.p,t.s);
+    if(!S.best||pow(it)>pow(S.best))S.best={...it};gn++;if(S.bag.length<slots())S.bag.push(it);else S.scrap+=scrapVal(it)}
+   S.upc=c.id;commit()}
+  await db.doc('data/users/'+me+'/save').set(JSON.parse(JSON.stringify(S)));
+  if(!S||S.upc!==c.id)continue; /* another device's save came in meanwhile: add it again to that one */
+  const a=await db.rpc('under_claim_ack',{p_id:c.id});if(!a||!a.ok||!upWait||S.bag.length>=slots())break}
+ }catch(e){console.warn('under pay',e)}
+ upBusy=0;
+ if(sc||gn)toast('From The Under: '+[sc?'+'+fmt(sc)+' scrap':'',gn?gn+(gn===1?' piece of gear':' pieces of gear'):''].filter(Boolean).join(' and ')+'.'+(upWait?' '+upWait+' more wait until your stash has room.':''))}
+/* gear that did not fit comes in as soon as there is room */
+const upRoom=()=>{if(upWait&&!upBusy&&S&&S.bag.length<slots()&&now()-upAt>4000)setTimeout(underPay,300)};
+async function push(){if(!cloud||!S)return;upRoom();if(busy){again=true;return}busy=true;
  try{await db.doc('data/users/'+me+'/save').set(JSON.parse(JSON.stringify(S)));
   const p={name:S.name,cls:S.cls,look:S.look,lv:S.lv,eq:S.eq,pow:power(S),runs:S.runs,best:S.best,lg:S.lg||0,score:score(meRow()),ct:new Set(S.pets.map(x=>x.k+x.r)).size,ht:S.hats.length,wn:S.won||0,pet:(p=>p?{k:p.k,r:p.r,c:p.c,n:p.n}:null)(petOf(S.pet)),hat:S.hat||'',z:S.m?S.m.z:-1,end:S.m?S.m.end:0},j=JSON.stringify(p);
   if(j!==pubLast){await db.doc('survivors/'+me).set(JSON.parse(j));pubLast=j}pushMe();
@@ -1605,7 +1639,7 @@ async function net(){
   const r=s.exists?good(s.data()):null;
   if(r&&(!S||(!cloud&&S.cid!==r.cid)||r.t>S.t))adopt(r);
   if(s.metadata?.fromCache)return;
-  if(!cloud){cloud=true;if(S){push();pwatch();owatch()}else if(!draft)start()}
+  if(!cloud){cloud=true;if(S){push();pwatch();owatch();setTimeout(underPay,1500)}else if(!draft)start()}
  },()=>{netMsg='Couldn’t reach your online save. Your progress is saved in this browser.';if(!S&&!draft)start()});
  db.collection('parties/_invites/inbox').where('to','==',me).onSnapshot(s=>{const was=INV.length;INV=s.docs.map(d=>({id:d.id,...d.data()})).filter(v=>typeof v.code==='string'&&v.code.length===4&&!blocked(v.from));if(INV.length>was&&tab!=='party')toast(esc(INV[INV.length-1].fromName||'Someone')+' invited you to a party.');prender()},()=>{});
  db.collection('survivors').orderBy('lv','desc').limit(100).onSnapshot(s=>{others=s.docs.map(x=>clean(x.id,x.data())).filter(x=>x&&x.id!==me);others.forEach(o=>seen[o.id]=o);netMsg='';ASHemit('change');missing();if(tab==='people')list()},()=>{netMsg='Couldn’t load the other survivors. Reopen the page to try again.';if(tab==='people')list()});
@@ -2615,6 +2649,11 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+['b75','The desktop version, and The Under',[
+  'On a computer, ashwake.xyz now opens a version made for a big screen. It is the same survivor and the same save as on your phone. The link in the bottom corner swaps between the two.',
+  'New, on a computer only: The Under. First-person tunnels under every region, with puzzles, crates, weapon skins and four bosses. It opens at level 12.',
+  'Scrap and gear you find down there go to your survivor, so you can use them on your phone too. If your stash is full, gear waits until there is room.',
+]],
 ['b73','Chat',[
   'New on Home: Chat, with three rooms. Party is your party chat, Guild is for your guild only, and Global is everyone.',
   'Global chat needs level 3 to post, allows one message every 5 seconds, and filters bad language. The ⋯ on any message reports or blocks that player.',
@@ -4514,6 +4553,7 @@ const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_c
    show(`<h2>${c.n}</h2><div class="row"><div><h3>${esc(COSM[got[1]][0])}</h3><p class="dim">${esc(COSM[got[1]][1])} It is up at the camp now.</p></div></div><div class="act"><button class="go" data-a="close">Have a look</button></div>`)}},
  hatw(k){$('dlg').close();if(S.hats.includes(k))S.hat=k;commit()},
  sup(){if(S.d.sup)return;S.d.sup=1;gift(0,'Supply drop')},crate(){if(S.d.crate||!JOBS.every(j=>S.d[j[0]]>=j[2]))return;S.d.crate=1;gift(3,'Chore crate')},
+ underpay(){return underPay()},
  buy(k){k=+k;const t=trader()[k];if(S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots())return;S.scrap-=t.cost;S.d.buy.push(k);t.it.i=uid();S.bag.push(t.it);commit();toast(nm(t.it)+' is in your stash.')},
 veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v[4];S.v=S.v||{};S.v[k]=1;commit();
   show(`<h2>${v[0]} is ready</h2><p style="margin:12px 0">${v[1]}. ${k==='boat'?'The coast is open.':k==='plane'?'Northwall is open.':'The relay is open. Whoever has been talking is up there.'}</p><div class="act"><button class="go" data-a="tab:missions">Go</button><button data-a="close">Later</button></div>`)},
@@ -4839,7 +4879,7 @@ Object.assign(A,HO.acts);{const h0=A.home,h1=A.hub;A.home=()=>{HO.clear();h0()};
 A.auto=k=>AUTO.buy(k);
 document.addEventListener('click',e=>{ears();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split(':');A[a]?.(...r)});
 Object.assign(A,{cpoll(){chatPoll(1)},orefresh(){return oload().then(()=>ASHemit('change')).catch(()=>{})}});
-window.ASH={v:1,build:BUILD,
+window.ASH={v:1,build:BUILD,notes:()=>NOTES,
  /* run a phone action exactly as a tap on data-a="name:arg1:arg2" would */
  act(name,...args){const f=A[name];if(typeof f!=='function')return false;f(...args.map(String));return true},
  has:n=>typeof A[n]==='function',actions:()=>Object.keys(A),

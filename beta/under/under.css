@@ -307,3 +307,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050605}#app{height:10
 .dgi-pop.btns{gap:.4em!important}.dgi-pop b{font-size:max(15px,1.15em);line-height:1.15}.dgi-pop span{color:var(--r);font-size:var(--t);font-weight:700;margin:-.3em 0 .2em}
 .dgc button.ic{padding:0}.dgc button.ic:hover:not(:disabled){border-color:#f0b43c}
 @media(prefers-reduced-motion:reduce){.dgi{animation:none}}
+
+.dg-camp{display:block;margin:.9em auto 0;padding:.6em 1.4em}

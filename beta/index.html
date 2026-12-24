@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self'; worker-src 'none'; media-src 'none'; manifest-src 'none'">
-<meta name="robots" content="noindex,nofollow">
-<title>Ashwake Desktop (beta)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'self'; worker-src 'none'; media-src 'none'; manifest-src 'none'">
+<base href="/beta/"><link rel="canonical" href="https://ashwake.xyz/">
+<title>Ashwake</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
@@ -13,10 +13,11 @@
 #bt-foot{position:fixed;left:6px;bottom:3px;z-index:9000;font:500 11px var(--ui,sans-serif);color:#9ba294;opacity:.75;pointer-events:auto;background:#131614cc;padding:1px 6px}
 #bt-foot:hover{opacity:1}
 #bt-maint{position:fixed;inset:0;z-index:100000;background:#131614;color:#dad8c9;display:grid;place-items:center;text-align:center;padding:30px;font:700 20px var(--px,monospace)}
+.dk-hm-tiles{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))!important}@media(max-width:1420px){.dk-hm-tiles{grid-template-columns:repeat(5,minmax(0,1fr))!important}}.dk-hm-tiles .dk-shell-tile b{align-self:center;white-space:nowrap}
 </style></head><body>
 <div id="dk-root"></div>
-<div id="bt-narrow"><div>Ashwake Desktop beta needs a computer.<br><span style="font:500 15px var(--ui,sans-serif);color:#9ba294">Open it on a laptop or desktop (1000px+ wide). Your phone game is unchanged.</span><br><a class="bt-btn" href="../">Go to the phone game</a></div></div>
-<div id="bt-foot">Desktop beta b12 2026-12-23 &middot; <a href="../">Phone version</a></div>
+<div id="bt-narrow"><div>This window is too narrow for the desktop version.<br><span style="font:500 15px var(--ui,sans-serif);color:#9ba294">Make it wider, or play the phone version. It is the same survivor.</span><br><a class="bt-btn" href="../?v=now">Phone version</a></div></div>
+<div id="bt-foot">Desktop b13 &middot; <a href="../?v=phone">Phone version</a></div>
 <script src="supabase.js"></script>
-<script src="under-entry.js"></script>
-<script src="boot.js"></script></body></html>
+<script src="under-entry.js?b13"></script>
+<script src="boot.js?b13"></script></body></html>

@@ -87,7 +87,7 @@ async function enter(){
   let r=null;if(!unsent()){r=await late(call('under_state',{}),15000);if(!on())return;
   if(!r.ok)return r.why==='signin'?SAY.signin():r.why==='closed'?SAY.closed():SAY.offline()}
   first=r&&{at:Date.now(),r};const pd=obj(obj(r&&r.s).pending);if(num(pd.scrap)>0||(pd.gear||[]).length)pay(); /* left over from last time */
-  const f=fr=el('iframe','un-fr');f.title='The Under';f.src=DIR+'index.html?'+Math.floor(Date.now()/3e5);
+  const f=fr=el('iframe','un-fr');f.title='The Under';f.src=DIR+'index.html?b13';
   const up=new Promise((y,n)=>{f.onload=y;f.onerror=n});ov.append(f);await late(up,30000);if(!on())return;
   const w=f.contentWindow,G=w.DG;if(!G||!G.game||!w.UNDER)throw new Error('The Under did not load');
   if(!G.BACK||typeof G.BACK.live!=='function')return drop(),SAY.closed(); /* never the practice version on a real account */
@@ -120,6 +120,7 @@ for(const n of['keydown','keyup'])window.addEventListener(n,e=>{if(!ov)return;e.
 /* words on the entry: what the last answer from the server said. Never asked for on its own (under_state closes an open trip), so it is
    kept in this browser, per account, and a new day only says that there are runs. */
 const SEEN='ashwake.under.seen',day=()=>new Date().toDateString(),who=()=>String((st()||{}).uid||'');
+let lastV='home';
 let near={runs:0,light:0,ring:null};
 function note(r){const s=obj(r&&r.s),q=obj(r);for(const[k,f]of[['runs','cans'],['light','light'],['ring','ring']]){const v=s[f]!=null?s[f]:q[f];if(Number.isFinite(v))near[k]=v}
  try{localStorage.setItem(SEEN,JSON.stringify({u:who(),d:day(),...near}))}catch(e){}}
@@ -134,7 +135,7 @@ function row(){const f=document.createDocumentFragment(),h=el('div','world-rgh u
 function place(){if(lvl()<CITY)return;
  for(const t of document.querySelectorAll('.dk-hm-tiles')){if(!t.firstChild)continue;
   if(!t.querySelector('.un-in')){const m=t.querySelector('[data-act="go:world"]');m?m.after(tile()):t.prepend(tile())}
-  t.style.gridTemplateColumns='repeat('+Math.max(8,t.children.length)+',minmax(0,1fr))'}
+  }
  for(const w of document.querySelectorAll('.world-rows'))if(w.firstChild&&!w.querySelector('.un-in'))w.prepend(row())}
 /* both lists rewrite themselves whenever a number in them changes: watch the ones on screen and add the way in before it is painted */
 const lists=new MutationObserver(place);
@@ -147,10 +148,10 @@ function start(){D=window.DESK;const c=el('style');c.id='un-css';c.textContent=`
 .un-card h2{margin:0 0 8px;font:700 32px/1.1 var(--logo,sans-serif);color:#f0b43c}.un-card p{margin:0}
 .un-acts{display:flex;gap:10px;margin-top:20px}.un-acts .dk-btn{padding:10px 18px;font-size:16px}
 .un-ov .dk-btn:focus-visible{outline:2px solid #f0b43c;outline-offset:2px}
-.dk-hm-tiles .un-in{padding-left:1px;padding-right:1px}.dk-hm-tiles .un-in b{white-space:nowrap;font-size:13.5px}.dk-hm-tiles .un-in .dk-px{display:block;width:40px;height:40px;padding:2px}
+.dk-hm-tiles .un-in b{white-space:nowrap;font-size:12.5px;letter-spacing:-.01em}.dk-hm-tiles .un-in .dk-px{display:block;width:40px;height:40px;padding:2px}
 .un-gone{display:none}
 html.un-on #dk-root{visibility:hidden!important}`;document.head.append(c);
- D.view('under',{title:'The Under',icon:'th_dungeon',mount(){},unmount(){}});
+ D.view('under',{title:'The Under',icon:'th_dungeon',mount(){if(!ov)setTimeout(()=>{if(!ov){L()._cur=lastV;open();L()._cur='under';if(!ov)D.go(lastV)}},0)},unmount(){}});D.on('went',n=>{if(n!=='under'&&n!=='__live_refresh')lastV=n});
  D.on('went',watch);D.on('state',()=>{place();if(ov&&fr&&fr.classList.contains('on'))try{const G=fr.contentWindow.DG;if(!G.game.G){const p=facts(),j=JSON.stringify(p);if(j!==was){was=j;G.BACK.setPlayer(p)}}}catch(e){}});watch();
  window.UNDERGATE={open,close,facts,get on(){return!!ov},get frame(){return fr}}}
 const iv=setInterval(()=>{if(window.DESK&&window.LIVE&&DESK.views&&DESK.views.home&&DESK.views.under===undefined){clearInterval(iv);start()}},200);
