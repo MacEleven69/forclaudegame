@@ -4635,6 +4635,23 @@ side.innerHTML=`<div class="casino-pnl casino-bal"><h4>Your scrap</h4><div class
 <div class="casino-rk-rb"><span>Rakeback ready</span><b class="casino-rk-pend"></b></div><button class="dk-btn gold casino-claim">Claim</button></div>
 <div class="casino-pnl casino-ladder"><h4>The ranks</h4><div class="casino-lad-l">${TIERS.map((t,i)=>`<div class="casino-lad-r" data-tier="${i}">${badge(i,2)}<b style="color:${t.c}">${t.n}</b><span>from ${fmt(t.at)}</span><em>${t.rb?Math.round(t.rb*100)+'%':'—'}</em></div>`).join('')}</div><p class="casino-small">Every scrap you bet counts toward your rank. Rakeback hands back a share of the house's 1% on everything you bet, win or lose.</p></div>
 <div class="casino-pnl casino-bets"><h4>Your recent bets</h4><div class="casino-bets-l"></div></div>`;
+/* ----- the board: everyone on the server, from the engine (its action "cxboard") ----- */
+{const p=el('div','casino-pnl casino-board','<h4>The board</h4><div class="casino-bd-l"></div><button class="dk-btn casino-bd-all">See the full board</button>');side.insertBefore(p,$('.casino-ladder'));p.querySelector('.casino-bd-all').onclick=()=>fullBoard()}
+let bdSort='w',bdDlg=null,bdKey='';const CBS=[['w','Wagered'],['net','Up or down'],['big','Biggest win'],['bets','Bets made']];
+const bdGet=()=>{try{const st=LIVE.engineState();return st&&st.casino||{data:null,err:''}}catch(e){return{data:null,err:''}}},bdAsk=()=>{try{if(LIVE.has('cxboard'))LIVE.act('cxboard')}catch(e){}};
+const bdV=(k,x)=>k==='net'?`<b class="${x.net>=0?'dk-green':'dk-red'}">${x.net>=0?'+':'−'}${fmt(Math.abs(x.net))}</b>`:k==='big'?(x.big>0?`<b class="dk-green">+${fmt(x.big)}</b>`:'<b>–</b>'):`<b>${fmt(x[k])}</b>`;
+const bdList=(b,k)=>b.rows.slice().sort((p,q)=>q[k]-p[k]||q.w-p.w);
+const bdNote=o=>`<p class="casino-small">${esc(o.err||'Asking Marrow for the book…')}</p>`;
+function drawBoard(){const o=bdGet(),b=o.data,k=(b?b.at:0)+o.err;if(k===bdKey)return;bdKey=k;const box=$('.casino-bd-l');$('.casino-bd-all').hidden=!b;
+if(!b)box.innerHTML=bdNote(o);else{const L=bdList(b,'w'),i=L.findIndex(x=>x.me),row=(x,n)=>`<div class="casino-bd-r${x.me?' me':''}"><i>${n+1}</i>${badge(x.t,2)}<b>${esc(x.n)}</b><span>${fmt(x.w)}</span></div>`;
+box.innerHTML=L.slice(0,5).map(row).join('')+(i>=5?'<div class="casino-bd-gap">⋯</div>'+row(L[i],i):'')+(i<0?'<p class="casino-small">Place one bet and your name goes up.</p>':'')}
+if(bdDlg&&bdDlg.isConnected)fillBoard()}
+function fullBoard(){bdAsk();if(bdDlg)bdDlg.remove();bdDlg=dlg('<div class="casino-bdf"></div>');bdDlg.classList.add('casino-bdlg');fillBoard();
+bdDlg.addEventListener('click',e=>{const t=e.target.closest('[data-s]');if(t){bdSort=t.dataset.s;SFX.click&&SFX.click();fillBoard();const f=bdDlg.querySelector('[data-s="'+bdSort+'"]');f&&f.focus({preventScroll:true})}else if(e.target.closest('[data-x]'))bdDlg.shut()})}
+function fillBoard(){const o=bdGet(),b=o.data,f=bdDlg.querySelector('.casino-bdf'),was=f.querySelector('.casino-bd-sc'),top=was?was.scrollTop:0;
+f.innerHTML=`<div class="casino-bd-h"><h2>The board</h2><button class="dk-btn" data-x>Close</button></div>${b?`<p>${fmt(b.players)} ${b.players===1?'survivor has':'survivors have'} put <b>${fmt(b.wagered)}</b> scrap on the table, over <b>${fmt(b.bets)}</b> bets. Click a heading to sort.</p><div class="casino-bd-sc"><table><thead><tr><th>#</th><th>Survivor</th><th>Ledger rank</th>${CBS.map(([k,n])=>`<th class="n" aria-sort="${k===bdSort?'descending':'none'}"><button data-s="${k}" class="${k===bdSort?'on':''}">${n}${k===bdSort?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>${bdList(b,bdSort).map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td><b>${esc(x.n)}</b>${x.me?' <small>you</small>':''}<small>level ${x.lv}</small></td><td><span class="casino-bd-t">${badge(x.t,2)}<b style="color:${TIERS[x.t].c}">${TIERS[x.t].n}</b></span></td>${CBS.map(([k])=>`<td class="n">${bdV(k,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:bdNote(o)}`;
+const sc=f.querySelector('.casino-bd-sc');if(sc)sc.scrollTop=top}
+bdAsk();let bdN=0;const bdT=setInterval(()=>{if(!alive||!root.isConnected)return clearInterval(bdT);if(document.hidden)return;if(++bdN%45===0)bdAsk();drawBoard()},1e3);
 let lastBal=null;
 function updateSide(){const d=LEDGER.book(),ti=LEDGER.tierOf(d.pts),t=TIERS[ti],nx=TIERS[ti+1],b=LEDGER.bal(),e=side.querySelector('[data-b]');
 if(lastBal!==b){e.innerHTML=`${cico(3)}<b>${fmt(b)}</b><small>scrap</small>`;if(lastBal!==null){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}lastBal=b}
@@ -4645,7 +4662,7 @@ $('.casino-rk-pend').innerHTML=`${num(d.rs).toFixed(2)} scrap${d.ra>=1?` · ${Ma
 const[oi,os]=owed(),o=$('.casino-owed');o.hidden=!(oi>d.paid);o.textContent=`Take your rank reward: +${fmt(os)} scrap`;
 const h=past(),n=d.net;$('.casino-bets-l').innerHTML=(h.length?h.map(r=>{const v=r.payout-r.bet;return`<div><span>${LEDGER.GN[r.game]}</span><i>${fmt(r.bet)}${r.cur==='ash'?' $ASH':''}</i><i>×${num(r.mult).toFixed(2)}</i><b class="${v>=0?'dk-green':'dk-red'}">${v>=0?'+':'−'}${fmt(Math.abs(v))}</b></div>`}).join(''):'<p class="casino-small">Nothing in the book yet.</p>')+`<p class="casino-small">Net so far: <b class="${n>=0?'dk-green':'dk-red'}">${n>=0?'+':'−'}${fmt(Math.abs(n))}</b> scrap</p>`;
 const l=LEDGER.liveR();root.querySelectorAll('.casino-st').forEach(s=>s.classList.toggle('open',!!l&&TABLE_OF[l.game]===s.dataset.g))}
-const onState=()=>{if(alive)updateSide()};D.on('state',onState);
+const onState=()=>{if(alive){updateSide();drawBoard()}};D.on('state',onState);setTimeout(()=>{if(alive)drawBoard()},0);
 $('.casino-fair').onclick=()=>fairness();
 $('.casino-owed').onclick=()=>{if(RO())return tierLive(true);tierUp()};
 $('.casino-claim').onclick=()=>{const d=LEDGER.book(),s=Math.floor(d.rs),a=Math.floor(d.ra);if(!s&&!a)return;

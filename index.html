@@ -12,7 +12,7 @@
  if(k!=='phone'){document.documentElement.style.visibility='hidden';location.replace('beta/'+location.hash)}
 }catch(e){}})();
 </script>
-<style>#todesk{display:none}.pc #todesk{display:block;position:fixed;right:10px;bottom:10px;z-index:60;background:#131614;border:2px solid #f0b43c;color:#f0b43c;padding:7px 12px;font:600 14px Barlow,system-ui,sans-serif;text-decoration:none}</style>
+<style>#todesk{display:none}.pc #todesk{display:block;position:fixed;right:10px;bottom:84px;z-index:60;background:#131614;border:2px solid #f0b43c;color:#f0b43c;padding:7px 12px;font:600 14px Barlow,system-ui,sans-serif;text-decoration:none}</style>
 <meta name="claude:search" content="Ashwake is a dark pixel-art idle game set after the collapse. You make a survivor, pick a class such as Enforcer or Ghost, and send them on timed scavenging missions that keep running while you are away. They bring back XP, scrap, weapons and armor. It has daily jobs, a trader, shelter upgrades, and a list of other players to look up and befriend. Idle RPG, browser game, post-apocalyptic looter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap">
@@ -116,7 +116,8 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 #cas .xcash{background:var(--gold);color:#1d1305;box-shadow:inset 0 -4px #a3741c}#cas .xcash:hover:not(:disabled){background:#ffc657}
 #cas .xgreen{background:#6fa857;color:#0d1609;box-shadow:inset 0 -4px #3c6030}#cas .xgreen:hover{background:#7fbb66}
 #cas .xinfo{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-top:10px;color:var(--dim)}#cas .xinfo b{color:var(--ink)}
-#cas .xnote{font-size:15px;color:var(--dim);margin-top:12px;line-height:1.45}
+#cas .cbs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.cbs button{min-height:40px;padding:6px;font-size:14px;background:#1a1f1b}.cbs .on{background:#2a2418;box-shadow:inset 0 -4px var(--gold)}.cbt td{vertical-align:middle}.cbt td:nth-child(2){display:flex;align-items:center;gap:8px}.cbt small{display:block;font-size:13px}.cbt .cbme{background:#2a2418}
+.xnote{font-size:15px;color:var(--dim);margin-top:12px;line-height:1.45}
 #cas .xstage{background:#0f1210;border:2px solid #000;min-height:400px;position:relative;overflow:hidden;display:flex;flex-direction:column}
 #cas .xshead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0b0d0c;gap:10px;flex-wrap:wrap}
 #cas .xmx{font:700 34px/1 var(--ui);color:var(--gold);text-shadow:0 3px #000}#cas .xmx small{font:600 15px var(--ui);color:var(--dim);margin-left:10px;text-shadow:none}
@@ -227,7 +228,7 @@ body.slim #status #tl{font-size:16px!important;flex:none}
 <p class="dim" style="font-size:13px;margin-top:10px">By making a survivor you agree to the <a href="terms.html" target="_blank" style="color:inherit">Terms</a> and the <a href="privacy.html" target="_blank" style="color:inherit">Privacy Policy</a>.</p>
 <p id="gmsg" class="dim"></p>
 <p><button class="txt" id="goff">Play without an account</button></p>
-<p class="dim" style="font-size:12px;opacity:.6">Build b75 · 24 Dec</p>
+<p class="dim" style="font-size:12px;opacity:.6">Build b76 · 24 Dec</p>
 </div></div>
 <canvas id="scene" aria-label="Your survivor in a rainy ruined city" role="img"></canvas>
 <div id="strip"><div class="wrap" id="status"><div>Looking for your save…</div></div><div class="wrap" id="alerts" hidden></div><div class="wrap" id="pstat" hidden></div></div>
@@ -1516,7 +1517,7 @@ const TIP={
  shop:"Gear can be upgraded up to this limit. Each upgrade adds 6% of the item's power."};
 const modTip=it=>[it.p?PRE[it.p][0]+': '+(PRE[it.p][1]>0?'+':'−')+Math.abs(Math.round(PRE[it.p][1]*100))+'% power':'',it.s?SUF[it.s][0].replace(/^of /,'Of ')+': +'+Math.round(SUF[it.s][1]*100)+'% power':'',it.u?'+'+it.u+': upgraded '+it.u+' time'+(it.u>1?'s':'')+', +'+it.u*10+'% power':''].filter(Boolean).join('. ')+'.';
 /* ---------- state ---------- */
-const BUILD='b75 · 24 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
+const BUILD='b76 · 24 Dec';let calm=false;try{calm=localStorage.getItem('ashwake.calm')==='1'}catch{}document.documentElement.classList.toggle('calm',calm);
 let S=null,tab='home',draft=null,tick=0,off=Math.random()*999,me=null,db=null,cloud=false,others=[],seen={},netMsg='Connecting to the other survivors…',q='';
 let P=null,PM=[],PC=[],PT=[],INV=[],psub=[],pErr='',canWrite=null;
 let O=null,OM=[],OB={},OBal=0,OBoard=[],OWal=null,osub=[],oErr='',oBusy=0,OAsh=0,OFuel=0,ORun=null,oPick=[],oView='camp';
@@ -1899,7 +1900,7 @@ const CAS=(()=>{
  function settle(r,st,mult){const d=D(),rb=TIERS[tier()].rb;
   const pay=st==='won'?Math.min(Math.floor(r.bet*mult),CFG.max_win[r.cur]):st==='push'?r.bet:0;
   add(r.cur,pay);d.pts+=r.bet*CFG.pts[r.cur];if(r.cur==='ash')d.ra+=r.bet*CFG.edge*rb;else d.rs+=r.bet*CFG.edge*rb;
-  Object.assign(r,{status:st,mult:st==='lost'?0:mult,payout:pay,at:Date.now()});S.casNet=(S.casNet||{scrap:0,ash:0});S.casNet[r.cur]+=pay-r.bet}
+  Object.assign(r,{status:st,mult:st==='lost'?0:mult,payout:pay,at:Date.now()});S.casNet=(S.casNet||{scrap:0,ash:0});S.casNet[r.cur]+=pay-r.bet;if(r.cur==='scrap'&&pay-r.bet>(d.big||0))d.big=pay-r.bet;cbAt=Math.min(cbAt,Date.now()-2e4);setTimeout(()=>boardGet(),11e3)}
  const G={
   async mines(act,a){
    if(act==='start'){const m=a.walkers??3;if(!(m>=1&&m<=24))err('walkers');const[r,f]=await begin('mines',a.cur,a.bet,25);const t=[...Array(25).keys()];
@@ -2047,10 +2048,11 @@ const CAS=(()=>{
   <div class="xpanel" id="cx-ctl"></div>
   <div class="xpanel"><h3>Your recent bets</h3><table class="xfeed"><tbody id="cx-feed"></tbody></table><p class="dim" id="cx-feed0" style="font-size:15px;margin-top:6px">Nothing in the book yet.</p></div>
   <div class="xpanel" id="cx-ledg"></div>
+  <div class="xpanel" id="cx-board"></div>
   <p class="dim" style="font-size:14px;margin-top:12px">You play with the scrap you have at camp. Every game shows its odds, and the house keeps 1%. Each round is decided from a seed before you move, so you can check it under Fair?. <span class="dim">Net so far: ${['scrap'].map(c=>{const n=(S.casNet||{})[c]|0;return`<b class="${n>=0?'up':'down'}">${n>=0?'+':'−'}${fmt(Math.abs(n))}</b> ${CN[c]}`}).join(', ')}.</span></p>`;
   q('#cx-cs').onclick=()=>setCur('scrap');q('#cx-rk').onclick=()=>q('#cx-ledg').scrollIntoView({behavior:'smooth'});q('#cx-fair').onclick=fairness;
   Object.keys(R).forEach(k=>R[k]=null);const l=liveR();if(l){R[l.game]=pubR(l);UI.game=l.game}
-  hdr();tabs();show_();ledger();feed();if(!booted){booted=true;say(l?'You left a round open. Finish it up.':pickL(LINES.hi))}
+  hdr();tabs();show_();ledger();feed();board();boardGet();if(!booted){booted=true;say(l?'You left a round open. Finish it up.':pickL(LINES.hi))}
   if(S.cas.paid<tier())setTimeout(tierUp,600)}
  function hdr(){if(!el)return;q('#cx-bs').textContent=fmt(bal('scrap'));q('#cx-cs').classList.add('on');
   const d=D(),i=tier(),t=TIERS[i],n=TIERS[i+1];q('#cx-rki').src=medal(i,3);q('#cx-rkn').textContent=t.name;
@@ -2070,6 +2072,21 @@ const CAS=(()=>{
   <p class="xnote">Every scrap you bet counts toward your rank. Rakeback hands back a share of the house's 1% on everything you bet, win or lose.</p>`;
   q('#cx-claim').onclick=()=>{const s=Math.floor(d.rs),a=Math.floor(d.ra);if(!s&&!a)return;add('scrap',s);add('ash',a);d.rs-=s;d.ra-=a;save();
    SFX.cash();toast([s?`+${fmt(s)} scrap`:'',a?`+${fmt(a)} $ASH`:''].filter(Boolean).join(' · '));say(pickL(LINES.rake));hdr();ledger()}}
+
+ /* ---- the board: every survivor who has put scrap on the table, counted on the server ---- */
+let cb=null,cbAt=0,cbErr='',cbBusy=0,cbSort='w';
+ const CBS=[['w','Wagered'],['net','Up or down'],['big','Biggest win'],['bets','Bets made']];
+ const cbv=(k,r)=>k==='net'?`<b class="${r.net>=0?'up':'down'}">${r.net>=0?'+':'−'}${fmt(Math.abs(r.net))}</b>`:k==='big'?(r.big>0?`<b class="up">+${fmt(r.big)}</b>`:'<b>–</b>'):`<b>${fmt(r[k])}</b>`;
+ async function boardGet(force){if(cbBusy||!force&&Date.now()-cbAt<3e4)return;if(!db||typeof db.rpc!=='function'||!me){cbErr='Sign in to see the board.';return board()}
+  cbBusy=1;cbAt=Date.now();try{const r=await db.rpc('casino_board',{});if(!r||!r.ok)throw 0;cb={players:num(r.players,1e9),wagered:num(r.wagered,1e15),bets:num(r.bets,1e12),at:Date.now(),rows:(Array.isArray(r.rows)?r.rows:[]).map(x=>({id:String(x.id||''),me:x.id===me,n:String(x.n||'Survivor').slice(0,16),lv:num(x.lv,9999),cls:own(CLS,x.cls)?x.cls:'',w:num(x.w,1e15),net:Number.isFinite(x.net)?Math.trunc(x.net):0,bets:num(x.bets,1e9),big:num(x.big,1e9)})).filter(x=>x.w>0).map(x=>({...x,t:tierOf(x.w)}))};cbErr=''}
+  catch(e){cbErr=e&&(e.code==='PGRST202'||e.code==='42883')?'The board is not open yet.':'Could not reach the board. Try again in a moment.'}
+  cbBusy=0;board();ASHemit('change')}
+ function board(){const o=el&&el.isConnected&&q('#cx-board');if(!o)return;const L=cb?cb.rows.slice().sort((a,b)=>b[cbSort]-a[cbSort]||b.w-a.w):[],i=L.findIndex(r=>r.me);
+  const row=(r,k)=>`<tr class="${r.me?'cbme':''}"><td class="num dim">${k+1}</td><td><img class="px" src="${medal(r.t,2)}" alt="${esc(TIERS[r.t].name)}"> <span><b>${esc(r.n)}</b><small class="dim">${esc(TIERS[r.t].name)} · level ${r.lv}</small></span></td><td class="num">${cbv(cbSort,r)}</td></tr>`;
+  o.innerHTML=`<h3>The board</h3><p class="dim" style="font-size:14px;margin-top:4px">${cb?`${fmt(cb.players)} ${cb.players===1?'survivor has':'survivors have'} put ${fmt(cb.wagered)} scrap on the table, over ${fmt(cb.bets)} bets.`:esc(cbErr||'Asking Marrow for the book…')}</p>
+  ${cb?`<div class="cbs" role="group" aria-label="Sort the board">${CBS.map(([k,n])=>`<button data-cb="${k}" aria-pressed="${k===cbSort}" class="${k===cbSort?'on':''}">${n}</button>`).join('')}</div>
+  <table class="xfeed cbt"><tbody>${L.slice(0,25).map(row).join('')}${i>=25?`<tr><td colspan="3" class="dim" style="text-align:center">⋯</td></tr>${row(L[i],i)}`:''}</tbody></table>${i<0?'<p class="dim" style="font-size:14px;margin-top:8px">Place one bet and your name goes up.</p>':''}`:''}`;
+  o.querySelectorAll('[data-cb]').forEach(b=>b.onclick=()=>{cbSort=b.dataset.cb;SFX.click();board()})}
 
  /* ---- helpers ---- */
  function shake(){const s=q('#cx-stage');if(!s||still.matches)return;s.classList.remove('xshake');void s.offsetWidth;s.classList.add('xshake')}
@@ -2252,7 +2269,7 @@ const CAS=(()=>{
   <div class="act" style="justify-content:center"><button class="go" data-a="casgo">Go to the window</button><button data-a="close">Later</button></div></div>`);
   const c=$('cx-inv');if(c){const x=c.getContext('2d');x.drawImage(MS.c,0,0)}}
  const invited=()=>!!(S&&S.cas&&S.cas.inv);
- return{mount,scene,raf,away,invite,invited,_:{TIERS,mMult,crMult,bjTotal,hiloP,floats,R,UI,D,G,act}}})();
+ return{mount,scene,raf,away,invite,invited,boardGet,get board(){return{data:cb,err:cbErr}},_:{TIERS,mMult,crMult,bjTotal,hiloP,floats,R,UI,D,G,act}}})();
 
 
 /* ---------- redemption codes: checked on the server, paid out here ---------- */
@@ -2649,6 +2666,10 @@ function gearSum(){const st=eqStyle(S.eq),sets=setsOn(S.eq),pr=protAll(S.eq);
 function itemRow(it,act=''){const e=S.eq[slotOf(it)],df=pow(it)-pow(e),same=EQK.some(k=>S.eq[k]&&S.eq[k].i===it.i);
  return`<div class="row">${ic(it.b)}<div><h3 style="color:${RAR[it.r][1]}">${it.p||it.s||it.u?tp(esc(nm(it)),modTip(it)):esc(nm(it))}</h3><div class="facts"><span>${tp(RAR[it.r][0],TIP.rar)} ${typeName(it).toLowerCase()}</span>${PROT[it.b]?`<span>${['rad','cold','toxic'].map((n,j)=>protOf(it)[j]?`<b>${protOf(it)[j]}</b> ${n}`:'').filter(Boolean).join(' · ')}</span>`:''}<span>${tp('Level',TIP.ilvl)} <b>${it.l}</b></span><span><b>${pow(it)}</b> power</span>${same?'':`<span class="${df>0?'up':df<0?'down':''}">${tp(df>0?'+'+df+' better':df<0?df+' worse':'same as yours',TIP.diff)}</span>`}</div>${wsHTML(it)}</div><div class="act">${act}</div></div>`}
 const NOTES=[
+['b76','The casino board',[
+  'The Last Ledger has a board for the whole server: who has wagered the most, who is up or down, the biggest wins and how many bets everyone has made, with their Ledger rank.',
+  'Every scrap you ever bet already counts. Biggest wins start from your last rounds, and are kept from now on.',
+]],
 ['b75','The desktop version, and The Under',[
   'On a computer, ashwake.xyz now opens a version made for a big screen. It is the same survivor and the same save as on your phone. The link in the bottom corner swaps between the two.',
   'New, on a computer only: The Under. First-person tunnels under every region, with puzzles, crates, weapon skins and four bosses. It opens at level 12.',
@@ -4553,7 +4574,7 @@ const A={bmbuy(i){bmBuy(+i)},bclaim(){if(!BS||!db||!db.rpc)return;db.rpc('boss_c
    show(`<h2>${c.n}</h2><div class="row"><div><h3>${esc(COSM[got[1]][0])}</h3><p class="dim">${esc(COSM[got[1]][1])} It is up at the camp now.</p></div></div><div class="act"><button class="go" data-a="close">Have a look</button></div>`)}},
  hatw(k){$('dlg').close();if(S.hats.includes(k))S.hat=k;commit()},
  sup(){if(S.d.sup)return;S.d.sup=1;gift(0,'Supply drop')},crate(){if(S.d.crate||!JOBS.every(j=>S.d[j[0]]>=j[2]))return;S.d.crate=1;gift(3,'Chore crate')},
- underpay(){return underPay()},
+ underpay(){return underPay()},cxboard(){return CAS.boardGet()},
  buy(k){k=+k;const t=trader()[k];if(S.d.buy.includes(k)||S.scrap<t.cost||S.bag.length>=slots())return;S.scrap-=t.cost;S.d.buy.push(k);t.it.i=uid();S.bag.push(t.it);commit();toast(nm(t.it)+' is in your stash.')},
 veh(k){const v=VEH[k];if(veh(k)||S.sh[v[2]]<v[3]||S.scrap<v[4])return;S.scrap-=v[4];S.v=S.v||{};S.v[k]=1;commit();
   show(`<h2>${v[0]} is ready</h2><p style="margin:12px 0">${v[1]}. ${k==='boat'?'The coast is open.':k==='plane'?'Northwall is open.':'The relay is open. Whoever has been talking is up there.'}</p><div class="act"><button class="go" data-a="tab:missions">Go</button><button data-a="close">Later</button></div>`)},
@@ -4884,7 +4905,7 @@ window.ASH={v:1,build:BUILD,notes:()=>NOTES,
  act(name,...args){const f=A[name];if(typeof f!=='function')return false;f(...args.map(String));return true},
  has:n=>typeof A[n]==='function',actions:()=>Object.keys(A),
  /* live objects, read-only by agreement: the desktop never writes to these */
- state:()=>({save:S,tab,signedIn:!!me,cloud,others,boss:BS,chat:{guild:GC,global:WC},party:{P,PM,PC,PT,INV},guild:{O,OM,OB,OBal,OBoard,OWal,OAsh,OFuel,ORun},uid:me,chest:CH,opicks:oPick,muted:!!cMuted}),
+ state:()=>({save:S,tab,signedIn:!!me,cloud,others,boss:BS,chat:{guild:GC,global:WC},party:{P,PM,PC,PT,INV},guild:{O,OM,OB,OBal,OBoard,OWal,OAsh,OFuel,ORun},uid:me,chest:CH,opicks:oPick,muted:!!cMuted,casino:CAS.board}),
  /* subscribe to events; returns an unsubscribe function */
  on(fn){(ASHemit.s||(ASHemit.s=new Set())).add(fn);return()=>ASHemit.s.delete(fn)}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat'){e.preventDefault();A.psay()}if(e.key==='Enter'&&e.target.id==='pcode')A.pjoin();if(e.key==='Enter'&&e.target.id==='fpw'){e.preventDefault();A.fpw()}if(e.key==='Enter'&&e.target.id==='npw'&&A.pwd2){e.preventDefault();A.pwd2()}});
